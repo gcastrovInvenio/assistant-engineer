@@ -1,73 +1,84 @@
-# assistantengineer
+<div align="center">
 
-A Claude Code plugin that turns an idea into **reviewed, traceable requirements documents before any code is written**. It is made for people who direct software projects without being technical: it asks few, short questions in your own language, explains every technical word with an example from your project, and does not let a phase close until the document is complete and you have approved it.
+<h1 align="center">Assistant Engineer</h1>
 
-The documents follow a recognised structure in four steps:
+**De una idea a requisitos revisados y trazables, antes de escribir una sola línea de código.**
 
-| Step | Document | Answers |
-|---|---|---|
-| 1 | BRS (business) | Why does this project exist? |
-| 2 | StRS (stakeholders) | What does each person who uses or is affected by it need? |
-| 3 | SyRS (system) | What must the system as a whole do, and how well? |
-| 4 | SRS (software) | What exactly must the software do, and how will we test it? |
+</div>
 
-Every requirement points to the one above it (`BR → StR → SyR → SwR`) and every software requirement has a test written as *Given / When / Then*. After the four approvals, the plugin guides the building of the product and shows a **traffic-light board** that relates each thing you asked for with its tests. A product is never called finished while a test fails.
+---
 
-## Install
+## El problema
 
-You need [Claude Code](https://claude.com/claude-code) and the free [Go](https://go.dev/dl/) toolchain, version 1.22 or newer (used once to build the plugin's helper on your computer; nothing is downloaded while building). If Go is missing the plugin tells you in plain words and asks before installing anything.
+Los agentes de IA permiten pasar de una idea a algo que funciona en muy poco tiempo. Pero que funcione no significa que cumpla lo que exige un proyecto serio: aparecen fallos de seguridad que nadie vio, malas prácticas repetidas y decisiones de arquitectura que no escalan. La causa de fondo es que nadie define bien qué se quiere construir antes de construirlo.
 
-In Claude Code, add this repository as a marketplace and install the plugin:
+Assistant Engineer es un plugin para agentes de programación que entrevista por fases y convierte una idea en cuatro documentos de requisitos: negocio (BRS), interesados (StRS), sistema (SyRS) y software (SRS). No deja cerrar una fase hasta que el documento está completo, pasa las comprobaciones de calidad y se aprueba de forma explícita.
 
-```
+## Para quién es
+
+Para quienes quieren que sus proyectos cumplan estándares de calidad robustos: requisitos claros, trazables y probados antes de construir, aunque el código lo escriba un agente.
+
+## Qué hace
+
+- Entrevista con pocas preguntas cortas, en el idioma del usuario, y redacta el BRS y el StRS.
+- Deriva la SyRS y el SRS de los documentos aprobados, sin repetir la entrevista.
+- Bloquea cada fase hasta que pasa sus comprobaciones y el usuario la aprueba con sus propias palabras.
+- Enlaza cada requisito con el de arriba (`BR → StR → SyR → SwR`) y cada requisito de software con su prueba *Dado / Cuando / Entonces*.
+- Guía la construcción del producto y muestra un tablero semáforo que relaciona cada cosa pedida con sus pruebas.
+- Exporta los documentos a DOCX, ODT o Markdown, con diagramas.
+
+## Cómo usarlo
+
+Necesitas [Claude Code](https://claude.com/claude-code) y [Go](https://go.dev/dl/) 1.22 o superior. Go solo se usa la primera vez, para compilar el ayudante en tu equipo.
+
+```text
 /plugin marketplace add gcastrovInvenio/assistant-engineer
 /plugin install assistantengineer@assistantengineer
 ```
 
-To try it without installing, from a clone of this repository:
+Después, en la carpeta de tu proyecto:
 
-```bash
-claude --plugin-dir .
+```text
+/assistantengineer:start una tienda que vende velas por internet
 ```
 
-## Use
-
-Open Claude Code in the folder of your project and run:
-
-```
-/assistantengineer:start a shop that sells candles online
-```
-
-| Command | What it does |
+| Comando | Qué hace |
 |---|---|
-| `/assistantengineer:start [idea]` | Start or resume the interview |
-| `/assistantengineer:status` | Where you are: phase, questions left, approvals |
-| `/assistantengineer:show` | The traffic-light board and the security and privacy report |
-| `/assistantengineer:export` | DOCX (default), ODT or Markdown, with diagrams |
-| `/assistantengineer:build` | Build the product from the approved requirements and test it |
-| `/assistantengineer:transparency` | Exactly which files the plugin writes and what it reads |
-| `/assistantengineer:verify` | Check the plugin yourself: no network use, no compiled programs, file fingerprints |
+| `/assistantengineer:start [idea]` | Empieza o retoma la entrevista |
+| `/assistantengineer:status` | Fase actual, preguntas pendientes y aprobaciones |
+| `/assistantengineer:show` | Tablero semáforo e informe de seguridad y privacidad |
+| `/assistantengineer:export` | Exporta a DOCX (por defecto), ODT o Markdown, con diagramas |
+| `/assistantengineer:build` | Construye el producto a partir de los requisitos aprobados y lo prueba |
+| `/assistantengineer:transparency` | Qué archivos escribe el plugin y qué lee |
+| `/assistantengineer:verify` | Auditoría propia: sin red, sin binarios, huellas de archivos |
 
-You answer in a small web page opened on your own computer, or in the chat if you prefer; you can switch at any time and nothing is lost. Your progress is saved after every answer in `.assistantengineer/` inside your project, so you can stop and come back. The documents are written to `requirements/`.
+El progreso se guarda tras cada respuesta en `.assistantengineer/` y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](docs/user-guide.md).
 
-More: [user guide](docs/user-guide.md).
-
-## Privacy and trust
-
-- It never connects to any server. While you answer in the browser, a helper listens on `127.0.0.1` (your computer only) and rejects any request without a one-time code.
-- It ships **readable source only**, no compiled programs, and uses only Go's standard library. You can audit it with `/assistantengineer:verify`.
-- It cannot control what your coding agent sends to its own model provider.
-
-Details: [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
-
-## For contributors
+## Pruebas
 
 ```bash
-make check      # format, vet, tests, audit, plugin validation
+make check
 ```
 
-Start with [AGENTS.md](AGENTS.md) and the [documentation index](docs/README.md). The project's own requirements, written with the process it implements, are in [docs/requirements](docs/requirements/); the reasons behind the main choices are in [docs/adr](docs/adr/README.md). How releases are made: [docs/publishing.md](docs/publishing.md).
+`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 122 pruebas automáticas demuestran 76 de los 77 requisitos de software; el restante se comprueba por inspección. La tabla requisito → prueba está en [docs/testing.md](docs/testing.md).
 
-## Licence
+## Seguridad y privacidad
 
-MIT, see [LICENSE](LICENSE). Credits for the inspiration of the document templates are in [NOTICE](NOTICE).
+- No abre ninguna conexión hacia fuera del equipo. La interfaz escucha solo en `127.0.0.1` y rechaza cualquier petición sin un código de un solo uso.
+- Se distribuye solo como código fuente, con la biblioteca estándar de Go; `/assistantengineer:verify` lo comprueba.
+- El informe de seguridad señala dónde hay un secreto, nunca su valor.
+- No puede controlar lo que el agente de programación envía a su propio proveedor de modelos.
+
+Más detalles en [SECURITY.md](SECURITY.md) y [docs/security.md](docs/security.md).
+
+## Requisitos
+
+| Documento | Responde a |
+|---|---|
+| [StRS](docs/requirements/StRS.md) | ¿Qué necesita cada persona? |
+| [SyRS](docs/requirements/SyRS.md) | ¿Qué debe hacer el sistema? |
+| [SRS](docs/requirements/SRS.md) | ¿Qué debe hacer el software y cómo se prueba? |
+
+## Licencia
+
+MIT, ver [LICENSE](LICENSE). La forma general de las plantillas se inspira en el material BRD/PRD de [microsoft/hve-core](https://github.com/microsoft/hve-core) (CC BY 4.0); la atribución completa está en [NOTICE](NOTICE).
