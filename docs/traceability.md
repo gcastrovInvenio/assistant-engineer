@@ -45,6 +45,8 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | StR-28 | El usuario necesita ver en la interfaz un tablero tipo semáforo que relacione cada cosa qu… |  | SyR-066 |
 | StR-29 | Al terminar, el usuario necesita ver en la interfaz un informe en lenguaje llano de qué ri… |  | SyR-067, SyR-068, SyR-069 |
 | StR-33 | Mientras la interfaz espera sus respuestas, el usuario necesita poder seguir usando el cha… |  | SyR-070, SyR-071 |
+| StR-34 | El usuario necesita que el producto que se construye pase una revisión automática de calid… |  | SyR-072, SyR-073 |
+| StR-35 | El usuario necesita que su proyecto termine con un README.md que explique qué es, para qui… |  | SyR-074 |
 | StR-03 | *Dado* un proyecto clasificado como pequeño, *cuando* termina la fase, *entonces* el usuar… |  | SyR-013, SyR-014, SyR-015, SyR-016 |
 | StR-03 | *Dado* que la fase alcanzó el número de preguntas de su tamaño, *cuando* aún quedan dudas,… |  | SyR-013, SyR-014, SyR-015, SyR-016 |
 | StR-04 | *Dado* cualquier pregunta del plugin, *cuando* se muestra, *entonces* puede responderse el… |  | SyR-017 |
@@ -71,6 +73,8 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | StR-30 | *Dado* que el agente terminó la SyRS y la SRS, *cuando* el usuario las revisa, *entonces* … |  | SyR-009, SyR-010, SyR-025, SyR-026, SyR-027 |
 | StR-31 | *Dado* que al equipo del usuario le falta Go, *cuando* inicia el plugin, *entonces* el age… |  | SyR-005, SyR-006 |
 | StR-33 | *Dado* que la interfaz está abierta esperando respuestas, *cuando* el usuario escribe en e… |  | SyR-070, SyR-071 |
+| StR-34 | *Dado* que el producto pasó todas sus pruebas, *cuando* el agente intenta darlo por termin… |  | SyR-072, SyR-073 |
+| StR-35 | *Dado* que el producto terminó, *cuando* el agente prepara la entrega, *entonces* el READM… |  | SyR-074 |
 | SyR-001 | El sistema se distribuye como plugin de Claude Code en la versión 1. | StR-01 | SwR-001 |
 | SyR-002 | El sistema separa un núcleo común, sin dependencia de ninguna plataforma, de una capa de e… | StR-01 | SwR-001 |
 | SyR-003 | El sistema se distribuye solo como código fuente legible, sin ejecutables ni binarios comp… | StR-17, StR-16 | SwR-002 |
@@ -142,6 +146,9 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SyR-069 | El informe marca como pendiente todo lo que no se pudo revisar, nunca como cubierto. | StR-29 | SwR-076 |
 | SyR-070 | Mientras la interfaz espera respuestas, el chat sigue disponible para el usuario y el agen… | StR-33 | SwR-077 |
 | SyR-071 | Mientras la interfaz espera respuestas y nadie escribe en el chat, el agente no realiza co… | StR-33 | SwR-077 |
+| SyR-072 | El sistema no da por terminada una construcción si el proyecto no tiene un linter configur… | StR-34 | SwR-078 |
+| SyR-073 | El sistema ofrece una plantilla mínima de integración continua con caché, cancelación de e… | StR-34 | SwR-079 |
+| SyR-074 | El sistema escribe en la raíz del proyecto del usuario un README.md a partir de los requis… | StR-35 | SwR-080 |
 | SwR-001 | El repositorio separa el núcleo (`internal/*`) de la capa de plataforma (`.claude-plugin/`… | SyR-001, SyR-002 |  |
 | SwR-002 | Un script de verificación (`scripts/check-source-only`) falla si el repositorio contiene a… | SyR-003 |  |
 | SwR-003 | `go.mod` declara `go 1.22` y ninguna dependencia externa, y el núcleo compila sin acceso a… | SyR-004 |  |
@@ -219,3 +226,6 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SwR-075 | Cuando el informe detecta una clave o contraseña escrita en el código, incluye solo el arc… | SyR-068 |  |
 | SwR-076 | Todo elemento que el análisis no pudo revisar (archivo ilegible, binario o demasiado grand… | SyR-069 |  |
 | SwR-077 | El comando `ask` en modo interfaz se ejecuta como tarea en segundo plano del agente, de mo… | SyR-070, SyR-071 |  |
+| SwR-078 | `done` falla con la causa `lint-not-configured` si el proyecto no contiene el archivo de c… | SyR-072 |  |
+| SwR-079 | `template ci` devuelve un flujo de integración continua con un trabajo de pruebas y otro d… | SyR-073 |  |
+| SwR-080 | `readme` escribe `README.md` en la raíz del proyecto con título centrado escrito con espac… | SyR-074 |  |

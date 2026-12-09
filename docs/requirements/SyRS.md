@@ -224,6 +224,12 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
   - Trace: StR-33
 - **SyR-071** (Debe) Mientras la interfaz espera respuestas y nadie escribe en el chat, el agente no realiza consultas periódicas: el sistema le avisa una sola vez cuando el usuario termina o cierra la interfaz.
   - Trace: StR-33
+- **SyR-072** (Debe) El sistema no da por terminada una construcción si el proyecto no tiene un linter configurado, salvo que el usuario lo haya rechazado y esa decisión conste.
+  - Trace: StR-34
+- **SyR-073** (Debería) El sistema ofrece una plantilla mínima de integración continua con caché, cancelación de ejecuciones anteriores y revisión solo de los cambios nuevos, independiente de la herramienta de linting elegida.
+  - Trace: StR-34
+- **SyR-074** (Debe) El sistema escribe en la raíz del proyecto del usuario un README.md a partir de los requisitos aprobados y de los resultados de las pruebas, sin sobrescribir uno existente sin permiso.
+  - Trace: StR-35
 
 ## 5. Fuera de alcance de la versión 1
 

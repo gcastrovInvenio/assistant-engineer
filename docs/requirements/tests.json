@@ -664,6 +664,41 @@
    "covers": [
     "SwR-077"
    ]
+  },
+  {
+   "id": "T-078-1",
+   "name": "TestDoneNeedsALinterOrARecordedRefusal",
+   "covers": [
+    "SwR-078"
+   ]
+  },
+  {
+   "id": "T-079-1",
+   "name": "TestCITemplateHasCacheSlotConcurrencyAndLint",
+   "covers": [
+    "SwR-079"
+   ]
+  },
+  {
+   "id": "T-080-1",
+   "name": "TestReadmeIsWrittenFromTheApprovedDocuments",
+   "covers": [
+    "SwR-080"
+   ]
+  },
+  {
+   "id": "T-080-2",
+   "name": "TestReadmeNeedsApprovedDocuments",
+   "covers": [
+    "SwR-080"
+   ]
+  },
+  {
+   "id": "T-080-3",
+   "name": "TestReadmeTitleAndLinksInConformance",
+   "covers": [
+    "SwR-080"
+   ]
   }
  ]
 }

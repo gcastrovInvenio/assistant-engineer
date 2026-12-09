@@ -47,3 +47,11 @@ The plugin never connects to the internet. It cannot control what your coding ag
 - *"Go is not installed"*: say yes to installing it, or install it yourself from go.dev and try again.
 - *The page does not open*: choose the chat instead; it works the same.
 - *Something seems broken*: run `/assistantengineer:status`. Your progress is safe in `.assistantengineer/`.
+
+## The README of your project
+
+When the build is finished, the agent writes a `README.md` in your project folder. Its title is centred and written in words ("Neurodivergent Ultimate Agent", not a code name). It says what the product is for, who needs it, what works (only what passed its tests), how to run it and where the requirements are. It links only to files that exist. If a README already exists, the agent asks before replacing it. If the way to run it or the licence has not been confirmed, the file says so and the agent asks you.
+
+## Code quality checks
+
+Before the product is called finished the agent proposes an automatic code check (a "linter", a spell checker for code). You may say no; your answer is recorded. A minimal automatic-checks workflow for GitHub is available as `template ci`.

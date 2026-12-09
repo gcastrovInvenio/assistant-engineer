@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"assistantengineer/internal/readme"
 	"assistantengineer/internal/reqdoc"
 )
 
@@ -443,5 +444,21 @@ func TestTestsJSONMatchesTheProofTable(t *testing.T) { // SwR-062
 		if !covered[m[1]] {
 			t.Errorf("%s is in docs/testing.md but not in tests.json", m[1])
 		}
+	}
+}
+
+// The README of the user's project: centred title in words, links that exist (SwR-080).
+func TestReadmeTitleAndLinksInConformance(t *testing.T) { // SwR-080
+	for in, want := range map[string]string{"Apple": "Apple", "assistant-engineer": "Assistant Engineer", "neurodivergent_ultimate_agent": "Neurodivergent Ultimate Agent", "AssistantEngineer": "Assistant Engineer", "My App": "My App"} {
+		if got := readme.Title(in); got != want {
+			t.Errorf("Title(%q) = %q, want %q", in, got, want)
+		}
+	}
+	out := readme.Build(readme.Input{Name: "assistant-engineer", Language: "en", Purpose: "Turn an idea into documents.", Files: []string{"requirements/BRS.md"}})
+	if !strings.HasPrefix(out, `<h1 align="center">Assistant Engineer</h1>`) {
+		t.Errorf("the title must be centred: %.60s", out)
+	}
+	if strings.Contains(out, "requirements/SRS.md") {
+		t.Error("it links to a file that was not listed as existing")
 	}
 }

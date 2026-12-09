@@ -1,0 +1,60 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Target: 60 seconds or less with a warm cache, in parallel with the `ci` workflow.
+# Every action is pinned by commit and every downloaded tool by version and SHA-256.
+# None of these tools is added to go.mod or kept in the repository.
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Only readable source (SwR-002)
+        run: sh scripts/check-source-only .
+
+      - name: Go (govet, staticcheck, errcheck, ineffassign, unused, gosec)
+        uses: golangci/golangci-lint-action@4afd733a84b1f43292c63897423277bb7f4313a9 # v8
+        with:
+          version: v2.15.0
+          only-new-issues: ${{ github.event_name == 'pull_request' }}
+
+      - name: Shell (ShellCheck is preinstalled on ubuntu-latest)
+        run: shellcheck launcher/ae hooks/session-start.sh scripts/check-source-only scripts/release.sh
+
+      - name: Install actionlint and Biome (pinned, SHA-256 verified)
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/lint-tools"
+          mkdir -p "$dir"
+          cd "$dir"
+          curl -fsSL -o actionlint.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  actionlint.tgz" | sha256sum -c -
+          tar xzf actionlint.tgz actionlint
+          curl -fsSL -o biome "https://github.com/biomejs/biome/releases/download/%40biomejs%2Fbiome%402.6.10/biome-linux-x64"
+          echo "9a81ccc455f1705939cd3220f8b5bc77cd726e2ab81cb7e9e60ecf1b1421bfc6  biome" | sha256sum -c -
+          chmod +x actionlint biome
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Workflows
+        run: actionlint
+
+      - name: JavaScript, CSS and JSON
+        run: biome lint web .claude-plugin hooks checklists skills/assistantengineer/references

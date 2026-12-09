@@ -35,6 +35,10 @@ After each test run record every result, one by one:
 - A failing test **must** have `--plain`: what is happening, in plain words, no jargon, in the user's language.
 - `covers` must name existing `SwR-` ids. Record again after every test run.
 
+## Code quality (linting)
+
+Before the build, propose linting to the user as a decision with an analogy ("like a spell checker for code") and record it: `decision add --topic lint ...` (`--chosen none` records a refusal; never skip it silently). If accepted, configure a linter that meets these properties and run it before calling the build good: finishes in 60 seconds or less with a warm cache, installs in seconds, needs no network once installed, can check only new changes in pull requests, has a short default rule set where each rule can be justified in one sentence, reports file and line in plain words, has a pinned version, and has a free licence with active maintenance. Do not hard-code a tool: check these properties for the language of the project. `template ci` gives a minimal workflow (cache slot, cancelling concurrency, lint in parallel with tests). `done` refuses while there is neither a linter configuration nor a recorded refusal.
+
 ## The product is not finished while a test fails
 
 - Never say "done" while any test fails or any requirement has no passing test. `done` refuses in that case.
@@ -55,4 +59,5 @@ After each test run record every result, one by one:
    - interface mode: `show board` (and `show report`) in the background; the page opens a traffic-light board (each thing they asked for → its test and status: works / does not work / not checked) and the plain-language security report;
    - chat mode: `board --text` and `report --text`.
 3. Also **run the product** and show them it working when that makes sense (open the page, run the command), and say what to try.
-4. Offer the document package (`export all --format docx`) for whoever reviews their product.
+4. Write the project README with `readme [--run "<how you verified it runs>"] [--license NAME]`. It uses only the approved documents and passing tests, never overwrites an existing README (ask the user first, then `--overwrite`), and leaves a placeholder for anything not confirmed: ask the user and run it again. Translate its fixed headings if the language is not English or Spanish.
+5. Offer the document package (`export all --format docx`) for whoever reviews their product.

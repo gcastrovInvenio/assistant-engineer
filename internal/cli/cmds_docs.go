@@ -356,7 +356,14 @@ func cmdChecksums(a *App, args []string) (any, int, error) {
 
 func cmdTemplate(a *App, args []string) (any, int, error) {
 	if len(args) != 1 {
-		return nil, 0, usage("usage: template brs|strs|syrs|srs")
+		return nil, 0, usage("usage: template brs|strs|syrs|srs|ci")
+	}
+	if args[0] == "ci" {
+		b, err := assistantengineer.Templates.ReadFile("templates/ci.yml")
+		if err != nil {
+			return nil, 0, err
+		}
+		return plainText(string(b)), 0, nil
 	}
 	p, err := phaseArg(args[0])
 	if err != nil {

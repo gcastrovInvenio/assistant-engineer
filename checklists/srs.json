@@ -51,6 +51,11 @@
       "id": "requirement-quality",
       "kind": "agent",
       "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template."
+    },
+    {
+      "id": "linting-decision",
+      "kind": "agent",
+      "text": "Code linting was proposed to the user as an explicit decision (like a spell checker for code, so mistakes are caught early) and the choice is recorded with `decision add --topic lint`, including a refusal."
     }
   ]
 }

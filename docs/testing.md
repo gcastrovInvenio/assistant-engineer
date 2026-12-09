@@ -98,6 +98,9 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-075 | TestSecretIsReportedByPlaceNeverByValue |
 | SwR-076 | TestUnreadableBinaryAndHugeFilesArePendingNeverCovered |
 | SwR-077 | inspection:skills/interview/SKILL.md, inspection:commands/show.md |
+| SwR-078 | TestDoneNeedsALinterOrARecordedRefusal |
+| SwR-079 | TestCITemplateHasCacheSlotConcurrencyAndLint |
+| SwR-080 | TestReadmeIsWrittenFromTheApprovedDocuments, TestReadmeNeedsApprovedDocuments, TestReadmeTitleAndLinksInConformance |
 
 ## Not covered by automated tests
 

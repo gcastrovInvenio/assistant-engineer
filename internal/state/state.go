@@ -118,6 +118,7 @@ type Answer struct {
 type Decision struct {
 	ID          string           `json:"id"`
 	Phase       string           `json:"phase,omitempty"`
+	Topic       string           `json:"topic,omitempty"` // for example "lint"
 	Description string           `json:"description"`
 	Options     []DecisionOption `json:"options"`
 	Chosen      string           `json:"chosen"`

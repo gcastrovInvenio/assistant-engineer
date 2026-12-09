@@ -185,6 +185,10 @@ func TestFullLifecycle(t *testing.T) {
 		t.Fatalf("a failing test must be explained in plain words: %s", txt)
 	}
 	must(t, dir, "board", "record", "--test", "T1", "--result", "pass")
+	if code, m, _ := run(t, dir, "done"); code != ExitCondition || reason(m) != "lint-not-configured" {
+		t.Fatalf("done with no linter and no decision: %d %v", code, m)
+	}
+	must(t, dir, "decision", "add", "--topic", "lint", "--description", "Automatic code check", "--options", `[{"name":"none","outcome":"No automatic check"},{"name":"linter","outcome":"Mistakes are flagged as you work"}]`, "--chosen", "none", "--reason", "the user declined")
 	m = must(t, dir, "done")
 	if m["finished"] != true || !strings.Contains(m["next"].(string), "see the results") { // SwR-042, SwR-044
 		t.Fatal(m)

@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"assistantengineer/internal/readme"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -207,6 +210,7 @@ func cmdDecision(a *App, args []string) (any, int, error) {
 	chosen := fs.String("chosen", "", "name of the chosen option")
 	reason := fs.String("reason", "", "why it was chosen")
 	phase := fs.String("phase", "", "phase where it was made")
+	topic := fs.String("topic", "", "what it is about, for example lint")
 	if _, err := parseFlags(fs, args[1:]); err != nil {
 		return nil, 0, err
 	}
@@ -232,7 +236,7 @@ func cmdDecision(a *App, args []string) (any, int, error) {
 		if ph == "" {
 			ph = s.Phase
 		}
-		s.Decisions = append(s.Decisions, state.Decision{ID: fmt.Sprintf("D-%02d", len(s.Decisions)+1), Phase: ph, Description: *desc, Options: options, Chosen: *chosen, Reason: *reason, At: state.Now()})
+		s.Decisions = append(s.Decisions, state.Decision{ID: fmt.Sprintf("D-%02d", len(s.Decisions)+1), Phase: ph, Topic: *topic, Description: *desc, Options: options, Chosen: *chosen, Reason: *reason, At: state.Now()})
 		return nil
 	})
 	if err != nil {
@@ -555,6 +559,9 @@ func cmdDone(a *App, args []string) (any, int, error) {
 		return nil, 0, refuse("product-not-finished", "The product is not finished: a test fails or a requirement has no passing test. Explain it in plain words and keep working.").
 			with("unmet", b.Problems).with("fail", b.Fail).with("pending", b.Pending)
 	}
+	if err := checkLint(a.Project, s); err != nil {
+		return nil, 0, err
+	}
 	if _, err := state.Update(a.Project, func(s *state.State) error { s.Phase, s.Finished = "done", true; return nil }); err != nil {
 		return nil, 0, err
 	}
@@ -634,4 +641,96 @@ func (a *App) diagramText(kind string) (string, error) {
 		return b.String(), nil
 	}
 	return "", usage("--type must be phases, trace, architecture or tests")
+}
+
+// lintConfigs are the files that show a linter is set up (SwR-078).
+var lintConfigs = []string{".golangci.yml", ".golangci.yaml", "biome.json", "biome.jsonc", ".eslintrc", ".eslintrc.json", ".eslintrc.js", "eslint.config.js", "eslint.config.mjs", "ruff.toml", ".ruff.toml", ".flake8", ".pylintrc", ".rubocop.yml", ".shellcheckrc", "clippy.toml", ".clippy.toml", "checkstyle.xml", ".stylelintrc", ".stylelintrc.json"}
+
+// checkLint refuses to finish a build when linting was neither set up nor
+// explicitly declined as a recorded decision.
+func checkLint(project string, s *state.State) error {
+	for _, d := range s.Decisions {
+		if d.Topic != "lint" {
+			continue
+		}
+		if strings.EqualFold(d.Chosen, "none") || strings.EqualFold(d.Chosen, "declined") {
+			return nil // the user chose no linter and the decision is on record
+		}
+		break
+	}
+	for _, f := range lintConfigs {
+		if _, err := os.Stat(filepath.Join(project, f)); err == nil {
+			return nil
+		}
+	}
+	return refuse("lint-not-configured", "The project has no linter configuration. Set up a linter that meets the lint requirements (fast, pinned version, plain-language messages) and run it, or record the user's refusal with `decision add --topic lint --chosen none`. Never skip it silently.")
+}
+
+// cmdReadme writes the default README.md of the user's project (SwR-080).
+func cmdReadme(a *App, args []string) (any, int, error) {
+	fs := newFlags("readme")
+	run := fs.String("run", "", "how to run the product, only what was verified")
+	lic := fs.String("license", "", "licence the user chose")
+	force := fs.Bool("overwrite", false, "replace an existing README.md (only after the user said yes)")
+	if _, err := parseFlags(fs, args); err != nil {
+		return nil, 0, err
+	}
+	s, err := state.Load(a.Project)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := requireLanguage(s); err != nil {
+		return nil, 0, err
+	}
+	if !s.AllApproved() {
+		return nil, 0, refuse("documents-not-approved", "The four documents must be approved before the README is written. Missing: %s.", strings.Join(notApproved(s), ", "))
+	}
+	target := filepath.Join(a.Project, "README.md")
+	if _, err := os.Stat(target); err == nil && !*force {
+		return nil, 0, refuse("readme-exists", "README.md already exists. Ask the user whether to replace it; run again with --overwrite only after their yes.")
+	}
+	set, _, err := loadSet(a)
+	if err != nil {
+		return nil, 0, err
+	}
+	in := readme.Input{Name: s.Project, Language: s.Language, Run: *run, License: *lic}
+	first := func(phase string, n int) []string {
+		var out []string
+		if d := set.Docs[phase]; d != nil {
+			for _, r := range d.Reqs {
+				if len(out) < n {
+					out = append(out, r.Text)
+				}
+			}
+		}
+		return out
+	}
+	if p := first("brs", 1); len(p) == 1 {
+		in.Purpose = p[0]
+	}
+	in.Needs = first("strs", 3)
+	res, _ := board.LoadResults(a.Project)
+	if res != nil {
+		for _, t := range res.Tests {
+			if t.Status == board.Pass {
+				in.Works = append(in.Works, t.Name)
+			}
+		}
+	}
+	for _, f := range []string{"requirements/BRS.md", "requirements/StRS.md", "requirements/SyRS.md", "requirements/SRS.md"} {
+		if _, err := os.Stat(filepath.Join(a.Project, f)); err == nil {
+			in.Files = append(in.Files, f)
+		}
+	}
+	if err := os.WriteFile(target, []byte(readme.Build(in)), 0o644); err != nil {
+		return nil, 0, err
+	}
+	out := map[string]any{"written": "README.md"}
+	if s.Language != "en" && s.Language != "es" {
+		out["next"] = "The fixed headings are in English; translate them into the user's language."
+	}
+	if *run == "" || *lic == "" {
+		out["pending"] = "The README has a placeholder for the way to run it or the licence. Ask the user, then write it again with --run / --license --overwrite."
+	}
+	return out, 0, nil
 }

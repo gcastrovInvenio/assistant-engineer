@@ -41,7 +41,7 @@ func init() {
 		"ask": cmdAsk, "queue": cmdQueue, "next": cmdNext, "answer": cmdAnswer,
 		"check": cmdCheck, "attest": cmdAttest, "request": cmdRequest, "approve": cmdApprove, "open": cmdOpen,
 		"generate": cmdGenerate, "decision": cmdDecision, "reference": cmdReference,
-		"context": cmdContext, "build": cmdBuild, "done": cmdDone,
+		"context": cmdContext, "readme": cmdReadme, "build": cmdBuild, "done": cmdDone,
 		"board": cmdBoard, "report": cmdReport, "results": cmdResults, "show": cmdShow,
 		"lint": cmdLint, "trace": cmdTrace, "diagram": cmdDiagram, "export": cmdExport, "i18n": cmdI18n,
 		"doctor": cmdDoctor, "transparency": cmdTransparency, "verify": cmdVerify, "checksums": cmdChecksums,

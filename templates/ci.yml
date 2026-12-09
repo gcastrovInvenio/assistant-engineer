@@ -1,0 +1,36 @@
+# Minimal CI for your project. Replace LINT_COMMAND with the linter you chose;
+# the structure stays the same whichever tool you use.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new run on the same branch cancels the previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      # Add the cache of your language here (for example setup-go, setup-node or setup-python with cache enabled).
+      - name: Tests
+        run: TEST_COMMAND
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      # Same cache as above. The linter version is pinned in its own configuration file.
+      # On pull requests only the new changes are checked, so old warnings never block your work.
+      - name: Linter
+        run: LINT_COMMAND

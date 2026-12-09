@@ -427,6 +427,23 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
     - Dado que la interfaz espera respuestas, cuando el usuario escribe en el chat, entonces el agente le responde.
     - Dado que la interfaz espera y nadie escribe, cuando pasan 5 minutos, entonces el agente no ha hecho ninguna consulta.
 
+### 4.13 Calidad del código y README del producto
+
+- **SwR-078** (Debe) `done` falla con la causa `lint-not-configured` si el proyecto no contiene el archivo de configuración de un linter conocido y no existe una decisión `decision add --topic lint --chosen none`; la decisión se registra con su motivo.
+  - Trace: SyR-072
+  - Acceptance:
+    - Dado un producto con todas sus pruebas pasando y sin linter, cuando se ejecuta `done`, entonces falla con `lint-not-configured`.
+    - Dado el mismo producto con un archivo de configuración de linter o con la negativa registrada, cuando se ejecuta `done`, entonces tiene éxito.
+- **SwR-079** (Debería) `template ci` devuelve un flujo de integración continua con un trabajo de pruebas y otro de linting en paralelo, `concurrency` con cancelación, y un hueco para la caché y para la orden del linter.
+  - Trace: SyR-073
+  - Acceptance:
+    - Dado el comando `template ci`, cuando se lee su salida, entonces contiene `cancel-in-progress: true`, un trabajo `lint` y el marcador de la orden del linter.
+- **SwR-080** (Debe) `readme` escribe `README.md` en la raíz del proyecto con título centrado escrito con espacios entre palabras, el propósito del BRS, las necesidades de la StRS, las pruebas que pasan y enlaces solo a archivos que existen; si ya existe `README.md`, falla con `readme-exists` salvo `--overwrite`.
+  - Trace: SyR-074
+  - Acceptance:
+    - Dado un proyecto llamado `neurodivergent-ultimate_agent` con los cuatro documentos aprobados, cuando se ejecuta `readme`, entonces el título es "Neurodivergent Ultimate Agent" y todos los enlaces apuntan a archivos que existen.
+    - Dado un `README.md` existente, cuando se ejecuta `readme` sin `--overwrite`, entonces falla con `readme-exists` y el archivo no cambia.
+
 ## 5. Plan de pruebas
 
 Cada requisito tiene al menos una prueba automatizada (T) o una inspección documentada (I). El archivo `tests.json` del código reproduce esta tabla.
@@ -510,6 +527,9 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 | SwR-075 | Clave plantada sin valor en las salidas | T |
 | SwR-076 | Archivo ilegible como pendiente | T |
 | SwR-077 | Chat disponible y sin consultas periódicas | I |
+| SwR-078 | `done` sin linter y con negativa registrada | T |
+| SwR-079 | Plantilla de CI | T |
+| SwR-080 | README generado, enlaces y título | T |
 
 ## 6. Valores propuestos por la reconstrucción (confirmados)
 

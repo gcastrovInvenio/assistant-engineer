@@ -17,5 +17,5 @@ var Web embed.FS
 
 // Templates holds the Markdown skeletons of the four documents.
 //
-//go:embed templates/*.md
+//go:embed templates/*
 var Templates embed.FS

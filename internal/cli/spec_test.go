@@ -686,3 +686,64 @@ func TestUserMessagesNeverAskForTerminalCommands(t *testing.T) {
 		t.Error("the user is not told to run verify themselves")
 	}
 }
+
+func passingProject(t *testing.T) string {
+	dir := allApproved(t)
+	must(t, dir, "board", "record", "--test", "T1", "--result", "pass")
+	return dir
+}
+
+func TestDoneNeedsALinterOrARecordedRefusal(t *testing.T) { // SwR-078
+	dir := passingProject(t)
+	if code, m, _ := run(t, dir, "done"); code != ExitCondition || reason(m) != "lint-not-configured" {
+		t.Fatalf("%d %v", code, m)
+	}
+	write(t, dir, ".golangci.yml", "version: \"2\"\n")
+	must(t, dir, "done")
+}
+
+func TestCITemplateHasCacheSlotConcurrencyAndLint(t *testing.T) { // SwR-079
+	_, _, txt := run(t, t.TempDir(), "template", "ci")
+	for _, want := range []string{"concurrency:", "cancel-in-progress: true", "lint:", "LINT_COMMAND", "only the new changes"} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("the CI template lacks %q", want)
+		}
+	}
+}
+
+func TestReadmeIsWrittenFromTheApprovedDocuments(t *testing.T) { // SwR-080
+	dir := passingProject(t)
+	must(t, dir, "set", "project", "neurodivergent-ultimate_agent")
+	m := must(t, dir, "readme")
+	if m["written"] != "README.md" || m["pending"] == nil {
+		t.Fatalf("a README with placeholders says so: %v", m)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "README.md"))
+	s := string(b)
+	if !strings.HasPrefix(s, `<h1 align="center">Neurodivergent Ultimate Agent</h1>`) {
+		t.Fatalf("the title is centred and written in words: %.80s", s)
+	}
+	if !strings.Contains(s, "- charge") || strings.Contains(s, "SwR-") {
+		t.Errorf("it lists what passes and invents nothing: %s", s)
+	}
+	for _, l := range regexp.MustCompile(`\]\(([^)]+)\)`).FindAllStringSubmatch(s, -1) {
+		if _, err := os.Stat(filepath.Join(dir, l[1])); err != nil {
+			t.Errorf("a link points to a file that does not exist: %s", l[1])
+		}
+	}
+	// an existing README is never replaced without asking
+	if code, m, _ := run(t, dir, "readme"); code != ExitCondition || reason(m) != "readme-exists" {
+		t.Fatalf("%d %v", code, m)
+	}
+	must(t, dir, "readme", "--overwrite", "--run", "Open index.html.", "--license", "MIT")
+	if b, _ := os.ReadFile(filepath.Join(dir, "README.md")); !strings.Contains(string(b), "MIT") {
+		t.Fatal("the licence the user chose is written")
+	}
+}
+
+func TestReadmeNeedsApprovedDocuments(t *testing.T) { // SwR-080
+	dir := project(t)
+	if code, m, _ := run(t, dir, "readme"); code != ExitCondition || reason(m) != "documents-not-approved" {
+		t.Fatalf("%d %v", code, m)
+	}
+}
