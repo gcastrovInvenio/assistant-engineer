@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -22,6 +24,9 @@ const (
 
 // Document phases in the only order they can be opened.
 var DocPhases = []string{"brs", "strs", "syrs", "srs"}
+
+// MaxShortAnswer is the longest short-text answer in characters (SwR-018).
+const MaxShortAnswer = 200
 
 // Phase statuses.
 const (
@@ -77,21 +82,25 @@ type Option struct {
 
 // Question is one item shown to the user, in the interface or in the chat.
 type Question struct {
-	ID        string   `json:"id"`
-	Phase     string   `json:"phase,omitempty"`
-	Text      string   `json:"text"`
-	Why       string   `json:"why,omitempty"`
-	Analogy   string   `json:"analogy,omitempty"`
-	Technical bool     `json:"technical,omitempty"` // contains a technical term: needs Why and Analogy (StR-05)
-	Type      string   `json:"type"`                // single | multi | scale | points | short | assumption
-	Options   []Option `json:"options,omitempty"`
-	Min       int      `json:"min,omitempty"`
-	Max       int      `json:"max,omitempty"`
-	LowLabel  string   `json:"lowLabel,omitempty"`
-	HighLabel string   `json:"highLabel,omitempty"`
-	Points    int      `json:"points,omitempty"` // total to distribute for type "points"
-	Required  bool     `json:"required,omitempty"`
-	Diagram   string   `json:"diagram,omitempty"` // diagram DSL, rendered by the helper
+	ID           string   `json:"id"`
+	Phase        string   `json:"phase,omitempty"`
+	Text         string   `json:"text"`
+	Why          string   `json:"why,omitempty"`
+	Analogy      string   `json:"analogy,omitempty"`
+	Technical    bool     `json:"technical,omitempty"` // contains a technical term: needs Why and Analogy (StR-05)
+	Type         string   `json:"type"`                // single | multi | scale | points | short | assumption
+	Options      []Option `json:"options,omitempty"`
+	Min          int      `json:"min,omitempty"`
+	Max          int      `json:"max,omitempty"`
+	LowLabel     string   `json:"lowLabel,omitempty"`
+	HighLabel    string   `json:"highLabel,omitempty"`
+	Points       int      `json:"points,omitempty"` // total to distribute for type "points"
+	Required     bool     `json:"required,omitempty"`
+	Crucial      string   `json:"crucial,omitempty"`      // why only the user can decide this, in terms of the architecture (SwR-020)
+	Detail       string   `json:"detail,omitempty"`       // shown only when the user asks for more (SwR-023)
+	Proposal     any      `json:"proposal,omitempty"`     // the value kept when the question is not crucial and becomes an assumption
+	PersonalData bool     `json:"personalData,omitempty"` // an affirmative answer means the product handles personal data (SwR-036)
+	Diagram      string   `json:"diagram,omitempty"`      // diagram DSL, rendered by the helper
 }
 
 type Answer struct {
@@ -102,27 +111,64 @@ type Answer struct {
 	Value    any    `json:"value"`
 	Source   string `json:"source"`
 	Via      string `json:"via"` // ui | chat
-	At       string `json:"at"`
+	At       string `json:"answeredAt"`
 }
 
+// Decision is a choice the agent made for the user and explained (SwR-030).
+type Decision struct {
+	ID          string           `json:"id"`
+	Phase       string           `json:"phase,omitempty"`
+	Description string           `json:"description"`
+	Options     []DecisionOption `json:"options"`
+	Chosen      string           `json:"chosen"`
+	Reason      string           `json:"reason"`
+	At          string           `json:"at"`
+}
+
+type DecisionOption struct {
+	Name    string `json:"name"`
+	Outcome string `json:"outcome"` // what this option means for the user, in plain words
+}
+
+// Reference is a product the user wants to resemble (StR-26, SwR-034).
+type Reference struct {
+	Name   string   `json:"name"`
+	Status string   `json:"status"` // permission-pending | granted | denied
+	Notes  []string `json:"notes,omitempty"`
+	At     string   `json:"at"`
+}
+
+const (
+	RefPending = "permission-pending"
+	RefGranted = "granted"
+	RefDenied  = "denied"
+)
+
 type State struct {
-	Version        int                    `json:"version"`
-	Project        string                 `json:"project,omitempty"`
-	Language       string                 `json:"language,omitempty"`
-	Mode           string                 `json:"mode"`
-	Idea           string                 `json:"idea,omitempty"`
-	Size           string                 `json:"size,omitempty"`
-	SizeReasons    []string               `json:"sizeReasons,omitempty"`
-	SizeConfirmed  bool                   `json:"sizeConfirmed"`
-	DurationMonths float64                `json:"durationMonths,omitempty"`
-	Signals        Signals                `json:"signals"`
-	Phase          string                 `json:"phase"` // current document phase, "build" or "done"
-	Phases         map[string]*PhaseState `json:"phases"`
-	Answers        []Answer               `json:"answers"`
-	Queue          []Question             `json:"queue,omitempty"`
-	ExtraPending   []string               `json:"extraPendingMarkers,omitempty"`
-	CreatedAt      string                 `json:"createdAt"`
-	UpdatedAt      string                 `json:"updatedAt"`
+	SchemaVersion   int                    `json:"schemaVersion"`
+	Project         string                 `json:"project,omitempty"`
+	Language        string                 `json:"language,omitempty"`
+	Mode            string                 `json:"mode"`
+	Idea            string                 `json:"idea,omitempty"`
+	Size            string                 `json:"size,omitempty"` // only set once the user confirms it (SwR-015)
+	SizeProposed    string                 `json:"sizeProposed,omitempty"`
+	SizeReasons     []string               `json:"sizeReasons,omitempty"`
+	SizeConfirmed   bool                   `json:"sizeConfirmed"`
+	DurationMonths  float64                `json:"durationMonths,omitempty"`
+	Signals         Signals                `json:"signals"`
+	Phase           string                 `json:"phase"` // current document phase, "build" or "done"
+	Phases          map[string]*PhaseState `json:"phases"`
+	Answers         []Answer               `json:"answers"`
+	Decisions       []Decision             `json:"decisions"`
+	References      []Reference            `json:"references"`
+	PersonalData    bool                   `json:"personalData"`
+	ResultsAccepted string                 `json:"resultsAcceptedAt,omitempty"` // the user said they want to see the results (SwR-044)
+	Finished        bool                   `json:"finished,omitempty"`
+	Queue           []Question             `json:"queue,omitempty"`
+	ExtraPending    []string               `json:"extraPendingMarkers,omitempty"`
+	Restored        bool                   `json:"-"` // set when Load had to use the backup
+	CreatedAt       string                 `json:"createdAt"`
+	UpdatedAt       string                 `json:"updatedAt"`
 }
 
 var ErrNotInitialised = errors.New("no assistantengineer state in this folder; run `init` first")
@@ -133,7 +179,7 @@ func Path(project string) string { return filepath.Join(project, Dir, FileName) 
 
 // New returns a fresh state with only the first phase open.
 func New() *State {
-	s := &State{Version: SchemaVersion, Mode: ModeUI, Phase: "brs", Phases: map[string]*PhaseState{}, CreatedAt: Now()}
+	s := &State{Decisions: []Decision{}, References: []Reference{}, SchemaVersion: SchemaVersion, Mode: ModeUI, Phase: "brs", Phases: map[string]*PhaseState{}, CreatedAt: Now()}
 	for i, p := range DocPhases {
 		st := StatusLocked
 		if i == 0 {
@@ -157,9 +203,15 @@ func Load(project string) (*State, error) {
 	var s State
 	if jerr := json.Unmarshal(b, &s); jerr != nil {
 		bb, berr := os.ReadFile(p + ".bak")
+		s = State{}
 		if berr != nil || json.Unmarshal(bb, &s) != nil {
 			return nil, fmt.Errorf("state file is damaged and no usable backup exists: %w", jerr)
 		}
+		// put the good copy back so the next read is clean (SwR-028)
+		if tmp := p + ".restore"; os.WriteFile(tmp, bb, 0o644) == nil {
+			_ = os.Rename(tmp, p)
+		}
+		s.Restored = true
 	}
 	s.normalise()
 	return &s, nil
@@ -176,6 +228,12 @@ func (s *State) normalise() {
 	}
 	if s.Mode == "" {
 		s.Mode = ModeUI
+	}
+	if s.Decisions == nil {
+		s.Decisions = []Decision{}
+	}
+	if s.References == nil {
+		s.References = []Reference{}
 	}
 }
 
@@ -200,6 +258,11 @@ func Save(project string, s *State) error {
 	}
 	name := tmp.Name()
 	if _, err := tmp.Write(append(b, '\n')); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Sync(); err != nil { // to disk before the rename (SwR-025)
 		tmp.Close()
 		os.Remove(name)
 		return err
@@ -310,6 +373,17 @@ func (s *State) SetAnswer(a Answer) {
 	if a.At == "" {
 		a.At = Now()
 	}
+	if a.Source != SourceDelegated || a.Value != nil {
+		var q *Question
+		for i := range s.Queue {
+			if s.Queue[i].ID == a.ID {
+				q = &s.Queue[i]
+			}
+		}
+		if DetectsPersonalData(q, a.Value) {
+			s.PersonalData = true
+		}
+	}
 	if i, _ := s.FindAnswer(a.ID); i >= 0 {
 		s.Answers[i] = a
 		return
@@ -384,39 +458,80 @@ func (s *State) AllApproved() bool {
 	return true
 }
 
-// Validate checks a question before it is shown (StR-04, StR-05).
+// ValidationError says why a question or answer was refused, with a reason
+// code the agent can act on (missing-analogy, answer-too-long...).
+type ValidationError struct{ Reason, Msg string }
+
+func (e *ValidationError) Error() string { return e.Msg }
+
+func invalid(reason, f string, a ...any) error {
+	return &ValidationError{reason, fmt.Sprintf(f, a...)}
+}
+
+// Validate checks a question before it is shown (SwR-018, SwR-019).
 func (q *Question) Validate() error {
 	if q.ID == "" || q.Text == "" {
-		return errors.New("question needs an id and a text")
+		return invalid("invalid-question", "question needs an id and a text")
 	}
 	switch q.Type {
 	case "single", "multi":
 		if len(q.Options) < 2 {
-			return fmt.Errorf("question %s: %s needs at least two options", q.ID, q.Type)
+			return invalid("invalid-question", "question %s: %s needs at least two options", q.ID, q.Type)
 		}
 	case "scale":
 		if q.Min == 0 && q.Max == 0 {
 			q.Min, q.Max = 1, 5
 		}
 		if q.Max <= q.Min || q.Max-q.Min > 10 {
-			return fmt.Errorf("question %s: scale needs min < max and at most 11 steps", q.ID)
+			return invalid("invalid-question", "question %s: scale needs min < max and at most 11 steps", q.ID)
 		}
 	case "points":
 		if len(q.Options) < 2 {
-			return fmt.Errorf("question %s: points needs at least two options", q.ID)
+			return invalid("invalid-question", "question %s: points needs at least two options", q.ID)
 		}
 		if q.Points == 0 {
 			q.Points = 10
 		}
 	case "short", "assumption":
 	default:
-		return fmt.Errorf("question %s: type must be single, multi, scale, points, short or assumption", q.ID)
+		return invalid("invalid-question-type", "question %s: type must be single, multi, scale, points or short (or assumption to approve something already decided)", q.ID)
 	}
 	if q.Technical && (q.Analogy == "" || q.Why == "") {
-		return fmt.Errorf("question %s uses a technical term: add an analogy and a sentence on why the decision matters", q.ID)
+		return invalid("missing-analogy", "question %s uses a technical term: add an analogy and a sentence on why the decision matters", q.ID)
 	}
 	if len([]rune(q.Text)) > 400 {
-		return fmt.Errorf("question %s is too long; keep one idea per question", q.ID)
+		return invalid("question-too-long", "question %s is too long; keep one idea per question", q.ID)
 	}
 	return nil
+}
+
+var negative = regexp.MustCompile(`(?i)^\s*(no|nope|none|ninguno|ninguna|non|nein|false)\b`)
+var personalWords = regexp.MustCompile(`(?i)\b(e-?mails?|correos?|tel[eé]fonos?|phones?|direcci[oó]n|address(es)?|nombres? completos?|full names?|tarjetas?|cards?|salud|health|medical|m[eé]dic[oa]s?|dni|c[eé]dula|passport|pasaporte|contrase[ñn]as?|passwords?|clientes|customers|pacientes|patients|datos personales|personal data)\b`)
+
+// DetectsPersonalData tells whether an answer says the product keeps personal
+// data. A question tagged personalData counts any answer that is not a "no";
+// otherwise a few plain words in a text answer are enough.
+func DetectsPersonalData(q *Question, v any) bool {
+	var text string
+	switch x := v.(type) {
+	case string:
+		text = x
+	case []string:
+		text = strings.Join(x, " ")
+	case []any:
+		for _, e := range x {
+			if t, ok := e.(string); ok {
+				text += t + " "
+			}
+		}
+	case bool:
+		return x && q != nil && q.PersonalData
+	}
+	if text == "" || negative.MatchString(text) {
+		return false
+	}
+	if q != nil && q.PersonalData {
+		return true
+	}
+	return personalWords.MatchString(text)
 }

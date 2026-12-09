@@ -13,7 +13,7 @@ const L = {
   finished: 'Everything you asked for works.', notFinished: 'The product is not finished yet.', tests: 'Tests', noTests: 'No test yet',
   points: 'points', scan: 'Where to look', loading: 'Loading…', failed: 'Something went wrong. Go back to the chat; your answers are safe.',
   pass_n: 'working', fail_n: 'not working', pending_n: 'not checked', covered_n: 'covered', issue_n: 'to fix', pending_s: 'pending',
-  answerHere: 'Write your answer', typeShort: 'A few words are enough',
+  answerHere: 'Write your answer', moreDetail: 'More detail', lessDetail: 'Less detail', typeShort: 'A few words are enough',
 };
 let S = null;          // session
 let idx = 0;           // current question
@@ -45,8 +45,8 @@ async function api(path, body) {
 }
 
 function startBeat() {
-  const ping = () => fetch('/api/heartbeat', { method: 'POST', headers: { 'X-AE': '1', 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
-  ping(); beat = setInterval(ping, 2000);
+  const ping = () => fetch('/api/ping', { method: 'POST', headers: { 'X-AE': '1', 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  ping(); beat = setInterval(ping, 5000);
   addEventListener('pagehide', () => navigator.sendBeacon('/api/bye'));
 }
 
@@ -85,6 +85,7 @@ function renderQuestion() {
     h('h1', {}, q.text),
     q.analogy ? h('div', { class: 'analogy' }, h('b', {}, t('analogy')), q.analogy) : null,
     q.why ? h('div', { class: 'why' }, h('b', {}, t('why')), q.why) : null,
+    q.detail ? moreDetail(q.detail) : null,
     q.diagramImg ? h('img', { class: 'diagram', src: q.diagramImg, alt: '' }) : null,
     control(q, refresh),
     err,
@@ -98,6 +99,15 @@ function renderQuestion() {
   refresh();
   const first = card.querySelector('input,textarea');
   if (first) first.focus({ preventScroll: true });
+}
+
+// the longer explanation stays hidden until the user asks for it (SwR-023)
+function moreDetail(text) {
+  const box = h('div', { class: 'detail', hidden: true }, text);
+  const btn = h('button', { type: 'button', class: 'link', 'aria-expanded': 'false', onclick: () => {
+    box.hidden = !box.hidden; btn.setAttribute('aria-expanded', String(!box.hidden)); btn.textContent = box.hidden ? t('moreDetail') : t('lessDetail');
+  } }, t('moreDetail'));
+  return h('div', { class: 'more' }, btn, box);
 }
 
 function control(q, refresh) {
@@ -138,7 +148,7 @@ function control(q, refresh) {
       return h('div', {}, h('div', { class: 'points' }, rows), left);
     }
     case 'short': {
-      const input = h('input', { type: 'text', maxlength: 300, placeholder: q.required ? t('typeShort') : t('optional'), value: typeof v === 'string' ? v : '', 'aria-label': q.text,
+      const input = h('input', { type: 'text', maxlength: 200, placeholder: q.required ? t('typeShort') : t('optional'), value: typeof v === 'string' ? v : '', 'aria-label': q.text,
         oninput: () => set(input.value) });
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('button.primary')?.click(); } });
       return input;
@@ -146,7 +156,7 @@ function control(q, refresh) {
     case 'assumption': {
       const cur = v || { approved: true, correction: '' };
       if (v === undefined) draft[q.id] = cur;
-      const box = h('input', { type: 'text', maxlength: 300, placeholder: t('correction'), value: cur.correction || '', 'aria-label': t('correction'), oninput: () => { set({ approved: false, correction: box.value }); radios[1].checked = true; } });
+      const box = h('input', { type: 'text', maxlength: 200, placeholder: t('correction'), value: cur.correction || '', 'aria-label': t('correction'), oninput: () => { set({ approved: false, correction: box.value }); radios[1].checked = true; } });
       const radios = [
         h('input', { type: 'radio', name: 'q', checked: cur.approved, onchange: () => set({ approved: true, correction: '' }) }),
         h('input', { type: 'radio', name: 'q', checked: !cur.approved && v !== undefined, onchange: () => { set({ approved: false, correction: box.value }); box.focus(); } }),
@@ -185,7 +195,7 @@ async function delegate(q, err) {
   }
 }
 
-async function toChat() { try { await api('/api/chat', {}); } catch (e) { /* the program may already be closing */ } finishScreen(t('chatText')); }
+async function toChat() { try { await api('/api/mode', { mode: 'chat' }); } catch (e) { /* the program may already be closing */ } finishScreen(t('chatText')); }
 
 function finishScreen(text) {
   clearInterval(beat);
@@ -202,7 +212,7 @@ async function renderShow(tab) {
   const box = h('div', { class: 'card' }, t('loading'));
   app.append(header(), tabs, box);
   try {
-    const data = await api(tab === 'board' ? '/api/board' : '/api/security');
+    const data = await api(tab === 'board' ? '/api/board' : '/api/report');
     box.replaceChildren(...(tab === 'board' ? boardView(data) : securityView(data)), h('p', { class: 'saved' }, t('close')));
   } catch (e) { box.replaceChildren(t('failed')); }
 }

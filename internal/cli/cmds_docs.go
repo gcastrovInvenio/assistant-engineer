@@ -8,19 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"assistantengineer"
 	"assistantengineer/internal/audit"
-	"assistantengineer/internal/board"
 	"assistantengineer/internal/diagram"
-	"assistantengineer/internal/doctor"
 	"assistantengineer/internal/export"
-	"assistantengineer/internal/gate"
 	"assistantengineer/internal/reqdoc"
-	"assistantengineer/internal/security"
 	"assistantengineer/internal/state"
-	"assistantengineer/internal/ui"
 )
 
 func phaseArg(s string) (string, error) {
@@ -31,82 +25,6 @@ func phaseArg(s string) (string, error) {
 		}
 	}
 	return "", usage("phase must be one of brs, strs, syrs, srs")
-}
-
-func cmdGate(a *App, args []string) (any, int, error) {
-	if len(args) < 2 {
-		return nil, 0, usage("usage: gate list|check|attest|request|approve <phase> ...")
-	}
-	sub := args[0]
-	phase, err := phaseArg(args[1])
-	if err != nil {
-		return nil, 0, err
-	}
-	rest := args[2:]
-	switch sub {
-	case "list":
-		cl, err := gate.LoadChecklist(phase)
-		return cl, 0, err
-	case "check":
-		s, err := state.Load(a.Project)
-		if err != nil {
-			return nil, 0, err
-		}
-		rep, err := gate.Check(a.Project, s, phase)
-		if err != nil {
-			return nil, 0, err
-		}
-		return rep, 0, nil
-	case "attest":
-		fs := newFlags("gate attest")
-		note := fs.String("note", "", "what you checked")
-		pos, err := parseFlags(fs, rest)
-		if err != nil {
-			return nil, 0, err
-		}
-		if len(pos) != 2 {
-			return nil, 0, usage("usage: gate attest <phase> <item> pass|fail --note \"...\"")
-		}
-		_, err = state.Update(a.Project, func(s *state.State) error { return gate.Attest(s, phase, pos[0], pos[1], *note) })
-		if err != nil {
-			return nil, 0, err
-		}
-		return map[string]any{"attested": pos[0], "result": pos[1]}, 0, nil
-	case "request":
-		var rep *gate.Report
-		var gerr error
-		_, err := state.Update(a.Project, func(s *state.State) error {
-			rep, gerr = gate.RequestApproval(a.Project, s, phase)
-			// a failed gate is still recorded so the state shows it
-			return nil
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		if gerr != nil {
-			return rep, 0, gerr
-		}
-		return map[string]any{"status": "awaiting_approval", "next": "Ask the user to open requirements/" + docName(phase) + ".md (or the exported file), read it and say whether they approve it or want changes. Do not approve on their behalf.", "report": rep}, 0, nil
-	case "approve":
-		fs := newFlags("gate approve")
-		quote := fs.String("quote", "", "the user's own words approving the phase")
-		if _, err := parseFlags(fs, rest); err != nil {
-			return nil, 0, err
-		}
-		var opened string
-		s, err := state.Update(a.Project, func(s *state.State) error {
-			if err := gate.Approve(a.Project, s, phase, *quote); err != nil {
-				return err
-			}
-			opened = s.Phase
-			return nil
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		return map[string]any{"approved": phase, "currentPhase": s.Phase, "opened": opened}, 0, nil
-	}
-	return nil, 0, usage("unknown gate command %q", sub)
 }
 
 func loadSet(a *App) (*reqdoc.Set, *state.State, error) {
@@ -150,7 +68,7 @@ func cmdLint(a *App, args []string) (any, int, error) {
 	}
 	code := 0
 	if *strict && total > 0 {
-		code = ExitFail
+		code = ExitCondition
 	}
 	return map[string]any{"errors": total, "documents": res}, code, nil
 }
@@ -181,7 +99,7 @@ func cmdTrace(a *App, args []string) (any, int, error) {
 	}
 	code := 0
 	if *check && len(cov) > 0 {
-		code = ExitFail
+		code = ExitCondition
 	}
 	if *md {
 		return plainText(reqdoc.MatrixMarkdown(rows)), code, nil
@@ -193,23 +111,33 @@ func cmdDiagram(a *App, args []string) (any, int, error) {
 	fs := newFlags("diagram")
 	file := fs.String("file", "-", "diagram text file, or - for standard input")
 	out := fs.String("out", "", "output path without extension (writes .svg and .png)")
+	typ := fs.String("type", "", "phases, trace, architecture or tests (built from the project; architecture needs --file)")
 	if _, err := parseFlags(fs, args); err != nil {
 		return nil, 0, err
 	}
 	if *out == "" {
 		return nil, 0, usage("--out is required, for example requirements/diagrams/flow")
 	}
-	b, err := a.readFileOrStdin(*file)
-	if err != nil {
-		return nil, 0, err
+	var text string
+	if *typ != "" && *typ != "architecture" {
+		var err error
+		if text, err = a.diagramText(*typ); err != nil {
+			return nil, 0, err
+		}
+	} else {
+		b, err := a.readFileOrStdin(*file)
+		if err != nil {
+			return nil, 0, err
+		}
+		text = string(b)
 	}
-	r, err := diagram.Render(string(b))
+	r, err := diagram.Render(text)
 	if err != nil {
 		return nil, 0, usage("%v", err)
 	}
-	base := *out
-	if !filepath.IsAbs(base) {
-		base = filepath.Join(a.Project, base)
+	base, err := a.inProject(*out)
+	if err != nil {
+		return nil, 0, err
 	}
 	if err := os.MkdirAll(filepath.Dir(base), 0o755); err != nil {
 		return nil, 0, err
@@ -230,17 +158,24 @@ func cmdDiagram(a *App, args []string) (any, int, error) {
 
 func cmdExport(a *App, args []string) (any, int, error) {
 	fs := newFlags("export")
-	format := fs.String("format", "docx", "docx, odt or md")
+	format := fs.String("format", "", "docx (default), odt or md")
 	outDir := fs.String("out", "requirements/export", "output folder")
 	pos, err := parseFlags(fs, args)
 	if err != nil {
 		return nil, 0, err
 	}
-	if len(pos) != 1 {
-		return nil, 0, usage("usage: export <phase|all> --format docx|odt|md")
+	askFormat := *format == ""
+	if askFormat {
+		*format = "docx"
+	}
+	if *format != "docx" && *format != "odt" && *format != "md" {
+		return nil, 0, usage("--format must be docx, odt or md")
+	}
+	if len(pos) > 1 {
+		return nil, 0, usage("usage: export [phase|all] [--format docx|odt|md]")
 	}
 	var phases []string
-	if pos[0] == "all" {
+	if len(pos) == 0 || pos[0] == "all" {
 		for _, p := range state.DocPhases {
 			if _, err := os.Stat(filepath.Join(a.Project, reqdoc.FileFor(p))); err == nil {
 				phases = append(phases, p)
@@ -256,9 +191,9 @@ func cmdExport(a *App, args []string) (any, int, error) {
 		}
 		phases = []string{p}
 	}
-	dst := *outDir
-	if !filepath.IsAbs(dst) {
-		dst = filepath.Join(a.Project, dst)
+	dst, err := a.inProject(*outDir)
+	if err != nil {
+		return nil, 0, err
 	}
 	var results []*export.Result
 	fallback := false
@@ -272,123 +207,14 @@ func cmdExport(a *App, args []string) (any, int, error) {
 		results = append(results, r)
 	}
 	res := map[string]any{"files": results}
+	if askFormat {
+		res["askFormat"] = "No format was given, so DOCX was written. Ask the user which format they want (DOCX, ODT or Markdown) and export again if they prefer another."
+	}
 	if fallback {
+		res["warning"] = "export-fallback"
 		res["notice"] = "At least one document could not be written in the requested format, so Markdown was written instead. Tell the user in plain words; nothing they answered was lost."
 	}
 	return res, 0, nil
-}
-
-func cmdResults(a *App, args []string) (any, int, error) {
-	if len(args) == 0 {
-		return nil, 0, usage("usage: results record --file tests.json | results show")
-	}
-	switch args[0] {
-	case "record":
-		fs := newFlags("results record")
-		file := fs.String("file", "-", "JSON file with {\"tests\":[...]}")
-		if _, err := parseFlags(fs, args[1:]); err != nil {
-			return nil, 0, err
-		}
-		b, err := a.readFileOrStdin(*file)
-		if err != nil {
-			return nil, 0, err
-		}
-		var in board.Results
-		if err := json.Unmarshal(b, &in); err != nil {
-			return nil, 0, usage("results file is not valid JSON: %v", err)
-		}
-		set, _, err := loadSet(a)
-		if err != nil {
-			return nil, 0, err
-		}
-		if _, err := board.Record(a.Project, set, in.Tests); err != nil {
-			return nil, 0, err
-		}
-		bd := board.Build(set, &board.Results{Tests: in.Tests})
-		return map[string]any{"recorded": len(in.Tests), "pass": bd.Pass, "fail": bd.Fail, "pending": bd.Pending, "finished": bd.Finished}, 0, nil
-	case "show":
-		r, err := board.LoadResults(a.Project)
-		return r, 0, err
-	}
-	return nil, 0, usage("usage: results record|show")
-}
-
-func cmdBoard(a *App, args []string) (any, int, error) {
-	fs := newFlags("board")
-	text := fs.Bool("text", false, "plain text, for answering in the chat")
-	if _, err := parseFlags(fs, args); err != nil {
-		return nil, 0, err
-	}
-	set, _, err := loadSet(a)
-	if err != nil {
-		return nil, 0, err
-	}
-	res, err := board.LoadResults(a.Project)
-	if err != nil {
-		return nil, 0, err
-	}
-	b := board.Build(set, res)
-	if !*text {
-		return b, 0, nil
-	}
-	var sb strings.Builder
-	icon := map[string]string{board.Pass: "🟢", board.Fail: "🔴", board.Pending: "🟡"}
-	if b.Finished {
-		sb.WriteString("Everything you asked for works.\n\n")
-	} else {
-		sb.WriteString("The product is NOT finished yet.\n\n")
-	}
-	for _, r := range b.Rows {
-		fmt.Fprintf(&sb, "%s %s (%s)\n", icon[r.Status], r.Text, r.ID)
-		for _, t := range r.Tests {
-			if t.Status == board.Fail {
-				fmt.Fprintf(&sb, "    ↳ %s: %s\n", t.Name, t.Explain)
-			}
-		}
-	}
-	return plainText(strings.TrimRight(sb.String(), "\n")), 0, nil
-}
-
-func cmdSecurity(a *App, args []string) (any, int, error) {
-	if len(args) == 0 {
-		return nil, 0, usage("usage: security scan [--text] | security attest --id X --status covered|pending|issue --note \"...\"")
-	}
-	switch args[0] {
-	case "scan":
-		fs := newFlags("security scan")
-		text := fs.Bool("text", false, "plain text, for answering in the chat")
-		if _, err := parseFlags(fs, args[1:]); err != nil {
-			return nil, 0, err
-		}
-		s, _ := state.Load(a.Project)
-		rep := security.Scan(a.Project, s)
-		if !*text {
-			return rep, 0, nil
-		}
-		icon := map[string]string{security.Covered: "🟢 covered", security.Pending: "🟡 pending", security.Issue: "🔴 needs attention", security.NotApplicable: "⚪ not applicable"}
-		var sb strings.Builder
-		fmt.Fprintf(&sb, "%d covered · %d to fix · %d pending\n\n", rep.Covered, rep.Issues, rep.Pending)
-		for _, it := range rep.Items {
-			fmt.Fprintf(&sb, "%s — %s\n    %s\n", icon[it.Status], it.Title, it.Plain)
-			for _, e := range it.Evidence {
-				fmt.Fprintf(&sb, "    where: %s:%d\n", e.File, e.Line)
-			}
-		}
-		return plainText(strings.TrimRight(sb.String(), "\n")), 0, nil
-	case "attest":
-		fs := newFlags("security attest")
-		id := fs.String("id", "", "risk id")
-		status := fs.String("status", "", "covered, pending or issue")
-		note := fs.String("note", "", "what you looked at")
-		if _, err := parseFlags(fs, args[1:]); err != nil {
-			return nil, 0, err
-		}
-		if err := security.Attest(a.Project, *id, *status, *note); err != nil {
-			return nil, 0, err
-		}
-		return map[string]any{"attested": *id, "status": *status}, 0, nil
-	}
-	return nil, 0, usage("usage: security scan|attest")
 }
 
 func cmdI18n(a *App, args []string) (any, int, error) {
@@ -434,88 +260,24 @@ func cmdI18n(a *App, args []string) (any, int, error) {
 	return nil, 0, usage("usage: i18n set|get")
 }
 
-func cmdShow(a *App, args []string) (any, int, error) {
-	fs := newFlags("show")
-	noOpen := fs.Bool("no-open", false, "print the link instead of opening the browser")
-	timeout := fs.Duration("timeout", time.Hour, "overall limit")
-	pos, err := parseFlags(fs, args)
-	if err != nil {
-		return nil, 0, err
-	}
-	if len(pos) != 1 || (pos[0] != "board" && pos[0] != "security") {
-		return nil, 0, usage("usage: show board|security")
-	}
-	s, err := state.Load(a.Project)
-	if err != nil {
-		return nil, 0, err
-	}
-	if s.Mode == state.ModeChat {
-		return map[string]any{"status": "chat_mode", "message": "The user chose the chat. Use `board --text` or `security scan --text` instead."}, ExitChatMode, nil
-	}
-	labels := map[string]string{"startTab": pos[0]}
-	out, err := ui.Run(contextBackground(), ui.Options{Project: a.Project, Mode: "show", Phase: s.Phase, Title: pos[0], Labels: labels, NoOpen: *noOpen, Timeout: *timeout, Notice: a.Err})
-	if err != nil {
-		return nil, 0, err
-	}
-	code := 0
-	if out.Status == ui.NotLoaded {
-		code = ExitNotLoad
-	}
-	return map[string]any{"status": out.Status, "browserOpened": out.Opened, "message": out.Message}, code, nil
-}
-
-func cmdDone(a *App, args []string) (any, int, error) {
-	s, err := state.Load(a.Project)
-	if err != nil {
-		return nil, 0, err
-	}
-	if !s.AllApproved() {
-		return nil, 0, errors.New("the four documents are not all approved yet")
-	}
-	set, _, err := loadSet(a)
-	if err != nil {
-		return nil, 0, err
-	}
-	res, err := board.LoadResults(a.Project)
-	if err != nil {
-		return nil, 0, err
-	}
-	b := board.Build(set, res)
-	if !b.Finished { // StR-11: not finished while a test fails or is missing
-		return map[string]any{"finished": false, "fail": b.Fail, "pending": b.Pending, "problems": b.Problems},
-			0, errors.New("the product is not finished: a test fails or a requirement has no passing test. Explain it in plain words and keep working")
-	}
-	if _, err := state.Update(a.Project, func(s *state.State) error { s.Phase = "done"; return nil }); err != nil {
-		return nil, 0, err
-	}
-	return map[string]any{"finished": true, "next": "Ask the user whether they want to see the results. If yes, run `show board` (or `board --text` in chat mode) and the security report."}, 0, nil
-}
-
-func cmdDoctor(a *App, args []string) (any, int, error) {
-	r := doctor.Run(a.Project)
-	if !r.OK {
-		return r, ExitFail, nil
-	}
-	return r, 0, nil
-}
-
 func cmdTransparency(a *App, args []string) (any, int, error) {
 	return map[string]any{
 		"writes": []map[string]string{
 			{"path": ".assistantengineer/state.json", "why": "your progress: language, answers, phase, approvals (a .bak copy and a short-lived .lock file sit beside it)"},
 			{"path": ".assistantengineer/results.json", "why": "test results used by the board"},
+			{"path": "requirements/tests.json", "why": "which tests prove each requirement of your product"},
 			{"path": ".assistantengineer/security.json", "why": "the reviewer's notes for the security report"},
 			{"path": ".assistantengineer/i18n.json", "why": "the interface texts in your language"},
 			{"path": "requirements/BRS.md, StRS.md, SyRS.md, SRS.md", "why": "the four requirement documents"},
 			{"path": "requirements/diagrams/", "why": "diagram images (SVG and PNG)"},
 			{"path": "requirements/export/", "why": "DOCX, ODT or Markdown copies of the documents"},
-			{"path": "~/.cache/assistantengineer/<fingerprint>/", "why": "the helper program, compiled on your computer from the plugin's source the first time it runs"},
+			{"path": ".assistantengineer/bin/<fingerprint>/", "why": "the helper program, compiled on your computer from the plugin's source the first time it runs in this project"},
 		},
 		"reads":    "only files inside the project folder (the security report reads your source files to look for secrets and never prints them)",
 		"network":  "none. The helper never connects to any server. While you answer in the browser it listens on 127.0.0.1 (this computer only) on a random port and rejects every request without the session code.",
 		"programs": "the compiler `go` (to build the helper, no downloads) and, to open your browser, xdg-open / open / rundll32",
-		"limit":    "The plugin cannot control what your coding agent sends to its own model provider.",
-		"verify":   "run `verify` to check the network rules and the file fingerprints yourself",
+		"limit":    "The plugin cannot control what your coding agent sends to its own model provider (the model provider of the agent stays outside its control).",
+		"verify":   "the agent can check the network rules and the file fingerprints for you whenever you ask",
 	}, 0, nil
 }
 
@@ -525,7 +287,7 @@ func (a *App) pluginRoot() (string, error) {
 	}
 	dir, _ := os.Getwd()
 	for d := dir; ; d = filepath.Dir(d) {
-		if _, err := os.Stat(filepath.Join(d, ".claude-plugin", "plugin.json")); err == nil {
+		if _, err := os.Stat(filepath.Join(d, "SHA256SUMS")); err == nil {
 			return d, nil
 		}
 		if filepath.Dir(d) == d {
@@ -564,7 +326,7 @@ func cmdVerify(a *App, args []string) (any, int, error) {
 	}
 	res["ok"] = ok
 	if !ok {
-		return res, ExitFail, nil
+		return res, ExitCondition, nil
 	}
 	return res, 0, nil
 }

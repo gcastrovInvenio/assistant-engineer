@@ -86,19 +86,18 @@ func Lint(set *Set, phase string, opt Options) []Issue {
 				}
 			}
 		}
+		for _, ref := range r.References {
+			if missing := missingReferenceParts(d, ref); len(missing) > 0 {
+				add("error", "missing-reference-section", fmt.Sprintf("the reference %q needs a section with the headings How it works, What is adapted and What is discarded; missing: %s", ref, strings.Join(missing, ", ")))
+			}
+		}
 		if opt.RequireAcceptance {
 			if len(r.Acceptance) == 0 {
 				add("error", "missing-acceptance", "no `Acceptance:` criteria")
 			}
 			for _, a := range r.Acceptance {
-				ok := true
-				for _, p := range gwt {
-					if !p.MatchString(a) {
-						ok = false
-					}
-				}
-				if !ok {
-					add("warning", "not-given-when-then", "acceptance item does not follow Given / When / Then: "+shorten(a, 50))
+				if !followsGWT(a) {
+					add("error", "acceptance-not-gwt", "acceptance item must contain Given, When and Then, in that order: "+shorten(a, 50))
 				}
 			}
 		}
@@ -158,7 +157,7 @@ func Coverage(set *Set) []Issue {
 		}
 		for _, r := range d.Reqs {
 			if len(ch[r.ID]) == 0 {
-				out = append(out, Issue{Severity: "error", Code: "not-covered", ID: r.ID, File: r.File, Line: r.Line,
+				out = append(out, Issue{Severity: "error", Code: "uncovered", ID: r.ID, File: r.File, Line: r.Line,
 					Message: fmt.Sprintf("no requirement in the next document traces to %s", r.ID)})
 			}
 		}
@@ -184,4 +183,64 @@ func MatrixMarkdown(rows []Row) string {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", r.ID, strings.ReplaceAll(r.Text, "|", "\\|"), strings.Join(r.TracesUp, ", "), strings.Join(r.CoveredBy, ", "))
 	}
 	return b.String()
+}
+
+// followsGWT tells whether the three parts appear in order (SwR-039).
+func followsGWT(a string) bool {
+	pos := 0
+	for _, p := range gwt {
+		loc := p.FindStringIndex(a[pos:])
+		if loc == nil {
+			return false
+		}
+		pos += loc[1]
+	}
+	return true
+}
+
+var refParts = []struct {
+	name string
+	re   *regexp.Regexp
+}{
+	{"How it works", regexp.MustCompile(`(?i)c[oó]mo funciona|how it works|comment [cç]a marche|wie es funktioniert`)},
+	{"What is adapted", regexp.MustCompile(`(?i)qu[eé] se adapta|what is adapted|what we adapt|ce qui est adapt|was angepasst`)},
+	{"What is discarded", regexp.MustCompile(`(?i)qu[eé] se descarta|what is discarded|what we discard|ce qui est [ée]cart|was verworfen`)},
+}
+
+// missingReferenceParts finds the section of a reference product and reports
+// which of its three required sub-headings are absent (SwR-035).
+func missingReferenceParts(d *Doc, ref string) []string {
+	start := -1
+	for i, h := range d.Headings {
+		if strings.Contains(strings.ToLower(h.Text), strings.ToLower(ref)) {
+			start = i
+			break
+		}
+	}
+	var missing []string
+	if start < 0 {
+		for _, p := range refParts {
+			missing = append(missing, p.name)
+		}
+		return missing
+	}
+	var subs []string
+	for _, h := range d.Headings[start+1:] {
+		if h.Level <= d.Headings[start].Level {
+			break
+		}
+		subs = append(subs, h.Text)
+	}
+	for _, p := range refParts {
+		found := false
+		for _, t := range subs {
+			if p.re.MatchString(t) {
+				found = true
+			}
+		}
+		if !found {
+			missing = append(missing, p.name)
+		}
+	}
+	return missing
 }

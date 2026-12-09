@@ -23,14 +23,14 @@ Only these two phases interview the user. SyRS and SRS are generated (see `deriv
 
 ## Sizing questions (open the BRS)
 
-Ask them early, in plain words, as easy choices. They feed `size classify`:
+Ask them early, in plain words, as easy choices. They feed `classify`:
 
 1. How long do you expect this to take? (months; a rough range is fine) → `--months`
-2. How many people will use it? (just me / a few dozen / hundreds / more than 1000) → `--users-over-1000`
-3. Where will it live? Does it need a dedicated server, real-time data, outside services that need special approval, or cloud services? → `--complex-architecture --architecture-reasons ...`
-4. Will it keep personal or sensitive data (names, emails, health, payments)? → `--sensitive-data`
-5. Does it involve legal steps (contracts, permits, regulated rules)? → `--legal-processes`
-6. Does it need people doing manual work (deliveries, support desks, moderation)? → `--manual-labor`
+2. How many people will use it? (just me / a few dozen / hundreds / more than 1000) → `--signals users-over-1000`
+3. Where will it live? Does it need a dedicated server, real-time data, outside services that need special approval, or cloud services? → `--signals complex-architecture --architecture-reasons ...`
+4. Will it keep personal or sensitive data (names, emails, health, payments)? → `--signals sensitive-data`
+5. Does it involve legal steps (contracts, permits, regulated rules)? → `--signals legal-processes`
+6. Does it need people doing manual work (deliveries, support desks, moderation)? → `--signals manual-labor`
 
 The rules: **large** if it lasts 6 months or more, or meets 3 or more signals; **medium** if it lasts more than 3 and less than 6 months (and under 3 signals); **small** if 3 months or less and under 3 signals. Always explain the result and the reasons, and let the user confirm or correct it.
 

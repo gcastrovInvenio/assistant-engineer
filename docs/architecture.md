@@ -74,7 +74,7 @@ srs -> build: approved
 build -> done: tests pass
 ```
 
-A phase is `locked`, `open`, `awaiting-approval` or `approved`. Only `gate approve`, with the user's quote and a passing re-check, moves to the next one ([ADR 0006](adr/0006-gates-need-checks-attestations-and-approval.md)).
+A phase is `locked`, `open`, `awaiting-approval` or `approved`. Only `approve`, with the user's quote and a passing re-check, moves to the next one ([ADR 0006](adr/0006-gates-need-checks-attestations-and-approval.md)).
 
 ## Asking questions
 

@@ -26,6 +26,7 @@ jobs:
           gofmt -l cmd internal assets.go | tee /tmp/unformatted && test ! -s /tmp/unformatted
           go vet ./...
           go test -count=1 ./...
+          sh scripts/check-source-only .
           go run ./cmd/assistantengineer --root . verify | tee /tmp/verify.json
           grep -q '"ok": true' /tmp/verify.json
       - name: Publish the release with its fingerprints

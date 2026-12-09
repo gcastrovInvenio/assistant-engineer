@@ -1,0 +1,669 @@
+{
+ "tests": [
+  {
+   "id": "T-001-1",
+   "name": "TestCoreDoesNotDependOnThePlatform",
+   "covers": [
+    "SwR-001"
+   ]
+  },
+  {
+   "id": "T-002-1",
+   "name": "TestCheckSourceOnlyScript",
+   "covers": [
+    "SwR-002"
+   ]
+  },
+  {
+   "id": "T-003-1",
+   "name": "TestGoModHasNoDependencies",
+   "covers": [
+    "SwR-003"
+   ]
+  },
+  {
+   "id": "T-004-1",
+   "name": "TestDoctorReportsEnvironment",
+   "covers": [
+    "SwR-004"
+   ]
+  },
+  {
+   "id": "T-004-2",
+   "name": "TestDoctorInstallNeedsApproval",
+   "covers": [
+    "SwR-004"
+   ]
+  },
+  {
+   "id": "T-005-1",
+   "name": "TestDoctorInstallNeedsApproval",
+   "covers": [
+    "SwR-005"
+   ]
+  },
+  {
+   "id": "T-006-1",
+   "name": "TestLanguageComesFirst",
+   "covers": [
+    "SwR-006"
+   ]
+  },
+  {
+   "id": "T-007-1",
+   "name": "TestI18nOverlayReachesTheInterface",
+   "covers": [
+    "SwR-007"
+   ]
+  },
+  {
+   "id": "T-008-1",
+   "name": "TestInitialPhasesAndLockedOpen",
+   "covers": [
+    "SwR-008"
+   ]
+  },
+  {
+   "id": "T-009-1",
+   "name": "TestInitialPhasesAndLockedOpen",
+   "covers": [
+    "SwR-009"
+   ]
+  },
+  {
+   "id": "T-010-1",
+   "name": "TestCheckRecordsGateAndListsFailures",
+   "covers": [
+    "SwR-010"
+   ]
+  },
+  {
+   "id": "T-010-2",
+   "name": "TestAttestationRules",
+   "covers": [
+    "SwR-010"
+   ]
+  },
+  {
+   "id": "T-011-1",
+   "name": "TestCheckRecordsGateAndListsFailures",
+   "covers": [
+    "SwR-011"
+   ]
+  },
+  {
+   "id": "T-012-1",
+   "name": "TestApproveNeedsPassedListAndAskedQuestion",
+   "covers": [
+    "SwR-012"
+   ]
+  },
+  {
+   "id": "T-012-2",
+   "name": "TestApprovalNeedsAwaitingGateAndQuote",
+   "covers": [
+    "SwR-012"
+   ]
+  },
+  {
+   "id": "T-013-1",
+   "name": "TestApproveNeedsPassedListAndAskedQuestion",
+   "covers": [
+    "SwR-013"
+   ]
+  },
+  {
+   "id": "T-014-1",
+   "name": "TestSensitiveDataWarning",
+   "covers": [
+    "SwR-014"
+   ]
+  },
+  {
+   "id": "T-014-2",
+   "name": "TestClassifyCombinations",
+   "covers": [
+    "SwR-014"
+   ]
+  },
+  {
+   "id": "T-015-1",
+   "name": "TestStRSNeedsConfirmedSize",
+   "covers": [
+    "SwR-015"
+   ]
+  },
+  {
+   "id": "T-016-1",
+   "name": "TestLimitReachedKeepsDoubtsAsAssumptions",
+   "covers": [
+    "SwR-016"
+   ]
+  },
+  {
+   "id": "T-017-1",
+   "name": "TestLimitReachedKeepsDoubtsAsAssumptions",
+   "covers": [
+    "SwR-017"
+   ]
+  },
+  {
+   "id": "T-018-1",
+   "name": "TestShortAnswerAtMost200Characters",
+   "covers": [
+    "SwR-018"
+   ]
+  },
+  {
+   "id": "T-019-1",
+   "name": "TestTechnicalQuestionNeedsAnalogy",
+   "covers": [
+    "SwR-019"
+   ]
+  },
+  {
+   "id": "T-020-1",
+   "name": "TestProposalWithoutCrucialMarkBecomesAssumption",
+   "covers": [
+    "SwR-020"
+   ]
+  },
+  {
+   "id": "T-021-1",
+   "name": "TestDelegatedAnswersAndCorrections",
+   "covers": [
+    "SwR-021"
+   ]
+  },
+  {
+   "id": "T-022-1",
+   "name": "TestDelegatedAnswersAndCorrections",
+   "covers": [
+    "SwR-022"
+   ]
+  },
+  {
+   "id": "T-023-1",
+   "name": "TestQuestionValidation",
+   "covers": [
+    "SwR-023"
+   ]
+  },
+  {
+   "id": "T-023-2",
+   "name": "inspection:web/app.js",
+   "covers": [
+    "SwR-023"
+   ]
+  },
+  {
+   "id": "T-024-1",
+   "name": "TestProgressInAMediumProject",
+   "covers": [
+    "SwR-024"
+   ]
+  },
+  {
+   "id": "T-025-1",
+   "name": "TestBackupRecoversDamagedFile",
+   "covers": [
+    "SwR-025"
+   ]
+  },
+  {
+   "id": "T-026-1",
+   "name": "TestResumeAtTheCurrentQuestion",
+   "covers": [
+    "SwR-026"
+   ]
+  },
+  {
+   "id": "T-027-1",
+   "name": "TestStateSchemaHasTheDocumentedFields",
+   "covers": [
+    "SwR-027"
+   ]
+  },
+  {
+   "id": "T-028-1",
+   "name": "TestDamagedStateIsRestoredFromBackup",
+   "covers": [
+    "SwR-028"
+   ]
+  },
+  {
+   "id": "T-029-1",
+   "name": "TestGenerateNeedsTheApprovedPreviousPhase",
+   "covers": [
+    "SwR-029"
+   ]
+  },
+  {
+   "id": "T-030-1",
+   "name": "TestDecisionNeedsAnOutcomeForEachOption",
+   "covers": [
+    "SwR-030"
+   ]
+  },
+  {
+   "id": "T-031-1",
+   "name": "TestPendingMarkerFailsTheGate",
+   "covers": [
+    "SwR-031"
+   ]
+  },
+  {
+   "id": "T-032-1",
+   "name": "TestCoverageAndDescendants",
+   "covers": [
+    "SwR-032"
+   ]
+  },
+  {
+   "id": "T-033-1",
+   "name": "TestLintTraceAndAcceptance",
+   "covers": [
+    "SwR-033"
+   ]
+  },
+  {
+   "id": "T-034-1",
+   "name": "TestReferenceNeedsPermission",
+   "covers": [
+    "SwR-034"
+   ]
+  },
+  {
+   "id": "T-035-1",
+   "name": "TestLintTraceAndAcceptance",
+   "covers": [
+    "SwR-035"
+   ]
+  },
+  {
+   "id": "T-036-1",
+   "name": "TestPersonalDataIsFlaggedAndWarned",
+   "covers": [
+    "SwR-036"
+   ]
+  },
+  {
+   "id": "T-037-1",
+   "name": "TestPrivacyPointsCannotBeSkippedWithPersonalData",
+   "covers": [
+    "SwR-037"
+   ]
+  },
+  {
+   "id": "T-038-1",
+   "name": "TestContextAndBuildNeedFourApprovals",
+   "covers": [
+    "SwR-038"
+   ]
+  },
+  {
+   "id": "T-039-1",
+   "name": "TestLintTraceAndAcceptance",
+   "covers": [
+    "SwR-039"
+   ]
+  },
+  {
+   "id": "T-040-1",
+   "name": "TestPendingWhenNoTest",
+   "covers": [
+    "SwR-040"
+   ]
+  },
+  {
+   "id": "T-040-2",
+   "name": "TestEverySoftwareRequirementNeedsATest",
+   "covers": [
+    "SwR-040"
+   ]
+  },
+  {
+   "id": "T-041-1",
+   "name": "TestBoardStatusesAndFinished",
+   "covers": [
+    "SwR-041"
+   ]
+  },
+  {
+   "id": "T-041-2",
+   "name": "TestMixedTestsOfOneRequirementFail",
+   "covers": [
+    "SwR-041"
+   ]
+  },
+  {
+   "id": "T-042-1",
+   "name": "TestBoardStatusesAndFinished",
+   "covers": [
+    "SwR-042"
+   ]
+  },
+  {
+   "id": "T-042-2",
+   "name": "TestDoneNamesTheUnmetRequirements",
+   "covers": [
+    "SwR-042"
+   ]
+  },
+  {
+   "id": "T-043-1",
+   "name": "TestRecordValidation",
+   "covers": [
+    "SwR-043"
+   ]
+  },
+  {
+   "id": "T-043-2",
+   "name": "TestFailedResultNeedsAPlainExplanation",
+   "covers": [
+    "SwR-043"
+   ]
+  },
+  {
+   "id": "T-044-1",
+   "name": "TestFullLifecycle",
+   "covers": [
+    "SwR-044"
+   ]
+  },
+  {
+   "id": "T-045-1",
+   "name": "TestSummaryHasOneLinePerNeed",
+   "covers": [
+    "SwR-045"
+   ]
+  },
+  {
+   "id": "T-045-2",
+   "name": "TestBoardSummaryHasOneLinePerNeed",
+   "covers": [
+    "SwR-045"
+   ]
+  },
+  {
+   "id": "T-046-1",
+   "name": "TestExportDefaultsToDocxAndAsksForTheFormat",
+   "covers": [
+    "SwR-046"
+   ]
+  },
+  {
+   "id": "T-047-1",
+   "name": "TestFourDiagramTypes",
+   "covers": [
+    "SwR-047"
+   ]
+  },
+  {
+   "id": "T-048-1",
+   "name": "TestDOCXContainsDiagramAndIsWellFormed",
+   "covers": [
+    "SwR-048"
+   ]
+  },
+  {
+   "id": "T-048-2",
+   "name": "TestODTMimetypeFirstAndWellFormed",
+   "covers": [
+    "SwR-048"
+   ]
+  },
+  {
+   "id": "T-049-1",
+   "name": "TestExportKeepsDiagramsWhateverTheChannel",
+   "covers": [
+    "SwR-049"
+   ]
+  },
+  {
+   "id": "T-050-1",
+   "name": "TestExportFallbackWarnsAndLeavesTheStateAlone",
+   "covers": [
+    "SwR-050"
+   ]
+  },
+  {
+   "id": "T-051-1",
+   "name": "TestQuestionOneAtATimeAndRoutes",
+   "covers": [
+    "SwR-051"
+   ]
+  },
+  {
+   "id": "T-052-1",
+   "name": "TestQuestionOneAtATimeAndRoutes",
+   "covers": [
+    "SwR-052"
+   ]
+  },
+  {
+   "id": "T-053-1",
+   "name": "TestHostAndOriginChecks",
+   "covers": [
+    "SwR-053"
+   ]
+  },
+  {
+   "id": "T-054-1",
+   "name": "TestShippedSourceMakesNoOutgoingConnections",
+   "covers": [
+    "SwR-054"
+   ]
+  },
+  {
+   "id": "T-054-2",
+   "name": "TestScanNetworkFlagsOutgoingCalls",
+   "covers": [
+    "SwR-054"
+   ]
+  },
+  {
+   "id": "T-055-1",
+   "name": "TestPathsOutsideTheProjectAreRefused",
+   "covers": [
+    "SwR-055"
+   ]
+  },
+  {
+   "id": "T-056-1",
+   "name": "TestTransparencyListsWhatIsWritten",
+   "covers": [
+    "SwR-056"
+   ]
+  },
+  {
+   "id": "T-056-2",
+   "name": "TestTransparencyCreatesNothing",
+   "covers": [
+    "SwR-056"
+   ]
+  },
+  {
+   "id": "T-057-1",
+   "name": "TestVerifyReportsNetworkAndBinaries",
+   "covers": [
+    "SwR-057"
+   ]
+  },
+  {
+   "id": "T-058-1",
+   "name": "TestManifestsAndComponentsAreWellFormed",
+   "covers": [
+    "SwR-058"
+   ]
+  },
+  {
+   "id": "T-058-2",
+   "name": "TestContinuousIntegrationBlocksOnTheSecurityTests",
+   "covers": [
+    "SwR-058"
+   ]
+  },
+  {
+   "id": "T-059-1",
+   "name": "TestSecurityStatementHasItsThreeSections",
+   "covers": [
+    "SwR-059"
+   ]
+  },
+  {
+   "id": "T-060-1",
+   "name": "TestManifestsAndComponentsAreWellFormed",
+   "covers": [
+    "SwR-060"
+   ]
+  },
+  {
+   "id": "T-060-2",
+   "name": "TestPluginManifestDeclaresNoNetwork",
+   "covers": [
+    "SwR-060"
+   ]
+  },
+  {
+   "id": "T-061-1",
+   "name": "TestInternalErrorsAndPanicsExitWithSix",
+   "covers": [
+    "SwR-061"
+   ]
+  },
+  {
+   "id": "T-062-1",
+   "name": "TestTestsJSONMatchesTheProofTable",
+   "covers": [
+    "SwR-062"
+   ]
+  },
+  {
+   "id": "T-063-1",
+   "name": "TestStatePerformance",
+   "covers": [
+    "SwR-063"
+   ]
+  },
+  {
+   "id": "T-064-1",
+   "name": "TestFirstQuestionIsFast",
+   "covers": [
+    "SwR-064"
+   ]
+  },
+  {
+   "id": "T-065-1",
+   "name": "TestLargeDocumentsAreFast",
+   "covers": [
+    "SwR-065"
+   ]
+  },
+  {
+   "id": "T-066-1",
+   "name": "TestUserMessagesNeverAskForTerminalCommands",
+   "covers": [
+    "SwR-066"
+   ]
+  },
+  {
+   "id": "T-067-1",
+   "name": "TestInterfaceFilesAreSelfContained",
+   "covers": [
+    "SwR-067"
+   ]
+  },
+  {
+   "id": "T-068-1",
+   "name": "TestQuestionOneAtATimeAndRoutes",
+   "covers": [
+    "SwR-068"
+   ]
+  },
+  {
+   "id": "T-069-1",
+   "name": "TestAnswerAndFinish",
+   "covers": [
+    "SwR-069"
+   ]
+  },
+  {
+   "id": "T-070-1",
+   "name": "TestDetectionTimesFollowTheSpecification",
+   "covers": [
+    "SwR-070"
+   ]
+  },
+  {
+   "id": "T-071-1",
+   "name": "TestFullLifecycle",
+   "covers": [
+    "SwR-071"
+   ]
+  },
+  {
+   "id": "T-072-1",
+   "name": "TestSwitchToChat",
+   "covers": [
+    "SwR-072"
+   ]
+  },
+  {
+   "id": "T-073-1",
+   "name": "TestBoardStatusesAndFinished",
+   "covers": [
+    "SwR-073"
+   ]
+  },
+  {
+   "id": "T-073-2",
+   "name": "TestBoardAndSecurityEndpoints",
+   "covers": [
+    "SwR-073"
+   ]
+  },
+  {
+   "id": "T-074-1",
+   "name": "TestWhatCannotBeCheckedIsPending",
+   "covers": [
+    "SwR-074"
+   ]
+  },
+  {
+   "id": "T-074-2",
+   "name": "TestBoardAndSecurityEndpoints",
+   "covers": [
+    "SwR-074"
+   ]
+  },
+  {
+   "id": "T-075-1",
+   "name": "TestSecretIsReportedByPlaceNeverByValue",
+   "covers": [
+    "SwR-075"
+   ]
+  },
+  {
+   "id": "T-076-1",
+   "name": "TestUnreadableBinaryAndHugeFilesArePendingNeverCovered",
+   "covers": [
+    "SwR-076"
+   ]
+  },
+  {
+   "id": "T-077-1",
+   "name": "inspection:skills/interview/SKILL.md",
+   "covers": [
+    "SwR-077"
+   ]
+  },
+  {
+   "id": "T-077-2",
+   "name": "inspection:commands/show.md",
+   "covers": [
+    "SwR-077"
+   ]
+  }
+ ]
+}

@@ -60,7 +60,7 @@ El progreso se guarda tras cada respuesta en `.assistantengineer/` y los documen
 make check
 ```
 
-`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 74 pruebas automáticas cubren los 63 requisitos de software; la tabla requisito → prueba está en [docs/testing.md](docs/testing.md).
+`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 122 pruebas automáticas demuestran 76 de los 77 requisitos de software; el restante se comprueba por inspección. La tabla requisito → prueba está en [docs/testing.md](docs/testing.md).
 
 ## Seguridad y privacidad
 
