@@ -55,10 +55,10 @@ Every SRS requirement has Given / When / Then criteria, each checkable by an aut
 
 ## Running a gate
 
-1. `lint <phase>` (or `gate check <phase>`) shows mechanical problems: missing priority, missing trace, unknown target, missing acceptance, pending markers, template fields never filled, duplicate ids, vague words (warnings).
-2. `gate list <phase>` shows the checklist. Items of kind `auto` are computed. Items of kind `agent` need **your honest judgement**: read the document, then `gate attest <phase> <item> pass --note "what I checked"` or `fail`. A pass without a note is refused. Do not attest what you did not check.
+1. `lint <phase>` (or `check <phase>`) shows mechanical problems: missing priority, missing trace, unknown target, missing acceptance, pending markers, template fields never filled, duplicate ids, vague words (warnings).
+2. `check <phase>` prints the checklist. Items of kind `auto` are computed. Items of kind `agent` need **your honest judgement**: read the document, then `attest <phase> <item> pass --note "what I checked"` or `fail`. A pass without a note is refused. Do not attest what you did not check.
 3. Anything failing → ask targeted follow-up questions (budget!) or make an assumption → revise → check again. The next phase stays locked.
-4. All green → `gate request <phase>` → the user reviews and approves → `gate approve <phase> --quote "<their words>"`.
+4. All green → `request <phase>` → the user reviews and approves → `approve <phase> --quote "<their words>"`.
 
 If you change a document after attesting, re-run the check; a new attestation after a request cancels the pending approval.
 

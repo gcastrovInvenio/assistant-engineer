@@ -1,301 +1,549 @@
-# Software Requirements Specification: assistantengineer
+# Especificación de Requisitos de Software (SRS): assistantengineer
 
-2026-12-09 · Version 0.1 · Derived from [SyRS.md](SyRS.md)
+9 de diciembre de 2026 · Guillermo · Versión 0.1 (reconstruida)
 
-> What the helper program, the skills and the packaging must do, precisely enough to build and to test. Every requirement traces to a system requirement and has Given / When / Then criteria. The test that proves each one is listed in [docs/testing.md](../testing.md) and enforced by `internal/conformance`.
+El software debe guardar el progreso del usuario, revisar la calidad de los documentos, generar diagramas y exportaciones, y servir una interfaz local protegida, sin abrir ninguna conexión hacia fuera del equipo.
 
-## 1. Glossary
+## 1. Introducción
 
-| Term | Meaning |
+**Propósito.** Este documento especifica lo que debe hacer el software de assistantengineer, con detalle suficiente para construirlo y probarlo. Cada requisito se deriva de un requisito del sistema (SyRS v0.1) y lleva sus criterios de aceptación.
+
+**Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), la página de la interfaz (`web/`) y los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
+
+**Nota sobre esta versión.** Documento reconstruido el 9 de diciembre de 2026 a partir de la SyRS v0.1, el StRS v0.2 y el código existente. Los valores de la sección 6 fueron propuestos en la reconstrucción y confirmados por el autor el 9 de diciembre de 2026.
+
+## 2. Glosario
+
+| Término | Significado |
 | --- | --- |
-| Phase | One of BRS, StRS, SyRS, SRS. |
-| Gate | The checklist plus approval that closes a phase. |
-| Helper | The Go program compiled on the user's computer. |
-| Interface | The local web page served by the helper. |
-| Assumption | A value proposed to the user, shown, and approved or corrected by them. |
+| Núcleo | El programa `assistantengineer`, escrito en Go. |
+| Fase | Una de BRS, StRS, SyRS, SRS. |
+| Lista de comprobación | Conjunto de puntos que una fase debe cumplir; cada punto es automático o lo atestigua el agente. |
+| Suposición | Respuesta no dada por el usuario (propuesta o delegada), siempre visible y corregible. |
+| Canal | Forma de responder: interfaz o chat. |
+| Código de sesión | Valor aleatorio generado en cada ejecución del servidor, necesario en cada petición. |
+| Estado | Contenido de `.assistantengineer/state.json`. |
+| Equipo de referencia | Equipo de 2 núcleos y 4 GB de memoria usado para medir tiempos. |
 
-## 2. State, phases and approval
+## 3. Interfaces y datos
 
-- **SwR-01** (Must) The software shall store the project state in `.assistantengineer/state.json` using an atomic write and keep the previous version as a backup.
-  - Trace: SyR-10, SyR-28
-  - Acceptance:
-    - Given a state file that was corrupted, when it is loaded, then the backup is used and the earlier answers are intact.
-- **SwR-02** (Must) The software shall resume at the first unanswered queued question with all earlier answers unchanged.
-  - Trace: SyR-10
-  - Acceptance:
-    - Given a session closed after the first of two questions, when the project is reopened, then the next question is the second and the first answer is present.
-- **SwR-03** (Should) The software shall report the phase, the questions asked, the budget, the questions remaining and the next actions in the `status` command.
-  - Trace: SyR-11
-  - Acceptance:
-    - Given an initialised project, when `status` runs, then the result lists the phase, the asked and remaining counts and at least one next action.
-- **SwR-04** (Must) The software shall refuse to open a phase whose predecessor is not approved.
-  - Trace: SyR-39
-  - Acceptance:
-    - Given the StRS is not approved, when the SyRS is requested for approval, then the command fails and the SyRS stays locked.
-- **SwR-05** (Must) The software shall approve a phase only when it is awaiting approval, its checklist still passes and the user's own words are recorded.
-  - Trace: SyR-39, SyR-15
-  - Acceptance:
-    - Given a phase awaiting approval, when approval is attempted without a quote, then it is refused.
-    - Given a phase that is not awaiting approval, when approval is attempted, then it is refused.
-- **SwR-06** (Must) The software shall fail the gate of a document that contains a pending marker in any supported language.
-  - Trace: SyR-39
-  - Acceptance:
-    - Given a requirement that says `to be defined` or `por definir`, when the gate is checked, then it fails and names the line.
-- **SwR-07** (Must) The software shall accept an attestation of a judgement item only with a known item id, a pass or fail verdict and, for a pass, a note.
-  - Trace: SyR-16
-  - Acceptance:
-    - Given a pass verdict without a note, when it is attested, then it is refused.
-    - Given an item that is checked automatically, when it is attested, then it is refused.
+### 3.1 Comandos del núcleo
 
-## 3. Interview
+Todos los comandos escriben su resultado en JSON por la salida estándar. Códigos de salida: 0 correcto, 2 uso incorrecto, 3 requiere autorización, 4 idioma no elegido, 5 incumple una condición (fase bloqueada, producto no terminado, documentos no aprobados), 6 error interno.
 
-- **SwR-08** (Must) The software shall classify the project size with the rules of 6 months or more or 3 signals for large, more than 3 and under 6 months for medium and otherwise small.
-  - Trace: SyR-06
-  - Acceptance:
-    - Given 5.9 months and one signal, when classified, then the size is medium.
-    - Given 1 month and three signals, when classified, then the size is large.
-- **SwR-09** (Must) The software shall refuse a batch of new questions larger than the remaining budget of an interview phase.
-  - Trace: SyR-05, SyR-09
-  - Acceptance:
-    - Given a small project, when a batch of eight new questions is queued, then it is refused and the message explains the budget.
-- **SwR-10** (Must) The software shall not count assumptions against the question budget.
-  - Trace: SyR-09
-  - Acceptance:
-    - Given seven answered questions and one assumption, when the budget is read, then asked is seven and remaining is zero.
-- **SwR-11** (Must) The software shall validate each answer against its question type and reject values outside the options, the scale or the length limit.
-  - Trace: SyR-07
-  - Acceptance:
-    - Given a scale of 1 to 5, when 6 is submitted, then it is rejected.
-    - Given a short answer of 301 characters, when it is submitted, then it is rejected.
-- **SwR-12** (Must) The software shall reject a question marked technical that lacks an analogy or a reason.
-  - Trace: SyR-08
-  - Acceptance:
-    - Given a technical question without an analogy, when it is queued, then it is refused.
-- **SwR-13** (Must) The software shall store a delegated answer with no value, let the agent record a value marked as assumption, and fail the gate while a delegation has no value.
-  - Trace: SyR-12
-  - Acceptance:
-    - Given a delegated question, when the agent records a value with the assumption flag, then the answer source becomes assumption and the value is stored.
-- **SwR-14** (Must) The software shall show the interface texts supplied in the language overlay instead of the English defaults.
-  - Trace: SyR-03, SyR-04
-  - Acceptance:
-    - Given an overlay with a translated label, when the interface session is read, then the translated label is returned.
-- **SwR-15** (Must) The skills shall instruct the agent to explain one idea at a time with an example from the user's project, the reason beside it and more detail only on request.
-  - Trace: SyR-13
-  - Acceptance:
-    - Given the plain-language skill, when it is read, then it contains the rules of one idea at a time, short first, the user's own example and the reason next to the explanation.
-- **SwR-16** (Must) The software shall show a sensitive-data warning with the size classification when personal data is declared.
-  - Trace: SyR-26
-  - Acceptance:
-    - Given a classification with sensitive data, when it runs, then the result contains a warning that recommends importing the user's data-protection document.
+| Comando | Función |
+| --- | --- |
+| `doctor [--install --approved]` | Comprueba Go 1.22 o superior; instala solo con `--approved`. |
+| `set <language\|project\|idea\|mode> <valor>` | Guarda un dato del estado. |
+| `classify --months N --signals a,b` / `confirm size [--override tamaño]` | Calcula y confirma el tamaño. |
+| `status` | Fase, preguntas respondidas y restantes, pregunta actual, avisos. |
+| `ask` | Presenta las preguntas pendientes en el canal elegido. |
+| `check <fase>` / `attest <fase> <punto> pass\|fail` | Ejecuta la lista de comprobación. |
+| `approve <fase>` | Aprueba una fase y abre la siguiente. |
+| `open <fase>` | Intenta abrir una fase. |
+| `generate <syrs\|srs>` | Prepara la generación de la SyRS o la SRS. |
+| `decision add` | Registra una decisión explicada al usuario. |
+| `reference add\|grant\|deny\|note` | Gestiona un producto de referencia. |
+| `context` / `build` / `done` | Contexto de construcción, inicio y cierre de la construcción. |
+| `board [summary]` / `board record` / `report` | Tablero de pruebas, resumen e informe de seguridad. |
+| `export --format docx\|odt\|md` | Exporta los documentos. |
+| `transparency` / `verify` | Archivos que se crearán y verificación de huellas. |
 
-## 4. Documents and traceability
+### 3.2 Interfaz local (HTTP en 127.0.0.1)
 
-- **SwR-17** (Must) The software shall read requirements written in both the `**ID** (priority)` and the `**ID (priority):**` styles with their Trace and Acceptance lines.
-  - Trace: SyR-40
-  - Acceptance:
-    - Given a requirement in each style, when parsed, then the id, priority, trace and text are read.
-- **SwR-18** (Must) The software shall report a trace to a requirement that does not exist or that is not exactly one level above.
-  - Trace: SyR-40
-  - Acceptance:
-    - Given a SyR that traces to a BR, when linted, then the error says the trace skips a level.
-    - Given a trace to an unknown id, when linted, then the error names the id.
-- **SwR-19** (Must) The software shall report a requirement with no requirement below it once the next document exists.
-  - Trace: SyR-40
-  - Acceptance:
-    - Given a BR with no StR tracing to it, when coverage is checked, then that BR is reported.
-- **SwR-20** (Must) The software shall report a software requirement that has no acceptance criteria.
-  - Trace: SyR-18
-  - Acceptance:
-    - Given a SwR without an Acceptance block, when linted, then the error is missing-acceptance.
-- **SwR-21** (Must) The software shall embed a template for each of the four documents.
-  - Trace: SyR-14
-  - Acceptance:
-    - Given the compiled helper, when a template is requested, then its text is printed without reading any file.
-- **SwR-22** (Must) The skills shall instruct the agent to generate the SyRS and the SRS from the approved documents, to ask only for a missing decision described by its results, and to end by asking whether the user reviewed and approves.
-  - Trace: SyR-14, SyR-15
-  - Acceptance:
-    - Given the derive-specs skill, when it is read, then it states no new interview, options described by results and the final review question.
-- **SwR-23** (Must) The software shall include in the BRS checklist an item requiring permission before searching a reference product and a section of how it works, what is adapted and what is discarded.
-  - Trace: SyR-17
-  - Acceptance:
-    - Given the BRS checklist, when listed, then it contains the reference-products item.
+| Ruta | Método | Función |
+| --- | --- | --- |
+| `/` | GET | Página de la interfaz. |
+| `/api/question` | GET | Pregunta actual y progreso. |
+| `/api/answer` | POST | Guarda una respuesta. |
+| `/api/mode` | POST | Cambia de canal. |
+| `/api/ping` | POST | Señal de que la página sigue abierta. |
+| `/api/finish` | POST | El usuario terminó. |
+| `/api/board` | GET | Tablero tipo semáforo. |
+| `/api/report` | GET | Informe de seguridad. |
+| `/api/diagram/<nombre>.svg` | GET | Diagrama. |
 
-## 5. Local interface
+Toda petición debe traer el código de sesión. Errores: 403 (código o cabecera inválidos), 400 (cuerpo inválido, con el campo y la causa), 404 (ruta inexistente), 500 (error interno sin detalles del equipo).
 
-- **SwR-24** (Must) The software shall listen only on 127.0.0.1.
-  - Trace: SyR-23
-  - Acceptance:
-    - Given a running interface, when its address is read, then the host is 127.0.0.1.
-- **SwR-25** (Must) The software shall answer 403 to every request that lacks the session cookie, including the page, the scripts and the API.
-  - Trace: SyR-23
-  - Acceptance:
-    - Given a request without the cookie, when it asks for the page or any API route, then the status is 403.
-- **SwR-26** (Must) The software shall reject requests with a foreign Host, a foreign Origin, a missing X-AE header or a wrong method on mutating routes.
-  - Trace: SyR-23
-  - Acceptance:
-    - Given a request with Host evil.example, when it is sent, then the status is 403.
-- **SwR-27** (Must) The software shall serve every page with a content security policy that allows only its own scripts and styles and no external address.
-  - Trace: SyR-23, SyR-32
-  - Acceptance:
-    - Given the page, when its headers are read, then the policy starts with default-src none and contains no http address.
-- **SwR-28** (Must) The software shall store each answer in the project state when it is submitted and return the outcome to the agent when the user finishes.
-  - Trace: SyR-33
-  - Acceptance:
-    - Given two questions, when the user answers one and delegates the other and finishes, then the outcome is complete and both answers are in the state.
-- **SwR-29** (Must) The software shall report the interface as closed, with the answers kept and the remaining questions listed, when its heartbeat stops before the end.
-  - Trace: SyR-34
-  - Acceptance:
-    - Given three of seven questions answered, when the page stops sending heartbeats, then the outcome is closed and the three answers are in the state.
-- **SwR-30** (Must) The software shall report that the page was never opened when no page loads within the load timeout.
-  - Trace: SyR-34
-  - Acceptance:
-    - Given no browser opens the link, when the timeout passes, then the outcome is ui_not_loaded with a plain message.
-- **SwR-31** (Must) The software shall switch to chat mode on request of the user while keeping every answer.
-  - Trace: SyR-35
-  - Acceptance:
-    - Given an answered question, when the user chooses the chat, then the outcome is switch_to_chat, the mode is chat and the answer is kept.
-- **SwR-32** (Must) The software shall not open the interface while the project is in chat mode.
-  - Trace: SyR-35
-  - Acceptance:
-    - Given chat mode, when `ask` runs, then it exits with code 7 and opens nothing.
-- **SwR-33** (Must) The interface shall use only its own files, adapt to light and dark, work with the keyboard and show one question at a time with progress.
-  - Trace: SyR-32
-  - Acceptance:
-    - Given the files of the interface, when they are inspected, then no external address is referenced, a dark scheme exists and every input has a label.
-- **SwR-34** (Must) The software shall wait for the user as a separate local process that makes no model request, so the agent runs it in the background and the chat stays free.
-  - Trace: SyR-38
-  - Acceptance:
-    - Given the main skill, when it is read, then it instructs running the interface in the background without polling.
+### 3.3 Estructura del estado
 
-- **SwR-63** (Should) The interface shall offer a board page and a security page next to the questions, both reading the same data as the chat versions.
-  - Trace: SyR-30, SyR-36, SyR-37
-  - Acceptance:
-    - Given an open interface session, when the board and security routes are requested with the session code, then each returns its report.
+`state.json` contiene: `schemaVersion`, `language`, `project`, `idea`, `size` (nulo hasta confirmarse), `mode` (`ui` o `chat`), `phases` (por fase: `status` con valores `locked`, `open`, `awaiting_approval`, `approved`; `attestations`; `gatePassed`; `approvalAskedAt`; `approvedAt`; `approvalQuote`), `answers` (por pregunta: `value`, `source` con valores `user`, `delegated`, `assumption`, `answeredAt`), `decisions`, `references` y `personalData`. Se escribe de forma atómica con copia de respaldo `state.json.bak`.
 
-## 6. Results, board and security report
+### 3.4 Formato de los documentos de requisitos
 
-- **SwR-35** (Must) The software shall compute, for each stakeholder need, a status of pass, fail or pending from the tests of the software requirements below it.
-  - Trace: SyR-36, SyR-19
-  - Acceptance:
-    - Given one passing and one failing test under different needs, when the board is built, then the first need passes and the second fails.
-- **SwR-36** (Must) The software shall mark a need pending when no test covers it.
-  - Trace: SyR-36
-  - Acceptance:
-    - Given a need with no test, when the board is built, then its status is pending and the product is not finished.
-- **SwR-37** (Must) The software shall refuse to record a failing test without a plain-language explanation, and refuse a test that covers an unknown requirement.
-  - Trace: SyR-22
-  - Acceptance:
-    - Given a failing test without an explanation, when results are recorded, then they are refused.
-- **SwR-38** (Must) The software shall refuse the `done` command while any test fails or any software requirement has no passing test.
-  - Trace: SyR-18
-  - Acceptance:
-    - Given a failing test, when `done` runs, then it fails.
-    - Given every test passing, when `done` runs, then the phase becomes done.
-- **SwR-39** (Must) The software shall report a secret found in code only by file, line and kind, never by value.
-  - Trace: SyR-37
-  - Acceptance:
-    - Given a key written in a source file, when the report is produced, then the file and line are present and the value appears nowhere in the report.
-- **SwR-40** (Must) The software shall report every risk it cannot check automatically as pending until the agent attests it with a note.
-  - Trace: SyR-37
-  - Acceptance:
-    - Given a project with personal data, when the report is produced, then access control, input checks and personal data handling are pending.
-- **SwR-41** (Must) The software shall ignore obvious placeholders and settings read from the environment, and shall flag a settings file that is not ignored by version control.
-  - Trace: SyR-37
-  - Acceptance:
-    - Given a placeholder key and an ignored .env file, when scanned, then secrets are covered.
-    - Given a .env file that is not ignored, when scanned, then it is an issue.
-- **SwR-42** (Must) The software shall tell the agent, when the product is finished, to ask the user whether they want to see the results.
-  - Trace: SyR-20
-  - Acceptance:
-    - Given a finished product, when `done` succeeds, then its result contains the instruction to ask about showing the results.
+Cada requisito es una viñeta que empieza con un identificador en negrita y su prioridad: `- **SwR-012** (Debe) texto`. Siguen `- Trace: <identificadores>` y, en la SRS, `- Acceptance:` con sublíneas Dado-Cuando-Entonces. Las etiquetas `Trace:` y `Acceptance:` no se traducen.
 
-## 7. Diagrams and export
+## 4. Requisitos de software
 
-- **SwR-43** (Must) The software shall draw a diagram from the text format into a well-formed SVG and a PNG, handling long jumps and loops.
-  - Trace: SyR-21
-  - Acceptance:
-    - Given a diagram with a skipping edge and a loop, when drawn, then the SVG is well-formed XML and the PNG decodes.
-    - Given invalid text, when parsed, then it is rejected with a line number.
-- **SwR-44** (Must) The software shall draw Latin letters with accents in the PNG and report the characters it cannot draw.
-  - Trace: SyR-21
-  - Acceptance:
-    - Given Spanish text with accents, when drawn, then no character is reported unsupported.
-    - Given Japanese text, when drawn, then the unsupported characters are reported.
-- **SwR-45** (Must) The software shall export a document to DOCX with headings, lists, tables and its diagrams embedded as images.
-  - Trace: SyR-21
-  - Acceptance:
-    - Given a document with a diagram block, when exported to DOCX, then the package is well-formed and contains the image.
-- **SwR-46** (Must) The software shall export a document to ODT with the mimetype entry first and uncompressed, nested lists and embedded diagrams.
-  - Trace: SyR-21
-  - Acceptance:
-    - Given a document, when exported to ODT, then the first entry is mimetype, stored, and the XML parts are well-formed.
-- **SwR-47** (Must) The software shall export a document to Markdown with each diagram block replaced by an image file.
-  - Trace: SyR-21
-  - Acceptance:
-    - Given a document with a diagram block, when exported to Markdown, then the block is replaced by an image link and the image exists.
-- **SwR-48** (Must) The software shall write Markdown with a warning when DOCX or ODT cannot be written, keeping all content.
-  - Trace: SyR-28
-  - Acceptance:
-    - Given a DOCX that cannot be created, when exported, then Markdown is written, the result says fallback and a warning is present.
-- **SwR-49** (Must) The software shall never download an image; web addresses in documents are reported and skipped.
-  - Trace: SyR-23
-  - Acceptance:
-    - Given an image with a web address, when exported, then a warning is reported and nothing is fetched.
+### 4.1 Estructura, distribución y requisitos previos
 
-## 8. Trust, packaging and environment
+- **SwR-001** (Debe) El repositorio separa el núcleo (`internal/*`) de la capa de plataforma (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`), y ningún paquete de `internal/*` importa ni lee archivos de la capa de plataforma.
+  - Trace: SyR-001, SyR-002
+  - Acceptance:
+    - Dado el código fuente, cuando se ejecuta la prueba de dependencias, entonces ningún paquete de `internal/*` referencia archivos de la capa de plataforma.
+- **SwR-002** (Debe) Un script de verificación (`scripts/check-source-only`) falla si el repositorio contiene archivos con cabecera de ejecutable (ELF, Mach-O o PE) o líneas de código de más de 500 caracteres.
+  - Trace: SyR-003
+  - Acceptance:
+    - Dado un repositorio con un ejecutable añadido, cuando se ejecuta el script, entonces termina con error y nombra el archivo.
+- **SwR-003** (Debe) `go.mod` declara `go 1.22` y ninguna dependencia externa, y el núcleo compila sin acceso a la red.
+  - Trace: SyR-004
+  - Acceptance:
+    - Dado un equipo sin conexión y con Go 1.22, cuando se ejecuta `go build ./...`, entonces la compilación termina sin errores.
+- **SwR-004** (Debe) El comando `doctor` informa en JSON si Go está presente y su versión, y, cuando falta o es inferior a 1.22, incluye una razón en lenguaje llano y la acción necesaria.
+  - Trace: SyR-005
+  - Acceptance:
+    - Dado un equipo sin Go, cuando se ejecuta `doctor`, entonces el resultado indica `ok: false`, qué falta y por qué importa.
+- **SwR-005** (Debe) El comando `doctor --install` sin la bandera `--approved` no cambia nada, muestra qué instalaría y termina con código 3.
+  - Trace: SyR-006
+  - Acceptance:
+    - Dado que el usuario no ha autorizado la instalación, cuando se ejecuta `doctor --install`, entonces no se instala nada y el código de salida es 3.
 
-- **SwR-50** (Must) The software shall flag in its own source any outgoing network call, any listener not bound to 127.0.0.1:0, any non-standard import and any program started outside the allow-list.
-  - Trace: SyR-23, SyR-24
+### 4.2 Idioma
+
+- **SwR-006** (Debe) Mientras `language` no esté guardado en el estado, todo comando que produzca texto para el usuario termina con código 4 y la indicación de preguntar primero el idioma.
+  - Trace: SyR-007
   - Acceptance:
-    - Given source that calls an outside address, when scanned, then the finding names the file, line and rule.
-    - Given the shipped source, when scanned, then there are no findings.
-- **SwR-51** (Must) The software shall flag any compiled program or unexpected executable file in the plugin folder.
-  - Trace: SyR-25
+    - Dado un proyecto nuevo, cuando se ejecuta `ask` antes de `set language`, entonces el código de salida es 4 y no se muestra ninguna pregunta.
+- **SwR-007** (Debe) Los archivos de `checklists/`, `templates/`, `skills/` y `commands/` y los mensajes del código están escritos en inglés; el texto para el usuario se compone en tiempo de ejecución en el idioma elegido.
+  - Trace: SyR-008
   - Acceptance:
-    - Given a file that starts with an executable header, when scanned, then it is flagged.
-    - Given the shipped plugin, when scanned, then nothing is flagged.
-- **SwR-52** (Must) The software shall compute SHA-256 fingerprints of every source file and report changed, extra and missing files against the published list.
-  - Trace: SyR-24
+    - Dado el repositorio, cuando un revisor inspecciona esas carpetas, entonces todo el texto está en inglés.
+
+### 4.3 Fases y lista de comprobación
+
+- **SwR-008** (Debe) Al crear el estado, solo la fase BRS está `open` y las demás están `locked`, y una fase pasa a `open` únicamente cuando la anterior está `approved`.
+  - Trace: SyR-009, SyR-010
   - Acceptance:
-    - Given a fingerprint list and a modified file, when verified, then the modified file is reported.
-- **SwR-53** (Should) The software shall provide `transparency` and `verify` commands that print what it writes and the results of the checks.
-  - Trace: SyR-24, SyR-27
+    - Dado un proyecto nuevo, cuando se consulta `status`, entonces BRS está `open` y StRS, SyRS y SRS están `locked`.
+- **SwR-009** (Debe) El comando `open <fase>` sobre una fase `locked` no cambia el estado y termina con código 5 y la razón `phase-locked`.
+  - Trace: SyR-009
   - Acceptance:
-    - Given the commands, when run, then transparency lists written files and states there is no network use, and verify reports network, binaries and fingerprints.
-- **SwR-54** (Must) The launcher shall compile the helper offline from the source into a cache folder outside the plugin and then run it.
-  - Trace: SyR-25
+    - Dado que la StRS no está aprobada, cuando se ejecuta `open syrs`, entonces el código de salida es 5 y la SyRS sigue `locked`.
+- **SwR-010** (Debe) El comando `check <fase>` calcula los puntos automáticos de `checklists/<fase>.json`, incorpora las atestaciones del agente y deja `gatePassed` en verdadero solo si todos los puntos pasan.
+  - Trace: SyR-011
   - Acceptance:
-    - Given Go is installed, when the launcher runs, then the helper is built with the network disabled for Go and its output is returned.
-- **SwR-55** (Must) The launcher shall print a JSON message and exit with code 10 when Go is missing, without installing anything.
-  - Trace: SyR-31
+    - Dado un documento con todos sus puntos automáticos correctos y una atestación `fail`, cuando se ejecuta `check`, entonces `gatePassed` es falso.
+- **SwR-011** (Debe) El resultado de `check` lista cada punto fallido con su identificador, la línea del documento cuando exista y la causa, y el punto de atestación sin atestar cuenta como fallido.
+  - Trace: SyR-012
   - Acceptance:
-    - Given a computer without Go, when the launcher runs, then the output has status missing_go and the exit code is 10.
-- **SwR-56** (Must) The software shall report in `doctor` whether the project folder is writable and a browser opener exists, with a plain explanation of each failure.
-  - Trace: SyR-31
+    - Dado un requisito sin línea `Trace:`, cuando se ejecuta `check`, entonces el resultado nombra ese requisito, su línea y la causa `missing-trace`.
+- **SwR-012** (Debe) El comando `approve <fase>` solo se acepta si `gatePassed` es verdadero y existe una pregunta de aprobación registrada con la cita textual del usuario; en ese caso marca la fase `approved` y abre la siguiente.
+  - Trace: SyR-010, SyR-027
   - Acceptance:
-    - Given a read-only project folder, when doctor runs, then the check fails with a plain explanation.
-- **SwR-57** (Must) The program version shall equal the version in the plugin and marketplace manifests.
-  - Trace: SyR-01
+    - Dado que la lista de comprobación pasó y el usuario aprobó, cuando se ejecuta `approve`, entonces la fase queda `approved` y la siguiente `open`.
+    - Dado que la lista no pasó, cuando se ejecuta `approve`, entonces el código de salida es 5 y nada cambia.
+- **SwR-013** (Debe) Para la SyRS y la SRS, el comando `approve` exige que el estado registre que el agente preguntó al usuario si revisó los documentos y si desea aprobarlos o pedir cambios.
+  - Trace: SyR-027
   - Acceptance:
-    - Given the manifests, when compared, then the three versions are equal.
-- **SwR-58** (Must) The plugin package shall pass `claude plugin validate`.
-  - Trace: SyR-01, SyR-02
+    - Dado que el agente no registró esa pregunta, cuando se ejecuta `approve srs`, entonces el código de salida es 5 y la razón es `approval-not-asked`.
+
+### 4.4 Tamaño y límite de preguntas
+
+- **SwR-014** (Debe) El comando `classify` devuelve `large` si `months` ≥ 6 o el número de señales ≥ 3, `medium` si no y `months` > 3, y `small` en los demás casos, junto con la lista de reglas que se aplicaron.
+  - Trace: SyR-013
   - Acceptance:
-    - Given the package, when validated, then the result is a pass.
-- **SwR-59** (Must) The software shall meet the speed targets of the system requirement on a typical laptop.
-  - Trace: SyR-29
+    - Dado 6 meses y 0 señales, cuando se clasifica, entonces el resultado es `large`.
+    - Dado 4 meses y 1 señal, cuando se clasifica, entonces el resultado es `medium`.
+    - Dado 3 meses y 2 señales, cuando se clasifica, entonces el resultado es `small`.
+    - Dado 2 meses y 3 señales, cuando se clasifica, entonces el resultado es `large`.
+- **SwR-015** (Debe) El tamaño queda sin valor en el estado hasta que `confirm size` lo guarda, con la clasificación calculada o con `--override`, y mientras no esté confirmado `ask` no presenta preguntas de la StRS.
+  - Trace: SyR-014
   - Acceptance:
-    - Given a built helper, when state is written and read, then it takes under 100 ms; when a diagram is drawn, under 1 s; when a document is exported, under 5 s.
-- **SwR-60** (Must) The session-start hook shall stay silent outside a project and remind the agent inside one.
-  - Trace: SyR-10
+    - Dado que se calculó el tamaño pero no se confirmó, cuando se ejecuta `ask` en la StRS, entonces el código de salida es 5 y la razón es `size-not-confirmed`.
+- **SwR-016** (Debe) El software limita las preguntas de cada fase de entrevista a 7 (pequeño), 10 (mediano) y 20 (grande), con 15 como objetivo en proyectos grandes, y rechaza una pregunta que supere el límite con la razón `limit-reached`.
+  - Trace: SyR-015
   - Acceptance:
-    - Given a folder without state, when the hook runs, then it prints nothing.
-    - Given a folder with state, when the hook runs, then it prints a reminder in the hook output format.
-- **SwR-61** (Should) The software shall answer an unknown command with a usage error and list the commands in `help`.
-  - Trace: SyR-02
+    - Dado un proyecto pequeño con 7 preguntas respondidas en la StRS, cuando el agente intenta presentar una octava, entonces el software la rechaza con `limit-reached`.
+- **SwR-017** (Debe) Cuando se alcanza el límite, el software guarda cada duda pendiente como respuesta con origen `assumption` y la fase puede completarse sin más preguntas.
+  - Trace: SyR-016
   - Acceptance:
-    - Given an unknown command, when run, then the exit code is the usage code.
-- **SwR-62** (Must) The software shall carry the sizing, interview and translation guidance in skills so the agent gives the user the language and interface choices and the answers "you decide for me".
-  - Trace: SyR-03, SyR-12
+    - Dado que se alcanzó el límite con 2 dudas pendientes, cuando se ejecuta `status`, entonces las 2 aparecen como suposiciones visibles y la fase no está bloqueada.
+
+### 4.5 Entrevista
+
+- **SwR-018** (Debe) Cada pregunta tiene tipo `single`, `multi`, `scale`, `points` o `short`; el software rechaza cualquier otro tipo y cualquier respuesta `short` de más de 200 caracteres con la causa `answer-too-long`.
+  - Trace: SyR-017
   - Acceptance:
-    - Given the main skill, when it is read, then it asks the language first and offers interface or chat.
+    - Dada una respuesta corta de 201 caracteres, cuando se envía, entonces el software la rechaza con `answer-too-long` y no la guarda.
+- **SwR-019** (Debe) Toda pregunta marcada `technical` debe incluir `analogy` y `why`; el software rechaza la que no los trae con la causa `missing-analogy`.
+  - Trace: SyR-019
+  - Acceptance:
+    - Dada una pregunta técnica sin analogía, cuando se registra, entonces el software la rechaza con `missing-analogy`.
+- **SwR-020** (Debe) Toda pregunta incluye `crucial` con una razón de arquitectura; el software guarda como suposición, y no como pregunta, toda propuesta sin esa marca.
+  - Trace: SyR-018
+  - Acceptance:
+    - Dada una propuesta sin marca `crucial`, cuando se registra, entonces queda guardada como suposición y no se presenta como pregunta.
+- **SwR-021** (Debe) Cada pregunta se presenta con la opción "decide tú"; al elegirla, el software exige que el agente indique el valor elegido y lo guarda con origen `delegated`, visible en `status` y en la interfaz.
+  - Trace: SyR-021
+  - Acceptance:
+    - Dado que el usuario delega una pregunta, cuando el agente registra su valor, entonces la respuesta aparece con origen `delegated`.
+- **SwR-022** (Debe) Cuando el usuario corrige una respuesta con origen `assumption` o `delegated`, el software guarda el nuevo valor con origen `user`.
+  - Trace: SyR-021
+  - Acceptance:
+    - Dada una respuesta delegada, cuando el usuario envía otro valor, entonces el origen pasa a `user` y el valor nuevo reemplaza al anterior.
+- **SwR-023** (Debe) Cada pregunta puede incluir un campo `detail` que el software no muestra hasta que el usuario lo pide, y el texto de cada explicación lleva una sola idea, su ejemplo del proyecto y su porqué.
+  - Trace: SyR-020
+  - Acceptance:
+    - Dada una pregunta con `detail`, cuando se muestra, entonces el detalle no aparece hasta que el usuario pulsa "más detalle".
+- **SwR-024** (Debería) `status` y la interfaz muestran la fase en curso, las preguntas respondidas y las que faltan, calculadas con el límite de su tamaño.
+  - Trace: SyR-022
+  - Acceptance:
+    - Dado un proyecto mediano con 4 preguntas respondidas, cuando se consulta `status`, entonces muestra 4 respondidas y 6 restantes.
+- **SwR-025** (Debe) El software escribe el estado en un archivo temporal, lo sincroniza a disco y lo renombra sobre `state.json`, y conserva la versión anterior en `state.json.bak`; cada respuesta se guarda antes de confirmar su recepción.
+  - Trace: SyR-023, SyR-054
+  - Acceptance:
+    - Dado un corte de proceso durante la escritura, cuando se reabre el proyecto, entonces `state.json` es válido y contiene todas las respuestas confirmadas.
+- **SwR-026** (Debe) Al reiniciar, `status` devuelve como pregunta actual la primera sin respuesta de la fase en curso, con las respuestas previas intactas.
+  - Trace: SyR-023
+  - Acceptance:
+    - Dado que la sesión se cerró en la pregunta 4 de la StRS, cuando se reabre, entonces la pregunta actual es la 4 y las respuestas 1 a 3 siguen guardadas.
+- **SwR-027** (Debe) El estado contiene los campos descritos en la sección 3.3, entre ellos idioma, proyecto, tamaño, fase, respuestas con origen, atestaciones, aprobación y canal, y lleva un número de versión de esquema.
+  - Trace: SyR-024
+  - Acceptance:
+    - Dado un estado recién guardado, cuando se valida contra el esquema, entonces contiene todos los campos y `schemaVersion` es 1.
+- **SwR-028** (Debe) Si `state.json` no es válido, el software lo restaura desde `state.json.bak`, avisa al usuario en lenguaje llano y no pierde respuestas confirmadas.
+  - Trace: SyR-054
+  - Acceptance:
+    - Dado un `state.json` truncado y un respaldo válido, cuando se ejecuta `status`, entonces se restaura el respaldo y el resultado incluye el aviso `state-restored`.
+
+### 4.6 Generación de la SyRS y la SRS
+
+- **SwR-029** (Debe) `generate syrs` y `generate srs` solo se aceptan cuando la fase anterior está `approved`, no crean preguntas de entrevista y devuelven al agente la plantilla del documento junto con los requisitos del nivel superior.
+  - Trace: SyR-025
+  - Acceptance:
+    - Dados un BRS y una StRS aprobados, cuando se ejecuta `generate syrs`, entonces el resultado incluye los requisitos de la StRS y ninguna pregunta.
+- **SwR-030** (Debe) `decision add` registra una decisión con descripción en lenguaje llano, opciones, el resultado de cada opción, la opción elegida y su razón, y rechaza toda opción sin descripción de resultado.
+  - Trace: SyR-026
+  - Acceptance:
+    - Dada una opción descrita solo con un concepto técnico y sin resultado, cuando se registra, entonces el software la rechaza con `missing-outcome`.
+- **SwR-031** (Debe) El analizador de documentos reporta como error todo requisito sin identificador, prioridad, línea `Trace:` (o `Acceptance:` en la SRS), con texto vacío, o con un marcador de "por definir" o un campo de plantilla sin rellenar.
+  - Trace: SyR-028
+  - Acceptance:
+    - Dado un requisito con el texto "por definir", cuando se analiza el documento, entonces se reporta `pending-marker` con su línea.
+- **SwR-032** (Debe) El analizador comprueba que cada identificador de `Trace:` exista en el documento del nivel superior y que cada requisito del nivel superior esté cubierto por al menos uno del nivel actual.
+  - Trace: SyR-011, SyR-028
+  - Acceptance:
+    - Dado un requisito de la StRS sin ningún requisito de la SyRS que lo cubra, cuando se ejecuta `check syrs`, entonces se reporta `uncovered` con su identificador.
+- **SwR-033** (Debería) El analizador advierte, sin bloquear, sobre palabras vagas (lista en `internal/reqdoc/lint.go`) en el texto de un requisito.
+  - Trace: SyR-011
+  - Acceptance:
+    - Dado un requisito que contiene "intuitivo", cuando se analiza, entonces se reporta una advertencia `vague-word` con su línea.
+
+### 4.7 Productos de referencia, datos personales y contexto
+
+- **SwR-034** (Debe) `reference add` crea el producto de referencia con estado `permission-pending`; `reference note` solo guarda información externa si el estado es `granted`, y `reference deny` conserva la función sin información externa.
+  - Trace: SyR-029
+  - Acceptance:
+    - Dado un producto de referencia sin permiso, cuando se ejecuta `reference note`, entonces el software lo rechaza con `permission-required`.
+- **SwR-035** (Debe) Todo requisito que declare una referencia (`Reference: X`) exige un apartado de X con los encabezados "Cómo funciona", "Qué se adapta" y "Qué se descarta"; el analizador reporta `missing-reference-section` si falta alguno.
+  - Trace: SyR-030
+  - Acceptance:
+    - Dado un requisito "como en X" sin el apartado "Qué se descarta", cuando se analiza, entonces se reporta `missing-reference-section`.
+- **SwR-036** (Debe) Cuando una respuesta indica datos personales, el software marca `personalData` en el estado y `status` incluye el aviso `personal-data` con la sugerencia de importar el documento legal de protección de datos del país del usuario; el software no incluye texto de ninguna ley.
+  - Trace: SyR-031
+  - Acceptance:
+    - Dada una respuesta "sí, guardo correos de clientes", cuando se consulta `status`, entonces aparece el aviso `personal-data` con la sugerencia.
+- **SwR-037** (Debe) Con `personalData` activo, la lista de la SyRS no permite omitir los puntos de seguridad, privacidad, retención y control de acceso.
+  - Trace: SyR-032
+  - Acceptance:
+    - Dado `personalData` activo, cuando se atesta `arch-privacy` como omitido, entonces `check syrs` falla con `privacy-required`.
+- **SwR-038** (Debe) `context` y `build` generan el contexto único de construcción (requisitos, decisiones con su razón, suposiciones y prioridades de los cuatro documentos) solo si las cuatro fases están `approved`; en otro caso terminan con código 5 y la razón `documents-not-approved`.
+  - Trace: SyR-033
+  - Acceptance:
+    - Dado que la SRS no está aprobada, cuando se ejecuta `build`, entonces el código de salida es 5.
+    - Dados los cuatro documentos aprobados, cuando se ejecuta `context`, entonces el resultado incluye requisitos, decisiones, suposiciones y prioridades.
+
+### 4.8 Pruebas y validación del producto del usuario
+
+- **SwR-039** (Debe) El analizador exige que cada línea de `Acceptance:` de la SRS contenga, en ese orden, las tres partes Dado, Cuando y Entonces (o sus equivalentes en el idioma elegido).
+  - Trace: SyR-034
+  - Acceptance:
+    - Dado un criterio sin la parte "Entonces", cuando se analiza, entonces se reporta `acceptance-not-gwt` con su línea.
+- **SwR-040** (Debe) El software lee `requirements/tests.json`, que asigna pruebas a cada requisito de software, y marca como incumplido el punto `one-test-per-requirement` si algún requisito no tiene al menos una prueba.
+  - Trace: SyR-035
+  - Acceptance:
+    - Dado un requisito sin pruebas en `tests.json`, cuando se ejecuta `check srs`, entonces el punto falla y nombra el requisito.
+- **SwR-041** (Debe) `board record --test T --result pass|fail` guarda el resultado de una prueba, y el estado de cada requisito es `pass` si todas sus pruebas pasaron, `fail` si alguna falló y `pending` si ninguna se ejecutó.
+  - Trace: SyR-036, SyR-066
+  - Acceptance:
+    - Dado un requisito con dos pruebas, una `pass` y una `fail`, cuando se consulta `board`, entonces su estado es `fail`.
+- **SwR-042** (Debe) `done` termina con código 5 y la lista de requisitos no cumplidos mientras alguno esté en `fail` o `pending`, y solo marca el producto como terminado cuando todos están en `pass`.
+  - Trace: SyR-036
+  - Acceptance:
+    - Dado un requisito en `fail`, cuando se ejecuta `done`, entonces el código de salida es 5 y el producto no se marca como terminado.
+- **SwR-043** (Debe) `board record --result fail` exige un texto `plain` que explique sin tecnicismos qué ocurre, y el tablero muestra ese texto junto con el aviso de que el producto aún no está terminado y, cuando exista, un diagrama.
+  - Trace: SyR-037
+  - Acceptance:
+    - Dado un fallo registrado sin `plain`, cuando se envía, entonces el software lo rechaza con `missing-plain-explanation`.
+- **SwR-044** (Debe) Cuando `done` tiene éxito, `status` devuelve la acción pendiente `offer-results`, y el comando `show` solo ejecuta el producto después de `results accept` registrado con la respuesta del usuario.
+  - Trace: SyR-038
+  - Acceptance:
+    - Dado que `done` tuvo éxito, cuando se ejecuta `show` sin `results accept`, entonces el código de salida es 3.
+- **SwR-045** (Debería) `board summary` devuelve, para cada cosa que el usuario pidió, una línea en lenguaje llano con lo pedido, lo construido y el estado.
+  - Trace: SyR-039
+  - Acceptance:
+    - Dado un producto con 5 funciones pedidas, cuando se ejecuta `board summary`, entonces devuelve 5 líneas con pedido, construido y estado.
+
+### 4.9 Exportación y diagramas
+
+- **SwR-046** (Debe) `export` acepta los formatos `docx`, `odt` y `md`, usa `docx` cuando no se indica ninguno e informa al agente de que debe preguntar el formato al usuario.
+  - Trace: SyR-040
+  - Acceptance:
+    - Dado que no se indica formato, cuando se ejecuta `export`, entonces genera DOCX e incluye la indicación de preguntar el formato.
+- **SwR-047** (Debe) El generador de diagramas (`internal/diagram`) produce SVG y PNG a partir de una descripción textual, sin importar librerías externas ni abrir conexiones, para los tipos flujo de fases, trazabilidad, arquitectura y estado de las pruebas.
+  - Trace: SyR-041
+  - Acceptance:
+    - Dado un equipo sin conexión, cuando se solicita un diagrama de cada tipo, entonces se generan los cuatro en SVG y PNG.
+- **SwR-048** (Debe) La exportación a DOCX y ODT incrusta los diagramas como imágenes PNG dentro del archivo, sin enlaces externos.
+  - Trace: SyR-042
+  - Acceptance:
+    - Dado un documento con un diagrama, cuando se exporta a DOCX, entonces el archivo contiene la imagen y ninguna referencia a una dirección externa.
+- **SwR-049** (Debe) La exportación incluye los diagramas del documento independientemente del canal en el que el usuario respondió.
+  - Trace: SyR-042
+  - Acceptance:
+    - Dado que el usuario respondió todo en el chat, cuando exporta a ODT, entonces el documento incluye sus diagramas.
+- **SwR-050** (Debe) Si la exportación a DOCX u ODT falla, el software escribe el documento en Markdown, devuelve el aviso `export-fallback` con código de salida 0 y no modifica el estado.
+  - Trace: SyR-043, SyR-054
+  - Acceptance:
+    - Dado un fallo al generar DOCX, cuando se ejecuta `export`, entonces se entrega un archivo Markdown, aparece `export-fallback` y las respuestas siguen intactas.
+
+### 4.10 Seguridad y confianza
+
+- **SwR-051** (Debe) El servidor abre su escucha solo con `net.Listen("tcp", "127.0.0.1:0")`; si la dirección resultante no es de loopback, el servidor no arranca.
+  - Trace: SyR-044
+  - Acceptance:
+    - Dado el servidor en ejecución, cuando se inspecciona su dirección de escucha, entonces es 127.0.0.1 con un puerto asignado por el sistema operativo.
+- **SwR-052** (Debe) El servidor genera 32 bytes aleatorios con `crypto/rand` como código de sesión en cada ejecución, lo compara en tiempo constante y responde 403 a toda petición sin el código correcto.
+  - Trace: SyR-045
+  - Acceptance:
+    - Dada una petición sin código de sesión, cuando llega al servidor, entonces recibe 403 y no se guarda nada.
+- **SwR-053** (Debe) El servidor responde 403 si la cabecera Host no es `127.0.0.1:<puerto>` o si la cabecera Origin existe y no es `http://127.0.0.1:<puerto>`, y no envía cabeceras `Access-Control-*`.
+  - Trace: SyR-046
+  - Acceptance:
+    - Dada una petición con Origin `https://ejemplo.test`, cuando llega al servidor, entonces recibe 403.
+- **SwR-054** (Debe) Una prueba automática analiza los imports y las llamadas de red del código fuente y falla si encuentra una conexión saliente a una dirección que no sea de loopback o cualquier envío de telemetría.
+  - Trace: SyR-047, SyR-051
+  - Acceptance:
+    - Dado el código fuente de una versión, cuando se ejecuta la prueba `TestNoOutbound`, entonces pasa; y si se añade una llamada `http.Get` a una dirección externa, entonces falla.
+- **SwR-055** (Debe) Toda escritura y lectura de archivos resuelve la ruta a su forma absoluta y la rechaza con `path-outside-project` si queda fuera de la carpeta del proyecto, incluidos los enlaces simbólicos que apunten fuera.
+  - Trace: SyR-048
+  - Acceptance:
+    - Dada una ruta `../fuera.txt`, cuando el software intenta escribirla, entonces la rechaza con `path-outside-project`.
+- **SwR-056** (Debe) `transparency` lista los archivos y carpetas que el software creará, con su ruta, antes de crear ninguno.
+  - Trace: SyR-049
+  - Acceptance:
+    - Dado un proyecto nuevo, cuando se ejecuta `transparency`, entonces lista `.assistantengineer/state.json` y `requirements/` y no crea ningún archivo.
+- **SwR-057** (Debe) Un script de publicación genera `SHA256SUMS` con la huella de cada archivo fuente, y `verify` recalcula las huellas de los archivos instalados y reporta los que difieren.
+  - Trace: SyR-050
+  - Acceptance:
+    - Dado un archivo fuente modificado tras la publicación, cuando se ejecuta `verify`, entonces reporta ese archivo como distinto.
+- **SwR-058** (Debe) El flujo de integración continua (`.github/`) ejecuta en cada versión las pruebas públicas de loopback, de rechazo sin código de sesión y de ausencia de conexiones salientes, y bloquea la publicación si alguna falla.
+  - Trace: SyR-051
+  - Acceptance:
+    - Dada una versión que escucha en 0.0.0.0, cuando corre el flujo, entonces falla y no se publica.
+- **SwR-059** (Debe) El repositorio incluye `SECURITY.md` en lenguaje llano con tres secciones: qué hace el plugin, qué archivos escribe y qué no puede controlar.
+  - Trace: SyR-052
+  - Acceptance:
+    - Dado el repositorio, cuando se abre `SECURITY.md`, entonces contiene las tres secciones y menciona que el proveedor de modelo del agente queda fuera de su control.
+- **SwR-060** (Debe) El manifiesto del plugin declara solo permisos de lectura y escritura sobre la carpeta del proyecto y de apertura de la dirección local de la interfaz.
+  - Trace: SyR-053
+  - Acceptance:
+    - Dado el manifiesto, cuando se revisa, entonces no declara ningún otro permiso.
+
+### 4.11 Calidad de funcionamiento
+
+- **SwR-061** (Debe) El punto de entrada captura todo error interno y todo pánico, deja el estado sin cambios, devuelve código 6 con un mensaje sin detalles del equipo y propone una alternativa (chat o Markdown).
+  - Trace: SyR-054
+  - Acceptance:
+    - Dado un error forzado durante `export`, cuando termina el comando, entonces el código es 6, el estado no cambió y el mensaje propone una alternativa.
+- **SwR-062** (Debe) `tests.json` del propio software asigna al menos una prueba automatizada a cada requisito de este documento, y la integración continua falla si algún requisito queda sin prueba o si alguna prueba falla.
+  - Trace: SyR-055
+  - Acceptance:
+    - Dado un requisito de este documento sin prueba asignada, cuando corre la integración continua, entonces falla y nombra el requisito.
+- **SwR-063** (Debe) Una prueba de rendimiento mide guardar una respuesta, leer el estado y calcular el progreso, y falla si el percentil 95 supera 200 ms en el equipo de referencia.
+  - Trace: SyR-056
+  - Acceptance:
+    - Dadas 1000 repeticiones de guardar una respuesta, cuando se calcula el percentil 95, entonces es de 200 ms o menos.
+- **SwR-064** (Debe) El servidor responde `/api/question` correctamente a 2 segundos o menos desde que `ask` lo inicia, en el equipo de referencia.
+  - Trace: SyR-057
+  - Acceptance:
+    - Dado el equipo de referencia, cuando se ejecuta `ask`, entonces la primera pregunta es servida en 2 segundos o menos.
+- **SwR-065** (Debe) El analizador revisa un documento de 200 requisitos en 1 segundo o menos, y la exportación de un documento de 100 páginas termina en 10 segundos o menos, en el equipo de referencia.
+  - Trace: SyR-058
+  - Acceptance:
+    - Dado un documento de 200 requisitos, cuando se ejecuta `check`, entonces termina en 1 segundo o menos.
+    - Dado un documento de 100 páginas, cuando se exporta a DOCX, entonces termina en 10 segundos o menos.
+- **SwR-066** (Debe) Ningún mensaje dirigido al usuario le pide ejecutar un comando de terminal; los comandos los ejecuta el agente.
+  - Trace: SyR-059
+  - Acceptance:
+    - Dado el conjunto de mensajes del usuario del software, cuando se analizan, entonces ninguno contiene una instrucción de terminal dirigida al usuario.
+
+### 4.12 Interfaz
+
+- **SwR-067** (Debe) Los archivos de `web/` se incluyen en el programa con `go:embed` y no contienen referencias `http://` o `https://` a recursos externos ni librerías de terceros.
+  - Trace: SyR-060
+  - Acceptance:
+    - Dados los archivos de `web/`, cuando se analizan, entonces no contienen direcciones externas.
+- **SwR-068** (Debe) La interfaz muestra una pregunta por pantalla y permite responderla, y muestra los diagramas, las imágenes y los resultados de pruebas del proyecto.
+  - Trace: SyR-060, SyR-061
+  - Acceptance:
+    - Dado un proyecto con 3 preguntas, cuando se abre la interfaz, entonces muestra solo la primera y, tras responder, la segunda.
+- **SwR-069** (Debe) `ask` inicia el servidor, abre la dirección local en el navegador predeterminado y devuelve al agente las respuestas cuando el usuario pulsa "terminar", sin que el usuario copie nada.
+  - Trace: SyR-062
+  - Acceptance:
+    - Dado que el usuario responde 5 preguntas en la interfaz, cuando pulsa terminar, entonces `ask` devuelve las 5 respuestas al agente.
+- **SwR-070** (Debe) La página envía `/api/ping` cada 5 segundos; si no llega el primer ping en 10 segundos el estado es `not-loaded`, y si pasan 15 segundos sin ping después de uno anterior el estado es `closed`; en ambos casos `ask` devuelve las respuestas ya guardadas y las opciones `ui` y `chat`.
+  - Trace: SyR-063
+  - Acceptance:
+    - Dado que el usuario cierra la página tras responder 3 de 7 preguntas, cuando pasan 15 segundos, entonces `ask` devuelve estado `closed` con 3 respuestas guardadas.
+    - Dado que la página no carga, cuando pasan 10 segundos, entonces `ask` devuelve `not-loaded` y ofrece responder en el chat.
+- **SwR-071** (Debe) `set mode chat` guarda el canal; con canal `chat`, `ask` entrega las preguntas como texto para el chat y no inicia el servidor.
+  - Trace: SyR-064
+  - Acceptance:
+    - Dado el canal `chat`, cuando se ejecuta `ask`, entonces no se abre ningún puerto y se devuelve la pregunta como texto.
+- **SwR-072** (Debe) `POST /api/mode` con valor `chat` guarda las respuestas existentes, cierra el servidor y devuelve la siguiente pregunta sin respuesta; el cambio contrario es posible con `set mode ui`.
+  - Trace: SyR-065
+  - Acceptance:
+    - Dado el usuario en la interfaz con 2 respuestas, cuando elige el chat, entonces las 2 se conservan y el agente continúa en la pregunta 3.
+- **SwR-073** (Debe) `/api/board` devuelve, por cada cosa pedida, el requisito, su prueba y su estado (`pass`, `fail` o `pending`), y la interfaz muestra cada estado con color y con texto.
+  - Trace: SyR-066
+  - Acceptance:
+    - Dado un producto con funcionalidades probadas, cuando se abre el tablero, entonces cada cosa pedida aparece con el estado de su prueba.
+- **SwR-074** (Debe) `report` y `/api/report` devuelven una lista de riesgos de seguridad y privacidad, cada uno con estado `covered` o `pending` y una explicación sin tecnicismos.
+  - Trace: SyR-067
+  - Acceptance:
+    - Dado un producto terminado, cuando se abre el informe, entonces cada riesgo aparece como cubierto o pendiente con su explicación.
+- **SwR-075** (Debe) Cuando el informe detecta una clave o contraseña escrita en el código, incluye solo el archivo y la línea; el valor no aparece en el informe, en el estado, en los registros ni en las respuestas del servidor.
+  - Trace: SyR-068
+  - Acceptance:
+    - Dada una clave de prueba escrita en un archivo, cuando se genera el informe, entonces aparecen el archivo y la línea y el valor no está en ninguna salida.
+- **SwR-076** (Debe) Todo elemento que el análisis no pudo revisar (archivo ilegible, binario o demasiado grande) aparece en el informe con estado `pending` y nunca como `covered`.
+  - Trace: SyR-069
+  - Acceptance:
+    - Dado un archivo ilegible, cuando se genera el informe, entonces el riesgo asociado aparece como `pending`.
+- **SwR-077** (Debe) El comando `ask` en modo interfaz se ejecuta como tarea en segundo plano del agente, de modo que el chat siga disponible, y devuelve su resultado una sola vez al terminar; las instrucciones del agente prohíben consultar su estado de forma periódica.
+  - Trace: SyR-070, SyR-071
+  - Acceptance:
+    - Dado que la interfaz espera respuestas, cuando el usuario escribe en el chat, entonces el agente le responde.
+    - Dado que la interfaz espera y nadie escribe, cuando pasan 5 minutos, entonces el agente no ha hecho ninguna consulta.
+
+### 4.13 Calidad del código y README del producto
+
+- **SwR-078** (Debe) `done` falla con la causa `lint-not-configured` si el proyecto no contiene el archivo de configuración de un linter conocido y no existe una decisión `decision add --topic lint --chosen none`; la decisión se registra con su motivo.
+  - Trace: SyR-072
+  - Acceptance:
+    - Dado un producto con todas sus pruebas pasando y sin linter, cuando se ejecuta `done`, entonces falla con `lint-not-configured`.
+    - Dado el mismo producto con un archivo de configuración de linter o con la negativa registrada, cuando se ejecuta `done`, entonces tiene éxito.
+- **SwR-079** (Debería) `template ci` devuelve un flujo de integración continua con un trabajo de pruebas y otro de linting en paralelo, `concurrency` con cancelación, y un hueco para la caché y para la orden del linter.
+  - Trace: SyR-073
+  - Acceptance:
+    - Dado el comando `template ci`, cuando se lee su salida, entonces contiene `cancel-in-progress: true`, un trabajo `lint` y el marcador de la orden del linter.
+- **SwR-080** (Debe) `readme` escribe `README.md` en la raíz del proyecto con título centrado escrito con espacios entre palabras, el propósito del BRS, las necesidades de la StRS, las pruebas que pasan y enlaces solo a archivos que existen; si ya existe `README.md`, falla con `readme-exists` salvo `--overwrite`.
+  - Trace: SyR-074
+  - Acceptance:
+    - Dado un proyecto llamado `neurodivergent-ultimate_agent` con los cuatro documentos aprobados, cuando se ejecuta `readme`, entonces el título es "Neurodivergent Ultimate Agent" y todos los enlaces apuntan a archivos que existen.
+    - Dado un `README.md` existente, cuando se ejecuta `readme` sin `--overwrite`, entonces falla con `readme-exists` y el archivo no cambia.
+
+## 5. Plan de pruebas
+
+Cada requisito tiene al menos una prueba automatizada (T) o una inspección documentada (I). El archivo `tests.json` del código reproduce esta tabla.
+
+| Requisito | Prueba | Tipo |
+| --- | --- | --- |
+| SwR-001 | Dependencias entre núcleo y plataforma | T |
+| SwR-002 | `check-source-only` con ejecutable plantado | T |
+| SwR-003 | Compilación sin red con Go 1.22 | T |
+| SwR-004 | `doctor` sin Go y con versión antigua | T |
+| SwR-005 | `doctor --install` sin `--approved` | T |
+| SwR-006 | `ask` antes de elegir idioma | T |
+| SwR-007 | Revisión del idioma de carpetas internas | I |
+| SwR-008 | Estado inicial de las fases | T |
+| SwR-009 | `open` sobre fase bloqueada | T |
+| SwR-010 | `check` con atestación fallida | T |
+| SwR-011 | `check` con requisito sin `Trace:` | T |
+| SwR-012 | `approve` con y sin lista cumplida | T |
+| SwR-013 | `approve srs` sin pregunta de aprobación | T |
+| SwR-014 | `classify` con cuatro combinaciones | T |
+| SwR-015 | `ask` con tamaño sin confirmar | T |
+| SwR-016 | Octava pregunta en proyecto pequeño | T |
+| SwR-017 | Dudas que pasan a suposiciones | T |
+| SwR-018 | Respuesta corta de 201 caracteres | T |
+| SwR-019 | Pregunta técnica sin analogía | T |
+| SwR-020 | Propuesta sin marca `crucial` | T |
+| SwR-021 | Delegación de una pregunta | T |
+| SwR-022 | Corrección de una suposición | T |
+| SwR-023 | Pregunta con `detail` oculto | T |
+| SwR-024 | Progreso en proyecto mediano | T |
+| SwR-025 | Corte durante la escritura | T |
+| SwR-026 | Reanudar en la pregunta 4 | T |
+| SwR-027 | Validación del esquema del estado | T |
+| SwR-028 | Restaurar desde `state.json.bak` | T |
+| SwR-029 | `generate` con fase anterior aprobada y no aprobada | T |
+| SwR-030 | `decision add` sin resultado | T |
+| SwR-031 | Requisito con "por definir" | T |
+| SwR-032 | Requisito superior sin cubrir | T |
+| SwR-033 | Palabra vaga | T |
+| SwR-034 | `reference note` sin permiso | T |
+| SwR-035 | Referencia sin "Qué se descarta" | T |
+| SwR-036 | Aviso de datos personales | T |
+| SwR-037 | `arch-privacy` omitido con datos personales | T |
+| SwR-038 | `build` y `context` con y sin aprobación | T |
+| SwR-039 | Criterio sin "Entonces" | T |
+| SwR-040 | Requisito sin pruebas en `tests.json` | T |
+| SwR-041 | Estado de requisito con pruebas mixtas | T |
+| SwR-042 | `done` con requisito en `fail` | T |
+| SwR-043 | Fallo sin explicación llana | T |
+| SwR-044 | `show` sin `results accept` | T |
+| SwR-045 | `board summary` con 5 funciones | T |
+| SwR-046 | `export` sin formato | T |
+| SwR-047 | Cuatro diagramas sin conexión | T |
+| SwR-048 | DOCX sin referencias externas | T |
+| SwR-049 | ODT tras responder en el chat | T |
+| SwR-050 | Fallo forzado de DOCX | T |
+| SwR-051 | Dirección de escucha | T |
+| SwR-052 | Petición sin código de sesión | T |
+| SwR-053 | Petición con Origin ajeno | T |
+| SwR-054 | `TestNoOutbound` | T |
+| SwR-055 | Escritura en `../fuera.txt` | T |
+| SwR-056 | `transparency` sin crear archivos | T |
+| SwR-057 | `verify` con archivo modificado | T |
+| SwR-058 | Integración continua con escucha en 0.0.0.0 | T |
+| SwR-059 | Revisión de `SECURITY.md` | I |
+| SwR-060 | Revisión del manifiesto | I |
+| SwR-061 | Error forzado en `export` | T |
+| SwR-062 | Integración continua con requisito sin prueba | T |
+| SwR-063 | Rendimiento de guardado y lectura | T |
+| SwR-064 | Arranque de la interfaz | T |
+| SwR-065 | Rendimiento de análisis y exportación | T |
+| SwR-066 | Análisis de mensajes al usuario | T |
+| SwR-067 | Análisis de `web/` | T |
+| SwR-068 | Una pregunta por pantalla | T |
+| SwR-069 | Respuestas devueltas al terminar | T |
+| SwR-070 | Cierre y carga fallida de la interfaz | T |
+| SwR-071 | `ask` en canal chat | T |
+| SwR-072 | Cambio de canal con respuestas | T |
+| SwR-073 | Tablero con tres estados | T |
+| SwR-074 | Informe de seguridad | T |
+| SwR-075 | Clave plantada sin valor en las salidas | T |
+| SwR-076 | Archivo ilegible como pendiente | T |
+| SwR-077 | Chat disponible y sin consultas periódicas | I |
+| SwR-078 | `done` sin linter y con negativa registrada | T |
+| SwR-079 | Plantilla de CI | T |
+| SwR-080 | README generado, enlaces y título | T |
+
+## 6. Valores propuestos por la reconstrucción (confirmados)
+
+| Valor | Requisito | Propuesta |
+| --- | --- | --- |
+| Ping de la página y tiempos de detección | SwR-070 | Cada 5 s; 10 s sin primer ping; 15 s sin ping |
+| Líneas de código demasiado largas | SwR-002 | Más de 500 caracteres |
+| Bytes del código de sesión | SwR-052 | 32 bytes (256 bits) |
+| Códigos de salida | Sección 3.1 | 0, 2, 3, 4, 5, 6 |
+| Espera sin consultas del agente | SwR-077 | 5 minutos de comprobación |
+
+## 7. Contexto para el agente que construye
+
+- Orden de construcción sugerido: estado y fases (4.3 a 4.5), analizador de documentos (4.6 y 4.7), pruebas y tablero (4.8), exportación y diagramas (4.9), seguridad e interfaz (4.10 y 4.12).
+- Las suposiciones y decisiones del proyecto están en el StRS v0.2 (§7) y en la SyRS v0.1 (§3 y §6).
+- Prioridad: todos los requisitos son **Debe**, salvo SwR-024, SwR-033 y SwR-045 (**Debería**).
+- El código existente en `plugin_source_code/internal/` ya cubre parte de estos requisitos (`state`, `reqdoc`, `sizing`, `board`, `export`, `diagram`, `security`, `ui`, `gate`, `doctor`, `audit`); la construcción debe contrastarse con este documento y no al revés.

@@ -18,18 +18,6 @@ import (
 // Version of the plugin. Kept equal to .claude-plugin/plugin.json by a test.
 const Version = "0.1.0"
 
-// Exit codes the skills rely on.
-const (
-	ExitOK       = 0
-	ExitFail     = 1
-	ExitUsage    = 2
-	ExitClosed   = 3 // the interface was closed before the end
-	ExitNotLoad  = 4 // the interface never opened
-	ExitChat     = 5 // the user chose to continue in the chat
-	ExitTimeout  = 6
-	ExitChatMode = 7 // the user answers in the chat: do not open the interface
-)
-
 type App struct {
 	Out, Err io.Writer
 	In       io.Reader
@@ -49,12 +37,13 @@ var commands map[string]handler
 
 func init() {
 	commands = map[string]handler{
-		"init": cmdInit, "status": cmdStatus, "set": cmdSet, "size": cmdSize,
+		"init": cmdInit, "status": cmdStatus, "set": cmdSet, "classify": cmdClassify, "confirm": cmdConfirm,
 		"ask": cmdAsk, "queue": cmdQueue, "next": cmdNext, "answer": cmdAnswer,
-		"gate": cmdGate, "lint": cmdLint, "trace": cmdTrace,
-		"diagram": cmdDiagram, "export": cmdExport,
-		"results": cmdResults, "board": cmdBoard, "security": cmdSecurity, "i18n": cmdI18n,
-		"show": cmdShow, "done": cmdDone,
+		"check": cmdCheck, "attest": cmdAttest, "request": cmdRequest, "approve": cmdApprove, "open": cmdOpen,
+		"generate": cmdGenerate, "decision": cmdDecision, "reference": cmdReference,
+		"context": cmdContext, "readme": cmdReadme, "build": cmdBuild, "done": cmdDone,
+		"board": cmdBoard, "report": cmdReport, "results": cmdResults, "show": cmdShow,
+		"lint": cmdLint, "trace": cmdTrace, "diagram": cmdDiagram, "export": cmdExport, "i18n": cmdI18n,
 		"doctor": cmdDoctor, "transparency": cmdTransparency, "verify": cmdVerify, "checksums": cmdChecksums,
 		"template": cmdTemplate, "hook": cmdHook, "version": cmdVersion,
 	}
@@ -85,20 +74,40 @@ func Main(args []string, in io.Reader, out, errw io.Writer) int {
 	if !ok {
 		return a.fail(ExitUsage, usage("unknown command %q; run `help` to list them", args[0]))
 	}
-	res, code, err := h(a, args[1:])
+	return a.run(h, args[1:])
+}
+
+// run executes a handler, turning every error and every panic into a JSON
+// answer with the right exit code and no detail about the user's computer.
+func (a *App) run(h handler, args []string) (code int) {
+	defer func() {
+		if r := recover(); r != nil {
+			a.emit(map[string]any{"error": "Something went wrong inside the plugin. Your progress is saved.", "reason": "internal-error",
+				"alternative": "Continue in the chat (`set mode chat`) or export Markdown (`export --format md`)."})
+			code = ExitInternal
+		}
+	}()
+	res, code, err := h(a, args)
 	if err != nil {
 		var ue usageError
-		if errors.As(err, &ue) {
+		switch {
+		case errors.As(err, &ue):
 			return a.fail(ExitUsage, err)
 		}
-		if res != nil {
-			a.emit(map[string]any{"error": err.Error(), "detail": res})
-			return ExitFail
+		if c, ok := asCoded(err); ok {
+			out := map[string]any{"error": a.scrub(c.msg), "reason": c.reason}
+			for k, v := range c.extra {
+				out[k] = v
+			}
+			a.emit(out)
+			return c.code
 		}
-		return a.fail(ExitFail, err)
+		a.emit(map[string]any{"error": a.scrub(err.Error()), "reason": "internal-error",
+			"alternative": "Continue in the chat (`set mode chat`) or export Markdown (`export --format md`)."})
+		return ExitInternal
 	}
 	if s, ok := res.(plainText); ok {
-		fmt.Fprintln(out, string(s))
+		_, _ = fmt.Fprintln(a.Out, string(s))
 		return code
 	}
 	if res != nil {
@@ -184,8 +193,9 @@ func (a *App) readFileOrStdin(path string) ([]byte, error) {
 	if path == "" || path == "-" {
 		return io.ReadAll(io.LimitReader(a.In, 4<<20))
 	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(a.Project, path)
+	p, err := a.inProject(path)
+	if err != nil {
+		return nil, err
 	}
-	return os.ReadFile(path)
+	return os.ReadFile(p)
 }

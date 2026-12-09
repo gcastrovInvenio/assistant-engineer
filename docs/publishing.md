@@ -66,3 +66,7 @@ The helper has no dependency on Claude Code. A wrapper for another host needs on
 ## Before the first public release
 
 See [open-questions.md](open-questions.md): the maintainer contact in `SECURITY.md`, and a manual run on Windows and macOS (neither is covered by CI).
+
+## Linting of this repository
+
+`.github/workflows/lint.yml` runs in parallel with `ci.yml` and before every release: `scripts/check-source-only`, golangci-lint (`.golangci.yml`: govet, staticcheck, errcheck, ineffassign, unused, gosec), ShellCheck, actionlint and Biome (`biome.json`). Actions are pinned by commit; downloaded tools by version and SHA-256. None is added to `go.mod` or stored in the repository. On pull requests only new issues are reported. The target is 60 seconds or less with a warm cache; measure the first five runs. `make lint` runs whatever is installed locally and skips the rest.

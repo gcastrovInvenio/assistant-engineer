@@ -106,8 +106,12 @@ var skipDirs = map[string]bool{".git": true, "node_modules": true, "vendor": tru
 var skipFiles = map[string]bool{"package-lock.json": true, "yarn.lock": true, "pnpm-lock.yaml": true, "go.sum": true, "poetry.lock": true, "Cargo.lock": true, "composer.lock": true}
 
 // walk calls fn for each readable text file of the project.
-func walk(project string, fn func(rel string, lines []string)) int {
+// The second result lists what could not be looked at (unreadable, binary or
+// too large), so the report never calls it covered (SwR-076).
+func walk(project string, fn func(rel string, lines []string)) (int, []Finding) {
 	n := 0
+	var skipped []Finding
+	relOf := func(p string) string { r, _ := filepath.Rel(project, p); return filepath.ToSlash(r) }
 	_ = filepath.WalkDir(project, func(p string, d os.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -122,11 +126,17 @@ func walk(project string, fn func(rel string, lines []string)) int {
 			return nil
 		}
 		fi, err := d.Info()
-		if err != nil || fi.Size() > 1<<20 {
+		if err != nil {
+			skipped = append(skipped, Finding{File: relOf(p), Kind: "unreadable"})
+			return nil
+		}
+		if fi.Size() > 1<<20 {
+			skipped = append(skipped, Finding{File: relOf(p), Kind: "too large to read"})
 			return nil
 		}
 		f, err := os.Open(p)
 		if err != nil {
+			skipped = append(skipped, Finding{File: relOf(p), Kind: "unreadable"})
 			return nil
 		}
 		defer f.Close()
@@ -134,7 +144,8 @@ func walk(project string, fn func(rel string, lines []string)) int {
 		k, _ := f.Read(head)
 		for _, c := range head[:k] {
 			if c == 0 {
-				return nil // binary
+				skipped = append(skipped, Finding{File: relOf(p), Kind: "binary file"})
+				return nil
 			}
 		}
 		_, _ = f.Seek(0, 0)
@@ -149,7 +160,7 @@ func walk(project string, fn func(rel string, lines []string)) int {
 		fn(filepath.ToSlash(rel), lines)
 		return nil
 	})
-	return n
+	return n, skipped
 }
 
 var httpURL = regexp.MustCompile(`http://([A-Za-z0-9.-]+)`)
@@ -169,7 +180,7 @@ func Scan(project string, s *state.State) *Report {
 	hasGitignore := false
 	ignoresEnv := false
 
-	files := walk(project, func(rel string, lines []string) {
+	files, skipped := walk(project, func(rel string, lines []string) {
 		base := filepath.Base(rel)
 		if testFile.MatchString(rel) {
 			hasTests = true
@@ -252,10 +263,16 @@ func Scan(project string, s *state.State) *Report {
 
 	add(Item{ID: "dependency-vulnerabilities", Title: "Third-party packages have no known weaknesses", Plain: "Ready-made packages sometimes have known security holes. Checking needs an internet database, and this plugin never goes online.", Status: Pending, Auto: true, Note: "Cannot be checked by the plugin. Ask your agent or a trusted person to run the package audit tool of your language."})
 
+	un := Item{ID: "unreviewed-files", Title: "Every file could be looked at", Plain: "Files that could not be read, are not text or are very large were not checked for secrets.", Auto: true, Status: Covered, Note: "Every file was readable text."}
+	if len(skipped) > 0 {
+		un.Status, un.Note, un.Evidence = Pending, fmt.Sprintf("%d file(s) were not checked.", len(skipped)), dedupe(skipped)
+	}
+	add(un)
+
 	st := loadStore(project)
 	for _, mr := range ManualRisks {
 		it := Item{ID: mr.ID, Title: mr.Title, Plain: mr.Plain, Status: Pending, Note: "Not reviewed yet."}
-		if mr.ID == "personal-data-handling" && s != nil && !s.Signals.SensitiveData {
+		if mr.ID == "personal-data-handling" && s != nil && !s.Signals.SensitiveData && !s.PersonalData {
 			it.Status, it.Note = NotApplicable, "The project said it uses no personal data."
 		} else if a, ok := st.Attestations[mr.ID]; ok {
 			it.Status, it.Note = a.Status, a.Note

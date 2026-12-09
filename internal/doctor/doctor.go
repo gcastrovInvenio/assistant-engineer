@@ -67,3 +67,14 @@ func Run(project string) *Report {
 	add(Check{ID: "export", OK: true, Required: false, Detail: "DOCX, ODT and Markdown are written by the plugin itself; nothing else is needed"})
 	return r
 }
+
+// MissingTools lists, in plain words, what an installation would add.
+func (r *Report) MissingTools() []string {
+	out := []string{}
+	for _, c := range r.Checks {
+		if c.Required && !c.OK {
+			out = append(out, c.ID+": "+c.Plain)
+		}
+	}
+	return out
+}

@@ -8,7 +8,8 @@ if errorlevel 1 (
   exit /b 10
 )
 set "ROOT=%~dp0.."
-set "CACHE=%LOCALAPPDATA%\assistantengineer"
+if defined AE_PROJECT_DIR (set "PROJECT=%AE_PROJECT_DIR%") else (set "PROJECT=%CD%")
+set "CACHE=%PROJECT%\.assistantengineer\bin"
 if not exist "%CACHE%" mkdir "%CACHE%"
 set "BIN=%CACHE%\assistantengineer.exe"
 pushd "%ROOT%"

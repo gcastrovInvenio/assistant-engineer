@@ -9,12 +9,12 @@ Both documents come from the approved BRS and StRS. **Do not run another intervi
 
 ## Method
 
-1. Read `requirements/BRS.md` and `requirements/StRS.md` completely, plus `status` for the size and the answers (`answer list`).
-2. Start from the templates: `template syrs`, `template srs`.
+1. Read `requirements/BRS.md` and `requirements/StRS.md` completely, plus `status` for the size and the answers (`status`).
+2. Run `generate syrs` (or `generate srs`): it returns the template and the approved requirements of the level above, and no questions. It refuses until the previous phase is approved.
 3. **SyRS** (the whole system): for each `StR-` write one or more `SyR-` requirements that say what the system must do and how well. Cover, as the checklist demands: functions, performance and capacity (with numbers), security, privacy and personal data, data (storage, copies, change over time), real-time versus asynchronous behaviour, interfaces and integrations (kind of API and who uses it). Decide sensible defaults yourself and record each as a decision (table "Decisions") with its reason. Every `SyR-` has `Trace:` to a `StR-`.
 4. **SRS** (the software): for each `SyR-` write `SwR-` requirements, one capability each, with `Acceptance:` in Given/When/Then (happy path and at least one failure path). Add a glossary, data and interfaces, a test plan (every `SwR-` has at least one test) and a "context for the building agent" section.
 5. Add diagrams that explain the flow and why each part matters, for a non-developer (see `diagrams`).
-6. `lint`, `trace --check`, `gate check`, attest honestly, fix, repeat.
+6. `lint`, `trace --check`, `check`, attest honestly, fix, repeat.
 
 ## When a decision is missing
 
@@ -22,8 +22,8 @@ Ask only if you cannot choose a reasonable default **and** the choice changes wh
 
 - Explain the situation in two or three short sentences with an analogy from their project (see `plain-language`).
 - Offer **options described by their results**, not by technical names: "Everyone sees the same list immediately (needs the shop to be online all the time), or each person sees their own copy that updates a few minutes later (works with a bad connection)."
-- Use `ask` with `phase: "syrs"` or `"srs"`; these batches have no fixed budget but should stay tiny (one to three questions).
-- Record the choice as a decision in the SyRS.
+- Put the choice to the user in the chat as an easy pick; the interview budget does not apply, so keep it to one to three questions.
+- Record every decision, including the defaults you chose yourself, with `decision add --description ... --options '[{"name":"..","outcome":".."}]' --chosen NAME --reason ...`; each option needs its outcome in plain words. They also go into the document.
 
 ## Sensitive data
 
@@ -39,4 +39,4 @@ After both gates pass, ask the user in plain words:
 
 > "Both documents are ready. Did you review them, and do you want to approve them, or ask for changes?"
 
-Offer to export them first (`export syrs --format docx`, `export srs --format docx`) or to show a short summary. Only their explicit yes allows `gate approve`. Approve `syrs` and then `srs` (each needs its own quote). If they ask for changes, revise, re-run the gates and ask again.
+Offer to export them first (`export syrs --format docx`, `export srs --format docx`) or to show a short summary. Only their explicit yes allows `approve`. Approve `syrs` and then `srs` (each needs its own quote). If they ask for changes, revise, re-run the gates and ask again.

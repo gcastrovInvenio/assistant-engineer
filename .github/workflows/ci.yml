@@ -8,12 +8,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
           check-latest: true
@@ -23,6 +27,8 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           go run ./cmd/assistantengineer --root . verify | grep -q '"network": \[\]'
+      - name: Only readable source in the repository
+        run: sh scripts/check-source-only .
       - name: The launcher builds the helper offline
         run: |
           export AE_CACHE_DIR="$RUNNER_TEMP/ae-cache"

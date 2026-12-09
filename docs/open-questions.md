@@ -6,7 +6,7 @@ Things that are not decided or not verified. Remove an item when it is resolved 
 
 1. **Security contact.** `SECURITY.md` asks for a private advisory on the repository or a message to the maintainer, without an address. Add the preferred channel.
 2. **Name check.** `assistantengineer` was chosen to avoid any standard's name (R-07). Confirm that it is free as a marketplace name.
-3. **BRS, SyRS and SRS.** Only the StRS v0.2 was written by the author. The SyRS and the SRS in `docs/requirements/` were derived from it for this repository and there is no BRS for the plugin itself. Review them, especially the numbers (speed limits, timeouts, question budgets) that came from the StRS and the design document versus those chosen during derivation (see the "Decisions" section of the SyRS).
+3. **BRS.** The author wrote the StRS, SyRS and SRS (77 software requirements); there is no BRS for the plugin itself. Their numbers (timeouts, limits, speed) are implemented as written. The test list `docs/requirements/tests.json` is derived from `docs/testing.md`.
 
 ## Not verified
 

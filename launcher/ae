@@ -11,7 +11,7 @@
 # the agent can explain it in plain words and ask permission before installing.
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 MIN_MAJOR=1
 MIN_MINOR=22
 
@@ -35,7 +35,13 @@ else
   HASH="nohash"
 fi
 
-CACHE="${AE_CACHE_DIR:-${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/assistantengineer}/$HASH"
+# The compiled helper lives inside the user's project, so the plugin writes
+# nothing outside it (AE_CACHE_DIR may point somewhere else, for tests).
+PROJECT="${AE_PROJECT_DIR:-}"
+if [ "${1:-}" = "--dir" ] && [ -n "${2:-}" ]; then PROJECT="$2"; fi
+[ -n "$PROJECT" ] || PROJECT=$(pwd)
+BINROOT="${AE_CACHE_DIR:-$PROJECT/.assistantengineer/bin}"
+CACHE="$BINROOT/$HASH"
 BIN="$CACHE/assistantengineer"
 
 if [ "$HASH" = "nohash" ] || [ ! -x "$BIN" ]; then
@@ -45,6 +51,8 @@ if [ "$HASH" = "nohash" ] || [ ! -x "$BIN" ]; then
     say build_failed "The helper could not be built. See $CACHE/build.log. Tell the user in plain words and offer to answer in the chat meanwhile." 11
   fi
   mv "$BIN.tmp" "$BIN"
+  # keep only the build that matches the current source
+  find "$BINROOT" -mindepth 1 -maxdepth 1 ! -name "$HASH" -exec rm -rf {} + 2>/dev/null || true
 fi
 
 AE_ROOT="$ROOT"

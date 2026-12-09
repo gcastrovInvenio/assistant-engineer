@@ -41,6 +41,7 @@ type Req struct {
 	Text       string   `json:"text"`
 	Trace      []string `json:"trace,omitempty"`
 	Acceptance []string `json:"acceptance,omitempty"`
+	References []string `json:"references,omitempty"` // "Reference: X" lines (SwR-035)
 	File       string   `json:"file"`
 	Line       int      `json:"line"`
 }
@@ -54,17 +55,27 @@ type Issue struct {
 	Message  string `json:"message"`
 }
 
+// Heading is a Markdown heading, kept to check reference sections.
+type Heading struct {
+	Level int
+	Text  string
+	Line  int
+}
+
 type Doc struct {
-	Phase  string
-	File   string
-	Reqs   []Req
-	Issues []Issue // problems found while reading (pending markers, template fields)
+	Phase    string
+	File     string
+	Headings []Heading
+	Reqs     []Req
+	Issues   []Issue // problems found while reading (pending markers, template fields)
 }
 
 var (
 	idPat   = `([A-Za-z]{1,4}-\d{1,4})`
 	reqLine = regexp.MustCompile(`^(\s*)[-*]\s+\*\*` + idPat + `(?:\s*\(([^)]*)\))?\s*:?\*\*\s*(?:\(([^)]*)\))?\s*:?\s*(.*)$`)
 	traceKV = regexp.MustCompile(`^\s*[-*]\s+Trace:\s*(.*)$`)
+	refKV   = regexp.MustCompile(`^\s*[-*]\s+Reference:\s*(.*)$`)
+	heading = regexp.MustCompile(`^(#{1,6})\s+(.*?)\s*#*\s*$`)
 	acceKV  = regexp.MustCompile(`^(\s*)[-*]\s+Acceptance:\s*(.*)$`)
 	idFind  = regexp.MustCompile(`[A-Za-z]{1,4}-\d{1,4}`)
 	bullet  = regexp.MustCompile(`^(\s*)[-*]\s+(.*)$`)
@@ -99,10 +110,14 @@ var templateField = regexp.MustCompile(`\{\{[^}]*\}\}`)
 
 var inlineCode = regexp.MustCompile("`[^`]*`")
 
+// quoted text is a mention of a marker, not a marker ("por definir" as an example)
+var quotedText = regexp.MustCompile(`"[^"\n]*"|“[^”\n]*”|«[^»\n]*»`)
+
 // PendingMarkers returns the pending expressions found in a line. Text inside
 // `code spans` is ignored so a document may quote a marker as an example.
 func PendingMarkers(line string, extra []string) []string {
 	line = inlineCode.ReplaceAllString(line, "")
+	line = quotedText.ReplaceAllString(line, "")
 	var out []string
 	for _, p := range pendingWords {
 		if m := p.FindString(line); m != "" {
@@ -156,6 +171,9 @@ func Parse(r reader, file, phase string, extraPending []string) (*Doc, error) {
 		if inFence {
 			continue
 		}
+		if m := heading.FindStringSubmatch(line); m != nil {
+			d.Headings = append(d.Headings, Heading{Level: len(m[1]), Text: m[2], Line: n})
+		}
 		for _, m := range PendingMarkers(line, extraPending) {
 			d.Issues = append(d.Issues, Issue{Severity: "error", Code: "pending-marker", File: file, Line: n,
 				Message: fmt.Sprintf("pending marker %q: a document with pending markers cannot leave its phase", m)})
@@ -190,6 +208,15 @@ func Parse(r reader, file, phase string, extraPending []string) (*Doc, error) {
 		}
 		if m := traceKV.FindStringSubmatch(line); m != nil {
 			cur.Trace = append(cur.Trace, idFind.FindAllString(m[1], -1)...)
+			inAcc = false
+			continue
+		}
+		if m := refKV.FindStringSubmatch(line); m != nil {
+			for _, r := range strings.Split(m[1], ",") {
+				if r = strings.TrimSpace(r); r != "" {
+					cur.References = append(cur.References, r)
+				}
+			}
 			inAcc = false
 			continue
 		}

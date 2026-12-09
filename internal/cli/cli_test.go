@@ -44,7 +44,7 @@ func write(t *testing.T, dir, rel, body string) {
 func questionsJSON(n int, phase string) string {
 	var qs []string
 	for i := 1; i <= n; i++ {
-		qs = append(qs, fmt.Sprintf(`{"id":"%s-q%d","text":"Question %d?","type":"single","options":[{"value":"a","label":"A"},{"value":"b","label":"B"}]}`, phase, i, i))
+		qs = append(qs, fmt.Sprintf(`{"id":"%s-q%d","text":"Question %d?","crucial":"decides the architecture","type":"single","options":[{"value":"a","label":"A"},{"value":"b","label":"B"}]}`, phase, i, i))
 	}
 	return `{"phase":"` + phase + `","questions":[` + strings.Join(qs, ",") + `]}`
 }
@@ -64,10 +64,12 @@ func attestAll(t *testing.T, dir, phase string) {
 	}
 	for _, it := range cl.Items {
 		if it.Kind == "agent" {
-			must(t, dir, "gate", "attest", phase, it.ID, "pass", "--note", "checked in test")
+			must(t, dir, "attest", phase, it.ID, "pass", "--note", "checked in test")
 		}
 	}
 }
+
+const testsJSON = `{"tests":[{"id":"T1","name":"charge","covers":["SwR-01"]}]}`
 
 func TestFullLifecycle(t *testing.T) {
 	dir := t.TempDir()
@@ -81,27 +83,30 @@ func TestFullLifecycle(t *testing.T) {
 	must(t, dir, "set", "project", "Velas")
 	must(t, dir, "set", "idea", "Vender velas por internet")
 
-	// StR-03: size and budget
-	m := must(t, dir, "size", "classify", "--months", "2")
+	// size and budget: the size stays empty until the user confirms it
+	m := must(t, dir, "classify", "--months", "2")
 	if m["size"] != "small" || m["questionsPerPhase"].(float64) != 7 {
 		t.Fatalf("%v", m)
 	}
-	must(t, dir, "size", "confirm")
+	if st := must(t, dir, "status"); st["size"] != nil || st["sizeProposed"] != "small" {
+		t.Fatalf("size is null until confirmed: %v", st)
+	}
+	must(t, dir, "confirm", "size")
 
-	// the budget is enforced when queueing questions
+	// the limit is enforced when queueing questions
 	f8 := filepath.Join(dir, "q8.json")
 	os.WriteFile(f8, []byte(questionsJSON(8, "brs")), 0o644)
-	if code, _, raw := run(t, dir, "queue", "--file", f8); code == 0 || !strings.Contains(raw, "budget") {
-		t.Fatalf("8 questions in a small project must be refused: %s", raw)
+	if code, _, raw := run(t, dir, "queue", "--file", f8); code != ExitCondition || !strings.Contains(raw, "limit-reached") {
+		t.Fatalf("8 questions in a small project must hit the limit: %d %s", code, raw)
 	}
 	f7 := filepath.Join(dir, "q7.json")
 	os.WriteFile(f7, []byte(questionsJSON(7, "brs")), 0o644)
 	must(t, dir, "queue", "--file", f7)
 
-	// chat mode: StR-27
+	// chat mode: no interface is opened
 	must(t, dir, "set", "mode", "chat")
-	if code, m, _ := run(t, dir, "ask", "--resume"); code != ExitChatMode || m["status"] != "chat_mode" {
-		t.Fatalf("ask must refuse in chat mode, got %d %v", code, m)
+	if code, m, _ := run(t, dir, "ask", "--resume"); code != 0 || m["status"] != "chat" {
+		t.Fatalf("ask in chat mode answers with text: %d %v", code, m)
 	}
 	n := must(t, dir, "next")
 	if n["done"] != false || n["question"].(map[string]any)["id"] != "brs-q1" {
@@ -111,87 +116,98 @@ func TestFullLifecycle(t *testing.T) {
 	if code, _, _ := run(t, dir, "answer", "set", "--id", "brs-q2", "--value", `"zzz"`); code == 0 {
 		t.Fatal("an option that does not exist must be refused")
 	}
-	// delegation: StR-22
+	// delegation
 	must(t, dir, "answer", "delegate", "--id", "brs-q2")
 	if st := must(t, dir, "status"); len(st["delegatedPending"].([]any)) != 1 {
 		t.Fatalf("delegation must be pending: %v", st)
 	}
-	if code, _, _ := run(t, dir, "gate", "check", "brs"); code != 0 {
-		t.Fatal("gate check itself must work")
-	}
-	must(t, dir, "answer", "set", "--id", "brs-q2", "--value", `"b"`, "--assumption")
+	must(t, dir, "answer", "set", "--id", "brs-q2", "--value", `"b"`, "--delegated")
 	s, _ := state.Load(dir)
-	if _, a := s.FindAnswer("brs-q2"); a.Source != state.SourceAssumption || a.Value != "b" {
-		t.Fatalf("delegated answer must become a visible assumption: %+v", a)
+	if _, a := s.FindAnswer("brs-q2"); a.Source != state.SourceDelegated || a.Value != "b" {
+		t.Fatalf("a delegated answer keeps its origin once the agent chose: %+v", a)
 	}
 
 	// phases cannot be skipped
-	if code, _, _ := run(t, dir, "gate", "request", "syrs"); code == 0 {
+	if code, _, _ := run(t, dir, "open", "syrs"); code != ExitCondition {
 		t.Fatal("syrs is locked")
 	}
 
 	// BRS
 	write(t, dir, "requirements/BRS.md", brsDoc+"- **BR-02** (Should) The price is por definir.\n")
-	_, rep, _ := run(t, dir, "gate", "check", "brs")
+	_, rep, _ := run(t, dir, "check", "brs")
 	if rep["passed"] != false {
 		t.Fatal("pending marker must fail the gate")
 	}
 	write(t, dir, "requirements/BRS.md", brsDoc)
-	if code, _, _ := run(t, dir, "gate", "request", "brs"); code == 0 {
+	if code, _, _ := run(t, dir, "request", "brs"); code != ExitCondition {
 		t.Fatal("agent items are not attested yet")
 	}
 	attestAll(t, dir, "brs")
-	must(t, dir, "gate", "request", "brs")
-	if code, _, _ := run(t, dir, "gate", "approve", "brs"); code == 0 {
+	must(t, dir, "request", "brs")
+	if code, _, _ := run(t, dir, "approve", "brs"); code == 0 {
 		t.Fatal("approval needs the user's own words")
 	}
-	m = must(t, dir, "gate", "approve", "brs", "--quote", "sí, apruebo")
+	m = must(t, dir, "approve", "brs", "--quote", "sí, apruebo")
 	if m["currentPhase"] != "strs" {
 		t.Fatalf("strs must open: %v", m)
 	}
 
 	// StRS, SyRS, SRS
+	must(t, dir, "classify", "--months", "2")
+	must(t, dir, "confirm", "size")
 	for _, p := range []struct{ phase, file, body string }{{"strs", "StRS", strsDoc}, {"syrs", "SyRS", syrsDoc}, {"srs", "SRS", srsDoc}} {
 		write(t, dir, "requirements/"+p.file+".md", p.body)
+		if p.phase == "srs" {
+			write(t, dir, "requirements/tests.json", testsJSON)
+		}
 		attestAll(t, dir, p.phase)
-		must(t, dir, "gate", "request", p.phase)
-		must(t, dir, "gate", "approve", p.phase, "--quote", "ok")
+		must(t, dir, "request", p.phase)
+		must(t, dir, "approve", p.phase, "--quote", "ok")
 	}
 	st := must(t, dir, "status")
 	if st["phase"] != "build" {
 		t.Fatalf("after the four approvals the phase is build: %v", st["phase"])
 	}
-
-	// StR-11: not finished until the tests pass
-	if code, _, _ := run(t, dir, "done"); code == 0 {
-		t.Fatal("done without tests must be refused")
+	if c := must(t, dir, "context"); c["requirements"] == nil || c["decisions"] == nil {
+		t.Fatalf("the building agent gets one context: %v", c)
 	}
-	write(t, dir, "results.json", `{"tests":[{"id":"T1","name":"charge","covers":["SwR-01"],"status":"fail","explain":"The card is charged twice."}]}`)
-	must(t, dir, "results", "record", "--file", "results.json")
-	if code, _, _ := run(t, dir, "done"); code == 0 {
+
+	// not finished until the tests pass
+	if code, _, _ := run(t, dir, "done"); code != ExitCondition {
+		t.Fatal("done without results must be refused")
+	}
+	must(t, dir, "board", "record", "--test", "T1", "--result", "fail", "--plain", "The card is charged twice.")
+	if code, _, _ := run(t, dir, "done"); code != ExitCondition {
 		t.Fatal("done with a failing test must be refused")
 	}
 	_, _, txt := run(t, dir, "board", "--text")
 	if !strings.Contains(txt, "NOT finished") || !strings.Contains(txt, "charged twice") {
 		t.Fatalf("a failing test must be explained in plain words: %s", txt)
 	}
-	write(t, dir, "results.json", `{"tests":[{"id":"T1","name":"charge","covers":["SwR-01"],"status":"pass"}]}`)
-	must(t, dir, "results", "record", "--file", "results.json")
+	must(t, dir, "board", "record", "--test", "T1", "--result", "pass")
+	if code, m, _ := run(t, dir, "done"); code != ExitCondition || reason(m) != "lint-not-configured" {
+		t.Fatalf("done with no linter and no decision: %d %v", code, m)
+	}
+	must(t, dir, "decision", "add", "--topic", "lint", "--description", "Automatic code check", "--options", `[{"name":"none","outcome":"No automatic check"},{"name":"linter","outcome":"Mistakes are flagged as you work"}]`, "--chosen", "none", "--reason", "the user declined")
 	m = must(t, dir, "done")
-	if m["finished"] != true || !strings.Contains(m["next"].(string), "see the results") { // SwR-42
+	if m["finished"] != true || !strings.Contains(m["next"].(string), "see the results") { // SwR-042, SwR-044
 		t.Fatal(m)
 	}
-
-	// traceability and export (StR-14 in chat mode)
-	if code, _, raw := run(t, dir, "trace", "--check"); code != 0 {
-		t.Fatalf("trace must be clean: %s", raw)
+	if st := must(t, dir, "status"); len(st["pendingActions"].([]any)) != 1 || st["pendingActions"].([]any)[0] != "offer-results" {
+		t.Fatalf("after done the pending action is offer-results: %v", st["pendingActions"])
 	}
+	if code, _, _ := run(t, dir, "show", "board", "--no-open"); code != ExitAuth {
+		t.Fatalf("show before results accept needs the user's yes, got %d", code)
+	}
+	must(t, dir, "results", "accept", "--quote", "sí, quiero verlos")
+
+	// traceability and export in chat mode
 	write(t, dir, "requirements/SRS.md", srsDoc+"\n```diagram\na: Customer | pays\nb: Shop\na -> b: order\n```\n")
 	m = must(t, dir, "export", "srs", "--format", "docx")
 	if _, err := os.Stat(filepath.Join(dir, "requirements/export/SRS.docx")); err != nil {
 		t.Fatalf("docx not written: %v %v", err, m)
 	}
-	if _, _, txt := run(t, dir, "security", "scan", "--text"); !strings.Contains(txt, "pending") {
+	if _, _, txt := run(t, dir, "report", "--text"); !strings.Contains(txt, "pending") {
 		t.Fatalf("what cannot be checked must be pending: %s", txt)
 	}
 }
@@ -211,11 +227,11 @@ func TestTechnicalQuestionNeedsAnalogy(t *testing.T) { // StR-05
 	dir := t.TempDir()
 	must(t, dir, "init")
 	must(t, dir, "set", "mode", "chat")
-	bad := `{"phase":"brs","questions":[{"id":"x","text":"Do you need an API?","type":"single","technical":true,"options":[{"value":"y","label":"Yes"},{"value":"n","label":"No"}]}]}`
+	bad := `{"phase":"brs","questions":[{"id":"x","text":"Do you need an API?","type":"single","technical":true,"crucial":"api","options":[{"value":"y","label":"Yes"},{"value":"n","label":"No"}]}]}`
 	f := filepath.Join(dir, "q.json")
 	os.WriteFile(f, []byte(bad), 0o644)
-	if code, _, raw := run(t, dir, "queue", "--file", f); code == 0 {
-		t.Fatalf("a technical term without analogy must be refused: %s", raw)
+	if code, _, raw := run(t, dir, "queue", "--file", f); code != ExitCondition || !strings.Contains(raw, "missing-analogy") {
+		t.Fatalf("a technical term without analogy must be refused with missing-analogy: %d %s", code, raw)
 	}
 }
 

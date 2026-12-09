@@ -16,21 +16,28 @@ Only start when `status` shows `phase: "build"` (all four documents approved). I
 
 ## Recording results
 
-Write the results as JSON and record them:
+Start the build with `build` (it returns the one context you need: requirements, decisions, assumptions and priorities).
+
+List the tests once in `requirements/tests.json` (each one with the `SwR-` it covers); the software refuses to approve the SRS while a requirement has no test:
 
 ```json
 {"tests": [
-  {"id": "T-01", "name": "A visitor can pay for a candle", "covers": ["SwR-01"], "status": "pass"},
-  {"id": "T-02", "name": "A paid order shows up in the owner's list", "covers": ["SwR-02"], "status": "fail",
-   "explain": "After paying, the order does not appear in the owner's list yet."}
+  {"id": "T-01", "name": "A visitor can pay for a candle", "covers": ["SwR-001"]},
+  {"id": "T-02", "name": "A paid order shows up in the owner's list", "covers": ["SwR-002"]}
 ]}
 ```
 
-`sh "${CLAUDE_PLUGIN_ROOT}/launcher/ae" results record --file results.json`
+After each test run record every result, one by one:
 
-- `status`: `pass`, `fail` or `pending`.
-- A failing test **must** have `explain`: what is happening, in plain words, no jargon, in the user's language.
-- `covers` must name existing `SwR-` (or higher) ids. Re-record after every test run.
+`sh "${CLAUDE_PLUGIN_ROOT}/launcher/ae" board record --test T-02 --result fail --plain "After paying, the order does not appear in the owner's list yet."`
+
+- `--result`: `pass` or `fail`; a test without a result is `pending`.
+- A failing test **must** have `--plain`: what is happening, in plain words, no jargon, in the user's language.
+- `covers` must name existing `SwR-` ids. Record again after every test run.
+
+## Code quality (linting)
+
+Before the build, propose linting to the user as a decision with an analogy ("like a spell checker for code") and record it: `decision add --topic lint ...` (`--chosen none` records a refusal; never skip it silently). If accepted, configure a linter that meets these properties and run it before calling the build good: finishes in 60 seconds or less with a warm cache, installs in seconds, needs no network once installed, can check only new changes in pull requests, has a short default rule set where each rule can be justified in one sentence, reports file and line in plain words, has a pinned version, and has a free licence with active maintenance. Do not hard-code a tool: check these properties for the language of the project. `template ci` gives a minimal workflow (cache slot, cancelling concurrency, lint in parallel with tests). `done` refuses while there is neither a linter configuration nor a recorded refusal.
 
 ## The product is not finished while a test fails
 
@@ -40,16 +47,17 @@ Write the results as JSON and record them:
 
 ## Security and privacy report
 
-1. Run `security scan`. It looks for passwords/keys written in code (reports file and line, **never the value**), `.env` hygiene, unencrypted addresses, tests, and it lists what it cannot check as **pending**.
-2. Read the code for the risks that need judgement (`access-control`, `input-checks`, `error-messages`, `logs-no-secrets`, `personal-data-handling`, `backups`) and record honestly: `security attest --id <risk> --status covered|pending|issue --note "what I looked at"`. If you did not look, leave it pending. Anything you could not review stays **pending**, never covered.
+1. Run `report`. It looks for passwords/keys written in code (reports file and line, **never the value**), `.env` hygiene, unencrypted addresses, tests, and it lists what it cannot check as **pending**.
+2. Read the code for the risks that need judgement (`access-control`, `input-checks`, `error-messages`, `logs-no-secrets`, `personal-data-handling`, `backups`) and record honestly: `report attest --id <risk> --status covered|pending|issue --note "what I looked at"`. If you did not look, leave it pending. Anything you could not review stays **pending**, never covered.
 3. Fix `issue` items that you can; tell the user about the rest. If a key was found in code: move it to the environment, tell the user to treat it as exposed and replace it. Never print its value.
 4. Translate the item titles and notes into the user's language with `i18n set` when the report will be shown.
 
 ## Finishing
 
 1. `done` succeeds only when the four documents are approved and all tests pass.
-2. Then **ask**: "Do you want to see the results?" If yes:
-   - interface mode: `show board` (and `show security`) in the background; the page opens a traffic-light board (each thing they asked for → its test and status: works / does not work / not checked) and the plain-language security report;
-   - chat mode: `board --text` and `security scan --text`.
+2. Then **ask**: "Do you want to see the results?" Record their answer with `results accept --quote "<their words>"`; `show` refuses to run before that. If yes:
+   - interface mode: `show board` (and `show report`) in the background; the page opens a traffic-light board (each thing they asked for → its test and status: works / does not work / not checked) and the plain-language security report;
+   - chat mode: `board --text` and `report --text`.
 3. Also **run the product** and show them it working when that makes sense (open the page, run the command), and say what to try.
-4. Offer the document package (`export all --format docx`) for whoever reviews their product.
+4. Write the project README with `readme [--run "<how you verified it runs>"] [--license NAME]`. It uses only the approved documents and passing tests, never overwrites an existing README (ask the user first, then `--overwrite`), and leaves a placeholder for anything not confirmed: ask the user and run it again. Translate its fixed headings if the language is not English or Spanish.
+5. Offer the document package (`export all --format docx`) for whoever reviews their product.

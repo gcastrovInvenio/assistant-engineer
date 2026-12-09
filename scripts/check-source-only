@@ -1,0 +1,21 @@
+#!/bin/sh
+# Fails when the repository holds anything but readable source: files that start
+# like a program (ELF, Mach-O, PE) or lines of more than 500 characters (SwR-002).
+# Usage: scripts/check-source-only [directory]
+set -u
+root="${1:-.}"
+bad=0
+find "$root" -type f ! -path '*/.git/*' ! -path '*/.assistantengineer/*' ! -name SHA256SUMS | while IFS= read -r f; do
+  magic=$(head -c 4 "$f" 2>/dev/null | od -An -tx1 | tr -d ' \n')
+  case "$magic" in
+    7f454c46|cafebabe|feedface|feedfacf|cefaedfe|cffaedfe) echo "executable header: $f"; echo x >&2 ;;
+    4d5a*) echo "executable header: $f"; echo x >&2 ;;
+  esac
+  case "$f" in *.go|*.js|*.css|*.html|*.sh|*.cmd|*/scripts/*|*/launcher/*|*/hooks/*) ;; *) continue ;; esac
+  if awk 'length($0) > 500 { found = 1; exit } END { exit !found }' "$f" 2>/dev/null; then
+    echo "line longer than 500 characters: $f"; echo x >&2
+  fi
+done 2>"${TMPDIR:-/tmp}/ae-source-only.$$" 
+if [ -s "${TMPDIR:-/tmp}/ae-source-only.$$" ]; then bad=1; fi
+rm -f "${TMPDIR:-/tmp}/ae-source-only.$$"
+exit $bad

@@ -106,6 +106,8 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
 - **StR-28 (Debe):** El usuario necesita ver en la interfaz un tablero tipo semáforo que relacione cada cosa que pidió con su prueba y su estado: cumple, no cumple o pendiente. (Validación por resultados)
 - **StR-29 (Debe):** Al terminar, el usuario necesita ver en la interfaz un informe en lenguaje llano de qué riesgos de seguridad y privacidad se cubrieron en su producto y cuáles quedan pendientes. El informe nunca muestra el valor de una clave o contraseña encontrada, y lo que no se pudo revisar aparece como pendiente, no como cubierto. (Abandono: seguridad)
 - **StR-33 (Debe):** Mientras la interfaz espera sus respuestas, el usuario necesita poder seguir usando el chat, y que esa espera no gaste uso del agente. (Decisión del autor)
+- **StR-34 (Debe):** El usuario necesita que el producto que se construye pase una revisión automática de calidad del código (linting) o que su rechazo quede registrado como decisión suya. (Issue #3)
+- **StR-35 (Debe):** El usuario necesita que su proyecto termine con un README.md que explique qué es, para quién es, cómo ejecutarlo y dónde están los requisitos, sin inventar nada. (Issue #5)
 
 ## 5. Restricciones
 
@@ -148,6 +150,8 @@ Criterios para los requisitos con más riesgo de rechazo. Los demás se validan 
 - **StR-30 (aprobación):** *Dado* que el agente terminó la SyRS y la SRS, *cuando* el usuario las revisa, *entonces* el agente le pregunta si las revisó y si desea aprobarlas o pedir cambios.
 - **StR-31:** *Dado* que al equipo del usuario le falta Go, *cuando* inicia el plugin, *entonces* el agente explica en lenguaje llano qué falta y pide permiso antes de instalar nada.
 - **StR-33:** *Dado* que la interfaz está abierta esperando respuestas, *cuando* el usuario escribe en el chat, *entonces* el agente le responde; y mientras nadie escribe ni termina, el agente no hace consultas.
+- **StR-34:** *Dado* que el producto pasó todas sus pruebas, *cuando* el agente intenta darlo por terminado, *entonces* existe un linter configurado o la negativa del usuario está registrada.
+- **StR-35:** *Dado* que el producto terminó, *cuando* el agente prepara la entrega, *entonces* el README.md existe, tiene el título centrado y sus enlaces apuntan a archivos que existen.
 
 ## 7. Propuestas pendientes de decisión
 

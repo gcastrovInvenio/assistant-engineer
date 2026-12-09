@@ -1,11 +1,13 @@
 package board
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"assistantengineer/internal/reqdoc"
+	"assistantengineer/internal/state"
 )
 
 func project(t *testing.T) (string, *reqdoc.Set) {
@@ -26,12 +28,20 @@ func project(t *testing.T) (string, *reqdoc.Set) {
 	return dir, set
 }
 
-func TestBoardStatusesAndFinished(t *testing.T) { // StR-28, StR-11
+func listTests(t *testing.T, dir string, body string) {
+	t.Helper()
+	os.WriteFile(filepath.Join(dir, "requirements", "tests.json"), []byte(body), 0o644)
+}
+
+const twoTests = `{"tests":[{"id":"T1","name":"pay works","covers":["SwR-01"]},{"id":"T2","name":"orders list","covers":["SwR-02"]}]}`
+
+func TestBoardStatusesAndFinished(t *testing.T) { // SwR-041, SwR-042, SwR-073
 	dir, set := project(t)
-	if _, err := Record(dir, set, []Test{
-		{ID: "T1", Name: "pay works", Covers: []string{"SwR-01"}, Status: Pass},
-		{ID: "T2", Name: "orders list", Covers: []string{"SwR-02"}, Status: Fail, Explain: "The list stays empty after an order is placed."},
-	}); err != nil {
+	listTests(t, dir, twoTests)
+	if err := RecordResult(dir, "T1", Pass, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordResult(dir, "T2", Fail, "The list stays empty after an order is placed."); err != nil {
 		t.Fatal(err)
 	}
 	res, _ := LoadResults(dir)
@@ -42,33 +52,65 @@ func TestBoardStatusesAndFinished(t *testing.T) { // StR-28, StR-11
 	if b.Finished {
 		t.Fatal("a failing test means the product is NOT finished")
 	}
-	res.Tests[1].Status, res.Tests[1].Explain = Pass, ""
+	if err := RecordResult(dir, "T2", Pass, ""); err != nil {
+		t.Fatal(err)
+	}
+	res, _ = LoadResults(dir)
 	if b := Build(set, res); !b.Finished || b.Pass != 2 {
 		t.Fatalf("all passing should be finished: %+v", b)
 	}
 }
 
-func TestPendingWhenNoTest(t *testing.T) {
+func TestMixedTestsOfOneRequirementFail(t *testing.T) { // SwR-041
 	dir, set := project(t)
-	Record(dir, set, []Test{{ID: "T1", Name: "pay", Covers: []string{"SwR-01"}, Status: Pass}})
+	listTests(t, dir, `{"tests":[{"id":"T1","name":"a","covers":["SwR-01"]},{"id":"T2","name":"b","covers":["SwR-01"]},{"id":"T3","name":"c","covers":["SwR-02"]}]}`)
+	RecordResult(dir, "T1", Pass, "")
+	RecordResult(dir, "T2", Fail, "It charges twice.")
+	res, _ := LoadResults(dir)
+	if b := Build(set, res); b.Rows[0].Status != Fail || b.Rows[1].Status != Pending {
+		t.Fatalf("one failing test makes the need fail; no result makes it pending: %+v", b.Rows)
+	}
+}
+
+func TestPendingWhenNoTest(t *testing.T) { // SwR-040
+	dir, set := project(t)
+	listTests(t, dir, `{"tests":[{"id":"T1","name":"pay","covers":["SwR-01"]}]}`)
+	RecordResult(dir, "T1", Pass, "")
 	res, _ := LoadResults(dir)
 	b := Build(set, res)
 	if b.Rows[1].Status != Pending || b.Finished {
 		t.Fatalf("a need without tests is pending, not finished: %+v", b)
 	}
+	tests, _ := LoadTests(dir)
+	if u := Untested(set, tests); len(u) != 1 || u[0] != "SwR-02" {
+		t.Fatalf("SwR-02 has no test: %v", u)
+	}
 }
 
-func TestRecordValidation(t *testing.T) { // StR-23
-	dir, set := project(t)
-	bad := [][]Test{
-		{{ID: "T", Name: "n", Covers: []string{"SwR-01"}, Status: Fail}},    // no explanation
-		{{ID: "T", Name: "n", Covers: []string{"SwR-99"}, Status: Pass}},    // unknown
-		{{ID: "T", Name: "n", Status: Pass}},                                // covers nothing
-		{{ID: "T", Name: "n", Covers: []string{"SwR-01"}, Status: "maybe"}}, // bad status
-	}
-	for i, in := range bad {
-		if _, err := Record(dir, set, in); err == nil {
-			t.Errorf("case %d should be rejected", i)
+func TestRecordValidation(t *testing.T) { // SwR-043
+	dir, _ := project(t)
+	listTests(t, dir, twoTests)
+	for name, args := range map[string][3]string{
+		"fail without explanation": {"T1", Fail, ""},
+		"unknown test":             {"T9", Pass, ""},
+		"bad result":               {"T1", "maybe", ""},
+	} {
+		if err := RecordResult(dir, args[0], args[1], args[2]); err == nil {
+			t.Errorf("%s should be rejected", name)
 		}
+	}
+	err := RecordResult(dir, "T1", Fail, "")
+	var ve *state.ValidationError
+	if !errors.As(err, &ve) || ve.Reason != "missing-plain-explanation" {
+		t.Fatalf("expected the reason missing-plain-explanation, got %v", err)
+	}
+}
+
+func TestSummaryHasOneLinePerNeed(t *testing.T) { // SwR-045
+	dir, set := project(t)
+	listTests(t, dir, twoTests)
+	res, _ := LoadResults(dir)
+	if lines := Summary(Build(set, res)); len(lines) != 2 || lines[0].Asked == "" || len(lines[0].Built) == 0 || lines[0].Status != Pending {
+		t.Fatalf("%+v", lines)
 	}
 }

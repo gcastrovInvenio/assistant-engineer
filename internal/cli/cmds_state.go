@@ -58,10 +58,31 @@ func cmdStatus(a *App, args []string) (any, int, error) {
 	for _, q := range s.Unanswered() {
 		un = append(un, q.ID)
 	}
+	var assumptions []map[string]any
+	for _, x := range s.Answers {
+		if x.Source == state.SourceAssumption || x.Source == state.SourceDelegated {
+			assumptions = append(assumptions, map[string]any{"id": x.ID, "phase": x.Phase, "question": x.Question, "value": x.Value, "source": x.Source})
+		}
+	}
+	var warnings []map[string]string
+	if s.Restored {
+		warnings = append(warnings, map[string]string{"code": "state-restored", "message": "The progress file was damaged and was restored from its backup. Tell the user in plain words that their confirmed answers are safe."})
+	}
+	if s.PersonalData {
+		warnings = append(warnings, map[string]string{"code": "personal-data", "message": personalDataWarning})
+	}
+	var pending []string
+	if s.Finished && s.ResultsAccepted == "" {
+		pending = append(pending, "offer-results")
+	}
 	view := map[string]any{
 		"initialised": true, "project": s.Project, "language": s.Language, "mode": s.Mode, "idea": s.Idea,
-		"size": s.Size, "sizeConfirmed": s.SizeConfirmed, "phase": s.Phase, "phases": phases,
+		"size": nilIfEmpty(s.Size), "sizeProposed": nilIfEmpty(s.SizeProposed), "sizeConfirmed": s.SizeConfirmed, "phase": s.Phase, "phases": phases,
+		"assumptions": assumptions, "warnings": warnings, "pendingActions": pending, "personalData": s.PersonalData,
+		"currentQuestion":  currentQuestion(s),
 		"questions":        map[string]any{"asked": s.Asked(s.Phase), "budget": state.Budget(s.Size), "remaining": s.Remaining(s.Phase), "unanswered": un},
+		"answered":         s.Asked(s.Phase),
+		"remaining":        s.Remaining(s.Phase),
 		"delegatedPending": s.UnresolvedDelegations(),
 		"nextActions":      NextActions(a.Project, s),
 	}
@@ -69,6 +90,21 @@ func cmdStatus(a *App, args []string) (any, int, error) {
 		return plainText(statusText(s, un)), 0, nil
 	}
 	return view, 0, nil
+}
+
+func nilIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// currentQuestion is the first queued question without an answer (SwR-026).
+func currentQuestion(s *state.State) any {
+	if q := s.NextQuestion(); q != nil {
+		return q
+	}
+	return nil
 }
 
 func statusText(s *state.State, un []string) string {
@@ -110,25 +146,25 @@ func NextActions(project string, s *state.State) []string {
 			add("Resume the interface with `ask --resume` (run it in the background so the chat stays free).")
 		}
 	}
-	if s.Phase == "brs" && s.Size == "" {
-		add("Ask the sizing questions, then run `size classify` and show the user the result and the reasons.")
+	if s.Phase == "brs" && s.SizeProposed == "" {
+		add("Ask the sizing questions, then run `classify --months N --signals ...` and show the user the result and the reasons.")
 	}
-	if s.Size != "" && !s.SizeConfirmed {
-		add("Explain the size classification and ask the user to confirm or correct it, then run `size confirm`.")
+	if s.SizeProposed != "" && !s.SizeConfirmed {
+		add("Explain the size classification and ask the user to confirm or correct it, then run `confirm size`.")
 	}
 	switch s.Phase {
 	case "brs", "strs", "syrs", "srs":
 		ps := s.Phases[s.Phase]
 		switch ps.Status {
 		case state.StatusOpen:
-			add("Write or revise requirements/%s.md, run `gate check %s`, attest the judgement items, then `gate request %s`.", docName(s.Phase), s.Phase, s.Phase)
+			add("Write or revise requirements/%s.md, run `check %s`, attest the judgement items, then `request %s`.", docName(s.Phase), s.Phase, s.Phase)
 		case state.StatusAwaitingApproval:
-			add("Ask the user to review requirements/%s.md and approve it; only their explicit yes allows `gate approve %s --quote \"...\"`.", docName(s.Phase), s.Phase)
+			add("Ask the user to review requirements/%s.md and approve it; only their explicit yes allows `approve %s --quote \"...\"`.", docName(s.Phase), s.Phase)
 		}
 	case "build":
-		add("All four documents are approved. Follow the build-and-verify skill: build, test, `results record`, then offer to show the board.")
+		add("All four documents are approved. Follow the build-and-verify skill: build, test, `board record`, then offer to show the board.")
 	case "done":
-		add("The product is finished. Offer the board and the security report (`show board`, `show security`).")
+		add("The product is finished. Ask whether they want to see the results (`results accept`), then `show board` and `show report`.")
 	}
 	return out
 }
@@ -171,72 +207,115 @@ func cmdSet(a *App, args []string) (any, int, error) {
 	return map[string]any{"ok": true, key: val}, 0, nil
 }
 
-func cmdSize(a *App, args []string) (any, int, error) {
-	if len(args) == 0 {
-		return nil, 0, usage("usage: size classify|confirm [options]")
+// signalNames are the five signals of the size rules, as `classify --signals` takes them.
+var signalNames = []string{"users-over-1000", "complex-architecture", "sensitive-data", "legal-processes", "manual-labor"}
+
+// cmdClassify computes the size and keeps it as a proposal: the size itself stays
+// empty until the user confirms it (SwR-014, SwR-015).
+func cmdClassify(a *App, args []string) (any, int, error) {
+	fs := newFlags("classify")
+	months := fs.Float64("months", -1, "approximate duration in months")
+	signals := fs.String("signals", "", "comma separated: "+strings.Join(signalNames, ", "))
+	reasons := fs.String("architecture-reasons", "", "comma separated reasons the architecture is complex")
+	if _, err := parseFlags(fs, args); err != nil {
+		return nil, 0, err
 	}
-	switch args[0] {
-	case "classify":
-		fs := newFlags("size classify")
-		months := fs.Float64("months", -1, "approximate duration in months")
-		users := fs.Bool("users-over-1000", false, "more than 1000 users")
-		complexArch := fs.Bool("complex-architecture", false, "dedicated server, real-time data, special external permissions or cloud services")
-		reasons := fs.String("architecture-reasons", "", "comma separated reasons")
-		sensitive := fs.Bool("sensitive-data", false, "personal or sensitive data")
-		legal := fs.Bool("legal-processes", false, "legal processes")
-		manual := fs.Bool("manual-labor", false, "manual labour")
-		if _, err := parseFlags(fs, args[1:]); err != nil {
-			return nil, 0, err
+	if *months < 0 {
+		return nil, 0, usage("--months is required")
+	}
+	var sig state.Signals
+	for _, n := range strings.Split(*signals, ",") {
+		switch strings.TrimSpace(n) {
+		case "":
+		case "users-over-1000":
+			sig.UsersOver1000 = true
+		case "complex-architecture":
+			sig.ComplexArchitecture = true
+		case "sensitive-data":
+			sig.SensitiveData = true
+		case "legal-processes":
+			sig.LegalProcesses = true
+		case "manual-labor":
+			sig.ManualLabor = true
+		default:
+			return nil, 0, usage("unknown signal %q; use %s", n, strings.Join(signalNames, ", "))
 		}
-		if *months < 0 {
-			return nil, 0, usage("--months is required")
-		}
-		sig := state.Signals{UsersOver1000: *users, ComplexArchitecture: *complexArch, SensitiveData: *sensitive, LegalProcesses: *legal, ManualLabor: *manual}
-		if *reasons != "" {
-			sig.ArchitectureReasons = strings.Split(*reasons, ",")
-		}
-		res := sizing.Classify(*months, sig)
-		_, err := state.Update(a.Project, func(s *state.State) error {
-			s.DurationMonths, s.Signals, s.Size, s.SizeReasons, s.SizeConfirmed = *months, sig, res.Size, res.Reasons, false
-			return nil
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		out := map[string]any{"size": res.Size, "signals": res.Signals, "reasons": res.Reasons, "questionsPerPhase": res.Budget, "confirmed": false,
-			"next": "Tell the user the size and why, in plain words, and ask them to confirm or correct it. Then run `size confirm`."}
+	}
+	if *reasons != "" {
+		sig.ArchitectureReasons = strings.Split(*reasons, ",")
+	}
+	res := sizing.Classify(*months, sig)
+	_, err := state.Update(a.Project, func(s *state.State) error {
+		s.DurationMonths, s.Signals, s.SizeProposed, s.SizeReasons = *months, sig, res.Size, res.Reasons
+		s.Size, s.SizeConfirmed = "", false
 		if sig.SensitiveData {
-			out["warning"] = "Personal data is involved: warn the user and suggest importing the data-protection document that applies in their country. Do not add law text yourself."
+			s.PersonalData = true
 		}
-		return out, 0, nil
-	case "confirm":
-		fs := newFlags("size confirm")
-		override := fs.String("size", "", "size the user chose instead (small, medium or large)")
-		if _, err := parseFlags(fs, args[1:]); err != nil {
-			return nil, 0, err
-		}
-		s, err := state.Update(a.Project, func(s *state.State) error {
-			if s.Size == "" {
-				return errors.New("classify first")
-			}
-			if *override != "" {
-				if *override != "small" && *override != "medium" && *override != "large" {
-					return errors.New("size must be small, medium or large")
-				}
-				if *override != s.Size {
-					s.SizeReasons = append(s.SizeReasons, "the user corrected the size to "+*override)
-				}
-				s.Size = *override
-			}
-			s.SizeConfirmed = true
-			return nil
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		return map[string]any{"size": s.Size, "confirmed": true, "questionsPerPhase": state.Budget(s.Size)}, 0, nil
+		return nil
+	})
+	if err != nil {
+		return nil, 0, err
 	}
-	return nil, 0, usage("usage: size classify|confirm")
+	out := map[string]any{"size": res.Size, "confirmed": false, "signals": res.Signals, "reasons": res.Reasons, "questionsPerPhase": res.Budget,
+		"next": "Tell the user the size and why, in plain words, and ask them to confirm or correct it. Then run `confirm size`."}
+	if sig.SensitiveData {
+		out["warning"] = personalDataWarning
+	}
+	return out, 0, nil
+}
+
+const personalDataWarning = "Personal data is involved: warn the user and suggest importing the data-protection document that applies in their country. Do not add law text yourself."
+
+// cmdConfirm handles `confirm size [--override small|medium|large]`.
+func cmdConfirm(a *App, args []string) (any, int, error) {
+	if len(args) == 0 || args[0] != "size" {
+		return nil, 0, usage("usage: confirm size [--override small|medium|large]")
+	}
+	fs := newFlags("confirm size")
+	override := fs.String("override", "", "size the user chose instead (small, medium or large)")
+	if _, err := parseFlags(fs, args[1:]); err != nil {
+		return nil, 0, err
+	}
+	s, err := state.Update(a.Project, func(s *state.State) error {
+		if s.SizeProposed == "" {
+			return refuse("size-not-classified", "Run `classify` first.")
+		}
+		s.Size = s.SizeProposed
+		if *override != "" {
+			if *override != "small" && *override != "medium" && *override != "large" {
+				return usage("the override must be small, medium or large")
+			}
+			if *override != s.Size {
+				s.SizeReasons = append(s.SizeReasons, "the user corrected the size to "+*override)
+			}
+			s.Size = *override
+		}
+		s.SizeConfirmed = true
+		return nil
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"size": s.Size, "confirmed": true, "questionsPerPhase": state.Budget(s.Size)}, 0, nil
+}
+
+// cmdOpen tries to open a phase; a locked phase stays locked (SwR-009).
+func cmdOpen(a *App, args []string) (any, int, error) {
+	if len(args) != 1 {
+		return nil, 0, usage("usage: open <brs|strs|syrs|srs>")
+	}
+	var opened string
+	_, err := state.Update(a.Project, func(s *state.State) error {
+		if err := s.OpenPhase(args[0]); err != nil {
+			return refuse("phase-locked", "%v", err)
+		}
+		opened = args[0]
+		return nil
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"opened": opened}, 0, nil
 }
 
 // mustJSON is used by tests and a few commands.

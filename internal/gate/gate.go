@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	"assistantengineer"
+	"assistantengineer/internal/board"
 	"assistantengineer/internal/reqdoc"
 	"assistantengineer/internal/state"
 )
@@ -59,6 +60,11 @@ func Check(project string, s *state.State, phase string) (*Report, error) {
 		return nil, err
 	}
 	issues := reqdoc.Lint(set, phase, reqdoc.OptionsFor(phase))
+	for _, i := range reqdoc.Coverage(set) { // requirements of the level above that nothing here covers
+		if reqdoc.LevelOf(i.ID) == levelOf(phase)-1 {
+			issues = append(issues, i)
+		}
+	}
 	rep := &Report{Phase: phase}
 	ps := s.Phases[phase]
 	for _, it := range cl.Items {
@@ -68,7 +74,14 @@ func Check(project string, s *state.State, phase string) (*Report, error) {
 		} else if ps != nil {
 			if a, ok := ps.Attestations[it.ID]; ok {
 				r.Status, r.Detail = a.Result, a.Note
-				if a.Result != "pass" && a.Result != "fail" {
+				switch {
+				case a.Result == "skipped" && phase == "syrs" && s.PersonalData && privacyItems[it.ID]:
+					// personal data is involved: these points cannot be left out (SwR-037)
+					r.Status, r.Detail = "fail", "privacy-required: the project handles personal data, so this point cannot be skipped"
+					issues = append(issues, reqdoc.Issue{Severity: "error", Code: "privacy-required", ID: it.ID, File: reqdoc.FileFor(phase), Message: r.Detail})
+				case a.Result == "skipped":
+					r.Status = "pass"
+				case a.Result != "pass" && a.Result != "fail":
 					r.Status = "pending"
 				}
 			}
@@ -92,6 +105,9 @@ func Check(project string, s *state.State, phase string) (*Report, error) {
 	return rep, nil
 }
 
+// privacyItems cannot be skipped when the project handles personal data.
+var privacyItems = map[string]bool{"arch-security": true, "arch-privacy": true, "arch-retention": true, "arch-access": true}
+
 func auto(id, project string, s *state.State, set *reqdoc.Set, phase string, issues []reqdoc.Issue) (string, string) {
 	pass := func() (string, string) { return "pass", "" }
 	fail := func(f string, a ...any) (string, string) { return "fail", fmt.Sprintf(f, a...) }
@@ -107,6 +123,15 @@ func auto(id, project string, s *state.State, set *reqdoc.Set, phase string, iss
 			if reqdoc.LevelOf(i.ID) == levelOf(phase)-1 {
 				return fail("%s is not covered by any requirement in this document", i.ID)
 			}
+		}
+		return pass()
+	case "one-test-per-requirement":
+		tests, err := board.LoadTests(project)
+		if err != nil {
+			return fail("%v", err)
+		}
+		if missing := board.Untested(set, tests); len(missing) > 0 {
+			return fail("no test in requirements/tests.json covers: %v", missing)
 		}
 		return pass()
 	case "size-confirmed":
@@ -159,10 +184,13 @@ func Attest(s *state.State, phase, item, result, note string) error {
 	if !found {
 		return fmt.Errorf("unknown checklist item %q for phase %s", item, phase)
 	}
-	if result != "pass" && result != "fail" {
-		return fmt.Errorf("result must be pass or fail")
+	if result == "skipped" && (len(item) <= 5 || item[:5] != "arch-") {
+		return fmt.Errorf("only the architecture points (arch-*) can be skipped, and only when they do not apply")
 	}
-	if result == "pass" && note == "" {
+	if result != "pass" && result != "fail" && result != "skipped" {
+		return fmt.Errorf("result must be pass, fail or skipped")
+	}
+	if result != "fail" && note == "" {
 		return fmt.Errorf("add a short note saying what you checked")
 	}
 	ps := s.Phases[phase]
@@ -173,6 +201,7 @@ func Attest(s *state.State, phase, item, result, note string) error {
 	// any new verdict invalidates a previous request for approval
 	if ps.Status == state.StatusAwaitingApproval {
 		ps.Status = state.StatusOpen
+		ps.ApprovalAsked = ""
 	}
 	return nil
 }
@@ -198,26 +227,32 @@ func RequestApproval(project string, s *state.State, phase string) (*Report, err
 }
 
 // Approve records the user's explicit approval and unlocks the next phase.
-// quote must be the user's own words.
+// quote must be the user's own words. It needs a passing checklist; for the
+// SyRS and the SRS the agent must also have asked whether the user reviewed
+// the document (SwR-012, SwR-013).
 func Approve(project string, s *state.State, phase, quote string) error {
 	ps := s.Phases[phase]
 	if ps == nil {
 		return fmt.Errorf("unknown phase %q", phase)
 	}
-	if ps.Status != state.StatusAwaitingApproval {
-		return fmt.Errorf("phase %s is %s; request approval first (the checklist must pass)", phase, ps.Status)
+	if ps.Status == state.StatusLocked || ps.Status == state.StatusApproved {
+		return &Refusal{"phase-" + ps.Status, fmt.Sprintf("phase %s is %s and cannot be approved now", phase, ps.Status)}
+	}
+	if (phase == "syrs" || phase == "srs") && ps.ApprovalAsked == "" {
+		return &Refusal{"approval-not-asked", "ask the user whether they reviewed the document and approve it or want changes, record it with `request`, and only then approve"}
 	}
 	if len(quote) < 2 {
-		return fmt.Errorf("record the user's own words approving the phase with --quote")
+		return &Refusal{"approval-quote-required", "record the user's own words approving the phase with --quote"}
 	}
-	// the checklist must still pass at the moment of approval
+	// the checklist must pass at the moment of approval
 	rep, err := Check(project, s, phase)
 	if err != nil {
 		return err
 	}
+	ps.GatePassed, ps.GateCheckedAt = rep.Passed, state.Now()
 	if !rep.Passed {
-		ps.Status = state.StatusOpen
-		return fmt.Errorf("the checklist no longer passes; phase reopened")
+		ps.Status, ps.ApprovalAsked = state.StatusOpen, ""
+		return &Refusal{"checklist-not-passed", "the checklist does not pass; phase reopened"}
 	}
 	ps.Status = state.StatusApproved
 	ps.ApprovedAt = state.Now()
@@ -232,3 +267,8 @@ func Approve(project string, s *state.State, phase, quote string) error {
 	}
 	return nil
 }
+
+// Refusal is a request that is understood but whose conditions are not met.
+type Refusal struct{ Reason, Msg string }
+
+func (e *Refusal) Error() string { return e.Msg }

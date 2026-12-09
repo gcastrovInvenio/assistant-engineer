@@ -1,0 +1,26 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - gosec
+  settings:
+    errcheck:
+      exclude-functions:
+        - (*os.File).Close
+        - os.Remove
+        - os.RemoveAll
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [errcheck, gosec]
+      # the helper reads and writes only inside the user's project, by design
+      - linters: [gosec]
+        # G703/G705: paths are confined to the project and diagram names are validated (tested)
+        text: "G304|G301|G302|G306|G204|G703|G705"

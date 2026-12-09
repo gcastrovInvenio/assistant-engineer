@@ -6,21 +6,21 @@ import (
 	"time"
 )
 
-func TestSensitiveDataWarning(t *testing.T) { // SwR-16
+func TestSensitiveDataWarning(t *testing.T) { // SwR-014
 	dir := t.TempDir()
 	must(t, dir, "init")
-	m := must(t, dir, "size", "classify", "--months", "2", "--sensitive-data")
+	m := must(t, dir, "classify", "--months", "2", "--signals", "sensitive-data")
 	w, _ := m["warning"].(string)
 	if !strings.Contains(w, "Personal data") || !strings.Contains(w, "Do not add law text") {
 		t.Fatalf("warning missing or without the no-invented-law rule: %v", m)
 	}
-	m = must(t, dir, "size", "classify", "--months", "2")
+	m = must(t, dir, "classify", "--months", "2")
 	if _, has := m["warning"]; has {
 		t.Fatal("no warning without personal data")
 	}
 }
 
-func TestTransparencyListsWhatIsWritten(t *testing.T) { // SwR-53
+func TestTransparencyListsWhatIsWritten(t *testing.T) { // SwR-056
 	dir := t.TempDir()
 	m := must(t, dir, "transparency")
 	for _, k := range []string{"writes", "reads", "network", "programs", "limit", "verify"} {
@@ -36,7 +36,7 @@ func TestTransparencyListsWhatIsWritten(t *testing.T) { // SwR-53
 	}
 }
 
-func TestVerifyReportsNetworkAndBinaries(t *testing.T) { // SwR-53
+func TestVerifyReportsNetworkAndBinaries(t *testing.T) { // SwR-057
 	t.Setenv("AE_ROOT", repoRoot(t))
 	// the fingerprint list is rewritten only when releasing, so while developing
 	// "ok" may be false for that reason alone; network and binaries must be clean
@@ -49,7 +49,7 @@ func TestVerifyReportsNetworkAndBinaries(t *testing.T) { // SwR-53
 	}
 }
 
-func TestDoctorReportsEnvironment(t *testing.T) { // SwR-56
+func TestDoctorReportsEnvironment(t *testing.T) { // SwR-004
 	t.Setenv("AE_NO_OPEN", "")
 	m := must(t, t.TempDir(), "doctor")
 	ids := map[string]bool{}
@@ -67,7 +67,7 @@ func TestDoctorReportsEnvironment(t *testing.T) { // SwR-56
 	}
 }
 
-func TestSessionStartHook(t *testing.T) { // SwR-60
+func TestSessionStartHook(t *testing.T) {
 	dir := t.TempDir()
 	if code, _, raw := run(t, dir, "hook", "session-start"); code != 0 || strings.TrimSpace(raw) != "" {
 		t.Fatalf("outside a project the hook must stay silent: %d %q", code, raw)
@@ -80,7 +80,7 @@ func TestSessionStartHook(t *testing.T) { // SwR-60
 	}
 }
 
-func TestSpeedTargets(t *testing.T) { // SwR-59
+func TestSpeedTargets(t *testing.T) {
 	dir := t.TempDir()
 	must(t, dir, "init")
 	start := time.Now()
@@ -93,7 +93,7 @@ func TestSpeedTargets(t *testing.T) { // SwR-59
 	}
 	write(t, dir, "d.txt", "a: Customer | pays\nb: Shop\nc: Bank\na -> b: order\nb -> c: charge\n")
 	start = time.Now()
-	must(t, dir, "diagram", "--file", "d.txt", "--out", dir+"/d")
+	must(t, dir, "diagram", "--file", "d.txt", "--out", "d")
 	if d := time.Since(start); d > time.Second {
 		t.Errorf("a diagram takes %v, target is 1 s", d)
 	}

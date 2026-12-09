@@ -15,75 +15,92 @@ The shipped source is also scanned by `internal/audit` (no outgoing connections,
 
 ## How a requirement is proved
 
-Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the table below. A proof is either the name of a Go test or `inspection:<file>` for something a person checks by reading a file. The test `TestEverySoftwareRequirementHasAProof` fails when a requirement has no row, when a named test does not exist, or when a row names a requirement that does not exist. A test that proves a requirement carries a `// SwR-NN` comment where it is written.
+Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the table below. A proof is either the name of a Go test or `inspection:<file>` for something a person checks by reading a file. The test `TestEverySoftwareRequirementHasAProof` fails when a requirement has no row, when a named test does not exist, or when a row names a requirement that does not exist. A test that proves a requirement carries a `// SwR-NNN` comment where it is written.
 
 ## Requirement to proof
 
 | Requirement | Proof |
 |---|---|
-| SwR-01 | TestBackupRecoversDamagedFile, TestResumeKeepsAnswers |
-| SwR-02 | TestResumeKeepsAnswers |
-| SwR-03 | TestFullLifecycle |
-| SwR-04 | TestPhasesCannotBeSkipped |
-| SwR-05 | TestApprovalNeedsAwaitingGateAndQuote |
-| SwR-06 | TestPendingMarkerFailsTheGate, TestPendingMarkersBlock |
-| SwR-07 | TestAttestationRules |
-| SwR-08 | TestClassify |
-| SwR-09 | TestBudgetCountsQuestionsNotAssumptions, TestFullLifecycle |
-| SwR-10 | TestBudgetCountsQuestionsNotAssumptions |
-| SwR-11 | TestQuestionValidation, TestParseValue |
-| SwR-12 | TestTechnicalQuestionNeedsAnalogy |
-| SwR-13 | TestFullLifecycle |
-| SwR-14 | TestI18nOverlayReachesTheInterface |
-| SwR-15 | TestSkillsCarryTheGuidance |
-| SwR-16 | TestSensitiveDataWarning |
-| SwR-17 | TestParseBothStyles |
-| SwR-18 | TestLintTraceAndAcceptance, TestLevelSkipIsRejected |
-| SwR-19 | TestCoverageAndDescendants |
-| SwR-20 | TestLintTraceAndAcceptance |
-| SwR-21 | TestTemplatesAreEmbeddedAndHaveFields |
-| SwR-22 | TestSkillsCarryTheGuidance |
-| SwR-23 | TestEveryChecklistLoads |
-| SwR-24 | TestListensOnLoopbackOnly |
-| SwR-25 | TestRequestsWithoutSessionCodeAreRejected |
-| SwR-26 | TestHostAndOriginChecks |
-| SwR-27 | TestSecurityHeaders |
-| SwR-28 | TestAnswerAndFinish |
-| SwR-29 | TestClosingKeepsAnswers |
-| SwR-30 | TestPageNeverOpenedIsReported |
-| SwR-31 | TestSwitchToChat |
-| SwR-32 | TestFullLifecycle |
-| SwR-33 | TestInterfaceFilesAreSelfContained |
-| SwR-34 | TestAnswerAndFinish, TestSkillsCarryTheGuidance |
-| SwR-35 | TestBoardStatusesAndFinished |
-| SwR-36 | TestPendingWhenNoTest |
-| SwR-37 | TestRecordValidation |
-| SwR-38 | TestFullLifecycle |
-| SwR-39 | TestSecretIsReportedByPlaceNeverByValue |
-| SwR-40 | TestWhatCannotBeCheckedIsPending |
-| SwR-41 | TestPlaceholdersAndEnvAreNotIssues, TestEnvNotIgnoredIsIssue |
-| SwR-42 | TestFullLifecycle |
-| SwR-43 | TestRenderProducesValidSVGAndPNG, TestLongJumpAndLoop, TestParseErrors |
-| SwR-44 | TestTopToBottomAndAccents, TestUnsupportedScriptIsReported |
-| SwR-45 | TestDOCXContainsDiagramAndIsWellFormed |
-| SwR-46 | TestODTMimetypeFirstAndWellFormed, TestNestedListsInODT |
-| SwR-47 | TestMarkdownExportRendersDiagramToImage |
-| SwR-48 | TestFallbackToMarkdownKeepsContent |
-| SwR-49 | TestWebImagesAreNeverDownloaded |
-| SwR-50 | TestScanNetworkFlagsOutgoingCalls, TestShippedSourceMakesNoOutgoingConnections |
-| SwR-51 | TestBinaryDetection, TestShippedSourceHasNoBinaries |
-| SwR-52 | TestChecksumsDetectTampering |
-| SwR-53 | TestTransparencyListsWhatIsWritten, TestVerifyReportsNetworkAndBinaries |
-| SwR-54 | TestLauncherBuildsOfflineAndCaches |
-| SwR-55 | TestLauncherReportsMissingGo |
-| SwR-56 | TestDoctorReportsEnvironment |
-| SwR-57 | TestVersionMatchesPluginManifest |
-| SwR-58 | TestManifestsAndComponentsAreWellFormed, inspection:Makefile |
-| SwR-59 | TestSpeedTargets |
-| SwR-60 | TestSessionStartHook, TestHookScriptIsSilentOutsideProject |
-| SwR-61 | TestUnknownCommandAndHelp |
-| SwR-62 | TestSkillsCarryTheGuidance |
-| SwR-63 | TestBoardAndSecurityEndpoints |
+| SwR-001 | TestCoreDoesNotDependOnThePlatform |
+| SwR-002 | TestCheckSourceOnlyScript |
+| SwR-003 | TestGoModHasNoDependencies |
+| SwR-004 | TestDoctorReportsEnvironment, TestDoctorInstallNeedsApproval |
+| SwR-005 | TestDoctorInstallNeedsApproval |
+| SwR-006 | TestLanguageComesFirst |
+| SwR-007 | TestI18nOverlayReachesTheInterface |
+| SwR-008 | TestInitialPhasesAndLockedOpen |
+| SwR-009 | TestInitialPhasesAndLockedOpen |
+| SwR-010 | TestCheckRecordsGateAndListsFailures, TestAttestationRules |
+| SwR-011 | TestCheckRecordsGateAndListsFailures |
+| SwR-012 | TestApproveNeedsPassedListAndAskedQuestion, TestApprovalNeedsAwaitingGateAndQuote |
+| SwR-013 | TestApproveNeedsPassedListAndAskedQuestion |
+| SwR-014 | TestSensitiveDataWarning, TestClassifyCombinations |
+| SwR-015 | TestStRSNeedsConfirmedSize |
+| SwR-016 | TestLimitReachedKeepsDoubtsAsAssumptions |
+| SwR-017 | TestLimitReachedKeepsDoubtsAsAssumptions |
+| SwR-018 | TestShortAnswerAtMost200Characters |
+| SwR-019 | TestTechnicalQuestionNeedsAnalogy |
+| SwR-020 | TestProposalWithoutCrucialMarkBecomesAssumption |
+| SwR-021 | TestDelegatedAnswersAndCorrections |
+| SwR-022 | TestDelegatedAnswersAndCorrections |
+| SwR-023 | TestQuestionValidation, inspection:web/app.js |
+| SwR-024 | TestProgressInAMediumProject |
+| SwR-025 | TestBackupRecoversDamagedFile |
+| SwR-026 | TestResumeAtTheCurrentQuestion |
+| SwR-027 | TestStateSchemaHasTheDocumentedFields |
+| SwR-028 | TestDamagedStateIsRestoredFromBackup |
+| SwR-029 | TestGenerateNeedsTheApprovedPreviousPhase |
+| SwR-030 | TestDecisionNeedsAnOutcomeForEachOption |
+| SwR-031 | TestPendingMarkerFailsTheGate |
+| SwR-032 | TestCoverageAndDescendants |
+| SwR-033 | TestLintTraceAndAcceptance |
+| SwR-034 | TestReferenceNeedsPermission |
+| SwR-035 | TestLintTraceAndAcceptance |
+| SwR-036 | TestPersonalDataIsFlaggedAndWarned |
+| SwR-037 | TestPrivacyPointsCannotBeSkippedWithPersonalData |
+| SwR-038 | TestContextAndBuildNeedFourApprovals |
+| SwR-039 | TestLintTraceAndAcceptance |
+| SwR-040 | TestPendingWhenNoTest, TestEverySoftwareRequirementNeedsATest |
+| SwR-041 | TestBoardStatusesAndFinished, TestMixedTestsOfOneRequirementFail |
+| SwR-042 | TestBoardStatusesAndFinished, TestDoneNamesTheUnmetRequirements |
+| SwR-043 | TestRecordValidation, TestFailedResultNeedsAPlainExplanation |
+| SwR-044 | TestFullLifecycle |
+| SwR-045 | TestSummaryHasOneLinePerNeed, TestBoardSummaryHasOneLinePerNeed |
+| SwR-046 | TestExportDefaultsToDocxAndAsksForTheFormat |
+| SwR-047 | TestFourDiagramTypes |
+| SwR-048 | TestDOCXContainsDiagramAndIsWellFormed, TestODTMimetypeFirstAndWellFormed |
+| SwR-049 | TestExportKeepsDiagramsWhateverTheChannel |
+| SwR-050 | TestExportFallbackWarnsAndLeavesTheStateAlone |
+| SwR-051 | TestQuestionOneAtATimeAndRoutes |
+| SwR-052 | TestQuestionOneAtATimeAndRoutes |
+| SwR-053 | TestHostAndOriginChecks |
+| SwR-054 | TestShippedSourceMakesNoOutgoingConnections, TestScanNetworkFlagsOutgoingCalls |
+| SwR-055 | TestPathsOutsideTheProjectAreRefused |
+| SwR-056 | TestTransparencyListsWhatIsWritten, TestTransparencyCreatesNothing |
+| SwR-057 | TestVerifyReportsNetworkAndBinaries |
+| SwR-058 | TestManifestsAndComponentsAreWellFormed, TestContinuousIntegrationBlocksOnTheSecurityTests |
+| SwR-059 | TestSecurityStatementHasItsThreeSections |
+| SwR-060 | TestManifestsAndComponentsAreWellFormed, TestPluginManifestDeclaresNoNetwork |
+| SwR-061 | TestInternalErrorsAndPanicsExitWithSix |
+| SwR-062 | TestTestsJSONMatchesTheProofTable |
+| SwR-063 | TestStatePerformance |
+| SwR-064 | TestFirstQuestionIsFast |
+| SwR-065 | TestLargeDocumentsAreFast |
+| SwR-066 | TestUserMessagesNeverAskForTerminalCommands |
+| SwR-067 | TestInterfaceFilesAreSelfContained |
+| SwR-068 | TestQuestionOneAtATimeAndRoutes |
+| SwR-069 | TestAnswerAndFinish |
+| SwR-070 | TestDetectionTimesFollowTheSpecification |
+| SwR-071 | TestFullLifecycle |
+| SwR-072 | TestSwitchToChat |
+| SwR-073 | TestBoardStatusesAndFinished, TestBoardAndSecurityEndpoints |
+| SwR-074 | TestWhatCannotBeCheckedIsPending, TestBoardAndSecurityEndpoints |
+| SwR-075 | TestSecretIsReportedByPlaceNeverByValue |
+| SwR-076 | TestUnreadableBinaryAndHugeFilesArePendingNeverCovered |
+| SwR-077 | inspection:skills/interview/SKILL.md, inspection:commands/show.md |
+| SwR-078 | TestDoneNeedsALinterOrARecordedRefusal |
+| SwR-079 | TestCITemplateHasCacheSlotConcurrencyAndLint |
+| SwR-080 | TestReadmeIsWrittenFromTheApprovedDocuments, TestReadmeNeedsApprovedDocuments, TestReadmeTitleAndLinksInConformance |
 
 ## Not covered by automated tests
 

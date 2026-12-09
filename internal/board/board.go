@@ -54,53 +54,156 @@ func resultsPath(project string) string {
 	return filepath.Join(project, state.Dir, "results.json")
 }
 
-// LoadResults reads the recorded test results; missing means no tests yet.
-func LoadResults(project string) (*Results, error) {
-	b, err := os.ReadFile(resultsPath(project))
+// TestsFile is where the tests of the product are listed, one entry per test
+// with the software requirements it covers (SwR-040).
+const TestsFile = "requirements/tests.json"
+
+type stored struct {
+	Results []Test `json:"results"`
+}
+
+// LoadTests reads the list of tests assigned to requirements.
+func LoadTests(project string) ([]Test, error) {
+	b, err := os.ReadFile(filepath.Join(project, TestsFile))
 	if errors.Is(err, os.ErrNotExist) {
-		return &Results{}, nil
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	var r Results
-	return &r, json.Unmarshal(b, &r)
+	var d struct {
+		Tests []Test `json:"tests"`
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		return nil, fmt.Errorf("%s is not valid JSON: %w", TestsFile, err)
+	}
+	return d.Tests, nil
 }
 
-// Record validates and stores test results.
-func Record(project string, set *reqdoc.Set, in []Test) (*Results, error) {
-	by := set.ByID()
-	seen := map[string]bool{}
-	for i := range in {
-		t := &in[i]
-		if t.ID == "" || t.Name == "" {
-			return nil, fmt.Errorf("test #%d needs an id and a name", i+1)
-		}
-		if seen[t.ID] {
-			return nil, fmt.Errorf("test id %s appears twice", t.ID)
-		}
-		seen[t.ID] = true
-		if t.Status != Pass && t.Status != Fail && t.Status != Pending {
-			return nil, fmt.Errorf("test %s: status must be pass, fail or pending", t.ID)
-		}
-		if len(t.Covers) == 0 {
-			return nil, fmt.Errorf("test %s covers no requirement", t.ID)
-		}
-		for _, c := range t.Covers {
-			if _, ok := by[c]; !ok {
-				return nil, fmt.Errorf("test %s covers %s, which does not exist", t.ID, c)
-			}
-		}
-		if t.Status == Fail && t.Explain == "" {
-			return nil, fmt.Errorf("test %s failed: add a plain-language explanation of what is wrong, without technical terms", t.ID)
-		}
+func loadStored(project string) (*stored, error) {
+	b, err := os.ReadFile(resultsPath(project))
+	if errors.Is(err, os.ErrNotExist) {
+		return &stored{}, nil
 	}
-	r := &Results{RecordedAt: state.Now(), Tests: in}
-	if err := os.MkdirAll(filepath.Join(project, state.Dir), 0o755); err != nil {
+	if err != nil {
 		return nil, err
 	}
-	b, _ := json.MarshalIndent(r, "", "  ")
-	return r, os.WriteFile(resultsPath(project), b, 0o644)
+	var r stored
+	if err := json.Unmarshal(b, &r); err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
+// LoadResults merges the listed tests with the recorded results: a test that
+// was never run is pending.
+func LoadResults(project string) (*Results, error) {
+	defs, err := LoadTests(project)
+	if err != nil {
+		return nil, err
+	}
+	st, err := loadStored(project)
+	if err != nil {
+		return nil, err
+	}
+	rec := map[string]Test{}
+	for _, t := range st.Results {
+		rec[t.ID] = t
+	}
+	out := &Results{}
+	for _, d := range defs {
+		d.Status, d.Explain = Pending, ""
+		if r, ok := rec[d.ID]; ok {
+			d.Status, d.Explain = r.Status, r.Explain
+		}
+		out.Tests = append(out.Tests, d)
+	}
+	return out, nil
+}
+
+// RecordResult stores the result of one test. A failure needs an explanation
+// in plain words (SwR-043).
+func RecordResult(project, id, status, plain string) error {
+	defs, err := LoadTests(project)
+	if err != nil {
+		return err
+	}
+	known := false
+	for _, d := range defs {
+		known = known || d.ID == id
+	}
+	if !known {
+		return &state.ValidationError{Reason: "unknown-test", Msg: fmt.Sprintf("the test %s is not listed in %s", id, TestsFile)}
+	}
+	if status != Pass && status != Fail {
+		return &state.ValidationError{Reason: "invalid-result", Msg: "the result must be pass or fail"}
+	}
+	if status == Fail && plain == "" {
+		return &state.ValidationError{Reason: "missing-plain-explanation", Msg: "the test failed: add a plain-language explanation of what is wrong, without technical terms"}
+	}
+	st, err := loadStored(project)
+	if err != nil {
+		return err
+	}
+	rec := Test{ID: id, Status: status, Explain: plain}
+	replaced := false
+	for i := range st.Results {
+		if st.Results[i].ID == id {
+			st.Results[i], replaced = rec, true
+		}
+	}
+	if !replaced {
+		st.Results = append(st.Results, rec)
+	}
+	if err := os.MkdirAll(filepath.Join(project, state.Dir), 0o755); err != nil {
+		return err
+	}
+	b, _ := json.MarshalIndent(st, "", "  ")
+	tmp := resultsPath(project) + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, resultsPath(project))
+}
+
+// Untested lists the software requirements that no listed test covers.
+func Untested(set *reqdoc.Set, tests []Test) []string {
+	covered := map[string]bool{}
+	for _, t := range tests {
+		for _, c := range t.Covers {
+			covered[c] = true
+		}
+	}
+	var out []string
+	if d := set.Docs["srs"]; d != nil {
+		for _, r := range d.Reqs {
+			if !covered[r.ID] {
+				out = append(out, r.ID)
+			}
+		}
+	}
+	return out
+}
+
+// Summary is one plain line per thing the user asked for (SwR-045).
+type SummaryLine struct {
+	Asked  string   `json:"asked"`
+	Built  []string `json:"built"`
+	Status string   `json:"status"`
+	Line   string   `json:"line"`
+}
+
+func Summary(b *Board) []SummaryLine {
+	out := []SummaryLine{}
+	for _, r := range b.Rows {
+		built := r.Requirements
+		if built == nil {
+			built = []string{}
+		}
+		out = append(out, SummaryLine{Asked: r.Text, Built: built, Status: r.Status,
+			Line: fmt.Sprintf("Asked: %s | Built: %v | Status: %s", r.Text, built, r.Status)})
+	}
+	return out
 }
 
 func rollup(ts []Test, required bool) string {
