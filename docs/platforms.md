@@ -13,7 +13,7 @@
 | System | Launcher | State |
 |---|---|---|
 | Linux | `launcher/ae` | Developed and tested here |
-| macOS | `launcher/ae` | CI runs the tests and the offline build; not run by hand by the author |
+| macOS | `launcher/ae` | **Not tested.** The code is portable and the launcher is plain POSIX `sh`, but neither CI nor the author has run it on macOS (see [open-questions.md](open-questions.md)) |
 | Windows | `launcher/ae.cmd` | Written, **not run on Windows yet**. Needs the same Go 1.22+ and the same rules |
 
 The helper compiles on Linux, macOS and Windows with the standard library only. Opening the browser uses `xdg-open`, `open` or `rundll32`; when none is available `doctor` says so and the link is shown for the user to open or they answer in the chat.

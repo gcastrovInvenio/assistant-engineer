@@ -57,7 +57,7 @@ or `sh launcher/ae verify` in a terminal. It reports network use in the source, 
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Linux and macOS: formatting, vet, tests, the audit, and a check that the launcher builds the helper offline. Plugin validation (`claude plugin validate .`) runs in `make check` where the Claude Code CLI is installed.
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Linux: formatting, vet, tests, the audit, and a check that the launcher builds the helper offline. Plugin validation (`claude plugin validate .`) runs in `make check` where the Claude Code CLI is installed.
 
 ## Other hosts
 
@@ -65,4 +65,4 @@ The helper has no dependency on Claude Code. A wrapper for another host needs on
 
 ## Before the first public release
 
-See [open-questions.md](open-questions.md): the maintainer contact in `SECURITY.md`, and a manual run on Windows and macOS.
+See [open-questions.md](open-questions.md): the maintainer contact in `SECURITY.md`, and a manual run on Windows and macOS (neither is covered by CI).

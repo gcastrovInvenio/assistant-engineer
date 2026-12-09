@@ -11,7 +11,7 @@ Things that are not decided or not verified. Remove an item when it is resolved 
 ## Not verified
 
 4. **Windows.** `launcher/ae.cmd` has never been run.
-5. **macOS by hand.** Only CI covers it.
+5. **macOS.** Not tested at all: the maintainer has no macOS machine and CI runs on Linux only. A trial run of CI on macOS failed in the `cli` and `ui` test binaries with `dyld: missing LC_UUID load command` (the linker of that runner image, with cgo on); it was not investigated. The launcher builds with `CGO_ENABLED=0`, which most likely avoids it, but that is unconfirmed.
 6. **Word and LibreOffice.** DOCX and ODT well-formedness is tested; opening them in the real applications is not.
 7. **The agent following the skills.** Cannot be unit tested. A manual walk-through with Claude Code on a small idea (candle shop, clinic, school) should be recorded as a release check.
 8. **`claude plugin validate`** passes locally where the CLI exists; CI does not install the CLI.
