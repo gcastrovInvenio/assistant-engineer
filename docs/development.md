@@ -10,7 +10,7 @@ cd assistant-engineer
 make check
 ```
 
-The repository uses git's SHA-256 object format (`git rev-parse --show-object-format` prints `sha256`); clone it with a recent git (2.42 or newer). The Claude Code CLI is optional; with it, `make check` also runs `claude plugin validate .`. To try the plugin in a project:
+The repository uses git's SHA-256 object format (`git rev-parse --show-object-format` prints `sha256`); clone it with a recent git (2.42 or newer). The workflows therefore use `actions/checkout@v6`; version 4 creates a SHA-1 repository and cannot fetch from this one. The Claude Code CLI is optional; with it, `make check` also runs `claude plugin validate .`. To try the plugin in a project:
 
 ```bash
 claude --plugin-dir /path/to/assistantengineer
