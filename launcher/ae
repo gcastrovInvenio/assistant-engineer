@@ -1,0 +1,52 @@
+#!/bin/sh
+# assistantengineer launcher.
+#
+# The plugin ships only readable source code (no compiled programs). The first
+# time it runs, this script compiles the helper on THIS computer with the local
+# Go toolchain and keeps the result in a cache folder outside the plugin.
+# Nothing is downloaded: the helper uses only Go's standard library and the
+# build is run with the network switched off for Go (GOPROXY=off).
+#
+# If Go is missing or too old, it prints a JSON message and exits with 10 so
+# the agent can explain it in plain words and ask permission before installing.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+MIN_MAJOR=1
+MIN_MINOR=22
+
+say() { printf '{"status":"%s","message":"%s"}\n' "$1" "$2"; exit "$3"; }
+
+command -v go >/dev/null 2>&1 || say missing_go "Go is not installed on this computer. Explain this in plain words (it is the tool that builds the plugin's helper, once) and ask for permission before installing anything." 10
+
+ver=$(go env GOVERSION 2>/dev/null | sed 's/^go//')
+major=$(printf '%s' "$ver" | cut -d. -f1)
+minor=$(printf '%s' "$ver" | cut -d. -f2 | sed 's/[^0-9].*//')
+case "$major$minor" in ''|*[!0-9]*) say go_unreadable "Could not read the Go version ($ver)." 10 ;; esac
+if [ "$major" -lt "$MIN_MAJOR" ] || { [ "$major" -eq "$MIN_MAJOR" ] && [ "$minor" -lt "$MIN_MINOR" ]; }; then
+  say go_too_old "Go $ver is too old; version $MIN_MAJOR.$MIN_MINOR or newer is needed. Explain in plain words and ask permission before updating." 10
+fi
+
+# fingerprint of everything that goes into the program
+if command -v sha256sum >/dev/null 2>&1; then SUM="sha256sum"; elif command -v shasum >/dev/null 2>&1; then SUM="shasum -a 256"; else SUM=""; fi
+if [ -n "$SUM" ]; then
+  HASH=$(cd "$ROOT" && find . -type f \( -name '*.go' -o -name go.mod -o -path './web/*' -o -path './checklists/*' -o -path './templates/*' \) ! -name '*_test.go' | LC_ALL=C sort | while read -r f; do printf '%s\n' "$f"; cat "$f"; done | $SUM | cut -c1-16)
+else
+  HASH="nohash"
+fi
+
+CACHE="${AE_CACHE_DIR:-${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/assistantengineer}/$HASH"
+BIN="$CACHE/assistantengineer"
+
+if [ "$HASH" = "nohash" ] || [ ! -x "$BIN" ]; then
+  mkdir -p "$CACHE"
+  if ! ( cd "$ROOT" && GOFLAGS=-mod=readonly GOPROXY=off GOTOOLCHAIN=local GOWORK=off GO111MODULE=on CGO_ENABLED=0 \
+         go build -trimpath -o "$BIN.tmp" ./cmd/assistantengineer ) 2>"$CACHE/build.log"; then
+    say build_failed "The helper could not be built. See $CACHE/build.log. Tell the user in plain words and offer to answer in the chat meanwhile." 11
+  fi
+  mv "$BIN.tmp" "$BIN"
+fi
+
+AE_ROOT="$ROOT"
+export AE_ROOT
+exec "$BIN" "$@"

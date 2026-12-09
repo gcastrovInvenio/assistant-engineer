@@ -1,0 +1,17 @@
+{
+  "phase": "strs",
+  "title": "Stakeholder requirements: what do the people involved need?",
+  "items": [
+    {"id": "document-clean", "kind": "auto", "text": "requirements/StRS.md exists, every requirement has an identifier, a priority, a Trace: line to a business requirement and real text, and there are no pending markers."},
+    {"id": "upstream-covered", "kind": "auto", "text": "Every business requirement is covered by at least one stakeholder requirement."},
+    {"id": "question-budget", "kind": "auto", "text": "The number of questions asked in this phase did not exceed the budget for the project size."},
+    {"id": "delegations-resolved", "kind": "auto", "text": "Every question the user delegated to the agent has a chosen value that is visible as an assumption."},
+    {"id": "stakeholders-listed", "kind": "agent", "text": "Every kind of person or system that is affected is listed with what matters to them."},
+    {"id": "target-user-profile", "kind": "agent", "text": "The target user is described in plain terms: who they are, what they do, how they judge a good result."},
+    {"id": "needs-not-solutions", "kind": "agent", "text": "Each requirement states a need of a person, not a technical solution."},
+    {"id": "constraints-listed", "kind": "agent", "text": "Constraints (time, budget, legal, platform) are listed as constraints and not mixed with needs."},
+    {"id": "validation-criteria", "kind": "agent", "text": "The riskiest needs have validation criteria in Given / When / Then form."},
+    {"id": "assumptions-approved", "kind": "agent", "text": "Assumptions are listed and the user approved or corrected each one."},
+    {"id": "requirement-quality", "kind": "agent", "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template."}
+  ]
+}

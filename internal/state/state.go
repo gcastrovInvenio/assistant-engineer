@@ -1,0 +1,422 @@
+// Package state stores the progress of an interview inside the user's project.
+//
+// The state lives in <project>/.assistantengineer/state.json. Writes are atomic
+// and keep a backup so a crash never loses answers (StR-07, StR-19).
+package state
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"time"
+)
+
+const (
+	SchemaVersion = 1
+	Dir           = ".assistantengineer"
+	FileName      = "state.json"
+)
+
+// Document phases in the only order they can be opened.
+var DocPhases = []string{"brs", "strs", "syrs", "srs"}
+
+// Phase statuses.
+const (
+	StatusLocked           = "locked"
+	StatusOpen             = "open"
+	StatusAwaitingApproval = "awaiting_approval"
+	StatusApproved         = "approved"
+)
+
+// Interaction modes (StR-27).
+const (
+	ModeUI   = "ui"
+	ModeChat = "chat"
+)
+
+// Answer sources.
+const (
+	SourceUser       = "user"
+	SourceDelegated  = "delegated"  // the user asked the agent to decide
+	SourceAssumption = "assumption" // proposed by the agent, visible and correctable
+)
+
+type Attestation struct {
+	Result string `json:"result"` // pass | fail
+	Note   string `json:"note,omitempty"`
+	At     string `json:"at"`
+}
+
+type PhaseState struct {
+	Status        string                 `json:"status"`
+	Attestations  map[string]Attestation `json:"attestations,omitempty"`
+	GatePassed    bool                   `json:"gatePassed"`
+	GateCheckedAt string                 `json:"gateCheckedAt,omitempty"`
+	ApprovalAsked string                 `json:"approvalAskedAt,omitempty"`
+	ApprovedAt    string                 `json:"approvedAt,omitempty"`
+	ApprovalQuote string                 `json:"approvalQuote,omitempty"`
+}
+
+type Signals struct {
+	UsersOver1000       bool     `json:"usersOver1000"`
+	ComplexArchitecture bool     `json:"complexArchitecture"`
+	ArchitectureReasons []string `json:"architectureReasons,omitempty"`
+	SensitiveData       bool     `json:"sensitiveData"`
+	LegalProcesses      bool     `json:"legalProcesses"`
+	ManualLabor         bool     `json:"manualLabor"`
+}
+
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+	Hint  string `json:"hint,omitempty"`
+}
+
+// Question is one item shown to the user, in the interface or in the chat.
+type Question struct {
+	ID        string   `json:"id"`
+	Phase     string   `json:"phase,omitempty"`
+	Text      string   `json:"text"`
+	Why       string   `json:"why,omitempty"`
+	Analogy   string   `json:"analogy,omitempty"`
+	Technical bool     `json:"technical,omitempty"` // contains a technical term: needs Why and Analogy (StR-05)
+	Type      string   `json:"type"`                // single | multi | scale | points | short | assumption
+	Options   []Option `json:"options,omitempty"`
+	Min       int      `json:"min,omitempty"`
+	Max       int      `json:"max,omitempty"`
+	LowLabel  string   `json:"lowLabel,omitempty"`
+	HighLabel string   `json:"highLabel,omitempty"`
+	Points    int      `json:"points,omitempty"` // total to distribute for type "points"
+	Required  bool     `json:"required,omitempty"`
+	Diagram   string   `json:"diagram,omitempty"` // diagram DSL, rendered by the helper
+}
+
+type Answer struct {
+	ID       string `json:"id"`
+	Phase    string `json:"phase"`
+	Question string `json:"question"`
+	Type     string `json:"type"`
+	Value    any    `json:"value"`
+	Source   string `json:"source"`
+	Via      string `json:"via"` // ui | chat
+	At       string `json:"at"`
+}
+
+type State struct {
+	Version        int                    `json:"version"`
+	Project        string                 `json:"project,omitempty"`
+	Language       string                 `json:"language,omitempty"`
+	Mode           string                 `json:"mode"`
+	Idea           string                 `json:"idea,omitempty"`
+	Size           string                 `json:"size,omitempty"`
+	SizeReasons    []string               `json:"sizeReasons,omitempty"`
+	SizeConfirmed  bool                   `json:"sizeConfirmed"`
+	DurationMonths float64                `json:"durationMonths,omitempty"`
+	Signals        Signals                `json:"signals"`
+	Phase          string                 `json:"phase"` // current document phase, "build" or "done"
+	Phases         map[string]*PhaseState `json:"phases"`
+	Answers        []Answer               `json:"answers"`
+	Queue          []Question             `json:"queue,omitempty"`
+	ExtraPending   []string               `json:"extraPendingMarkers,omitempty"`
+	CreatedAt      string                 `json:"createdAt"`
+	UpdatedAt      string                 `json:"updatedAt"`
+}
+
+var ErrNotInitialised = errors.New("no assistantengineer state in this folder; run `init` first")
+
+func Now() string { return time.Now().UTC().Format(time.RFC3339) }
+
+func Path(project string) string { return filepath.Join(project, Dir, FileName) }
+
+// New returns a fresh state with only the first phase open.
+func New() *State {
+	s := &State{Version: SchemaVersion, Mode: ModeUI, Phase: "brs", Phases: map[string]*PhaseState{}, CreatedAt: Now()}
+	for i, p := range DocPhases {
+		st := StatusLocked
+		if i == 0 {
+			st = StatusOpen
+		}
+		s.Phases[p] = &PhaseState{Status: st}
+	}
+	return s
+}
+
+// Load reads the state. If the main file is damaged it falls back to the backup.
+func Load(project string) (*State, error) {
+	p := Path(project)
+	b, err := os.ReadFile(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, ErrNotInitialised
+	}
+	if err != nil {
+		return nil, err
+	}
+	var s State
+	if jerr := json.Unmarshal(b, &s); jerr != nil {
+		bb, berr := os.ReadFile(p + ".bak")
+		if berr != nil || json.Unmarshal(bb, &s) != nil {
+			return nil, fmt.Errorf("state file is damaged and no usable backup exists: %w", jerr)
+		}
+	}
+	s.normalise()
+	return &s, nil
+}
+
+func (s *State) normalise() {
+	if s.Phases == nil {
+		s.Phases = map[string]*PhaseState{}
+	}
+	for _, p := range DocPhases {
+		if s.Phases[p] == nil {
+			s.Phases[p] = &PhaseState{Status: StatusLocked}
+		}
+	}
+	if s.Mode == "" {
+		s.Mode = ModeUI
+	}
+}
+
+// Save writes atomically and keeps the previous version as a backup.
+func Save(project string, s *State) error {
+	s.UpdatedAt = Now()
+	dir := filepath.Join(project, Dir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	p := Path(project)
+	if old, err := os.ReadFile(p); err == nil {
+		_ = os.WriteFile(p+".bak", old, 0o644)
+	}
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, "state-*.tmp")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	if _, err := tmp.Write(append(b, '\n')); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		os.Remove(name)
+		return err
+	}
+	return os.Rename(name, p)
+}
+
+// Update loads, mutates and saves the state under a lock.
+func Update(project string, fn func(*State) error) (*State, error) {
+	unlock, err := lock(project)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	s, err := Load(project)
+	if err != nil {
+		return nil, err
+	}
+	if err := fn(s); err != nil {
+		return nil, err
+	}
+	return s, Save(project, s)
+}
+
+// Init creates the state file. It refuses to overwrite an existing one.
+func Init(project string) (*State, error) {
+	if _, err := os.Stat(Path(project)); err == nil {
+		return nil, errors.New("state already exists; use `status` to see it")
+	}
+	s := New()
+	return s, Save(project, s)
+}
+
+func lock(project string) (func(), error) {
+	dir := filepath.Join(project, Dir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	lp := filepath.Join(dir, "state.lock")
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		f, err := os.OpenFile(lp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		if err == nil {
+			f.Close()
+			return func() { os.Remove(lp) }, nil
+		}
+		if fi, serr := os.Stat(lp); serr == nil && time.Since(fi.ModTime()) > 30*time.Second {
+			os.Remove(lp) // stale lock from a crashed run
+			continue
+		}
+		if time.Now().After(deadline) {
+			return nil, errors.New("state is locked by another run; try again in a moment")
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+}
+
+// ---- queries ----
+
+// Budget is the maximum number of questions per interview phase (StR-03).
+func Budget(size string) int {
+	switch size {
+	case "small":
+		return 7
+	case "medium":
+		return 10
+	case "large":
+		return 20
+	}
+	return 20 // size unknown yet: the BRS opens with the sizing questions
+}
+
+// Asked counts the questions already asked in a phase. Assumptions are free.
+func (s *State) Asked(phase string) int {
+	n := 0
+	for _, a := range s.Answers {
+		if a.Phase == phase && a.Source != SourceAssumption && a.Type != "assumption" {
+			n++
+		}
+	}
+	return n
+}
+
+// Remaining is how many more questions a phase may ask.
+func (s *State) Remaining(phase string) int {
+	r := Budget(s.Size) - s.Asked(phase)
+	if r < 0 {
+		return 0
+	}
+	return r
+}
+
+func (s *State) FindAnswer(id string) (int, *Answer) {
+	for i := range s.Answers {
+		if s.Answers[i].ID == id {
+			return i, &s.Answers[i]
+		}
+	}
+	return -1, nil
+}
+
+// SetAnswer inserts or replaces an answer, keeping the order of first answer.
+func (s *State) SetAnswer(a Answer) {
+	if a.At == "" {
+		a.At = Now()
+	}
+	if i, _ := s.FindAnswer(a.ID); i >= 0 {
+		s.Answers[i] = a
+		return
+	}
+	s.Answers = append(s.Answers, a)
+}
+
+// NextQuestion returns the first queued question without an answer.
+func (s *State) NextQuestion() *Question {
+	for i := range s.Queue {
+		if _, a := s.FindAnswer(s.Queue[i].ID); a == nil {
+			return &s.Queue[i]
+		}
+	}
+	return nil
+}
+
+// Unanswered lists queued questions that still have no answer.
+func (s *State) Unanswered() []Question {
+	var out []Question
+	for _, q := range s.Queue {
+		if _, a := s.FindAnswer(q.ID); a == nil {
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// Pending lists delegated answers where the agent has not chosen a value yet.
+func (s *State) UnresolvedDelegations() []string {
+	var ids []string
+	for _, a := range s.Answers {
+		if a.Source == SourceDelegated && a.Value == nil {
+			ids = append(ids, a.ID)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// OpenPhase moves to the next phase only if the previous one is approved.
+func (s *State) OpenPhase(p string) error {
+	idx := -1
+	for i, d := range DocPhases {
+		if d == p {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		return fmt.Errorf("unknown phase %q", p)
+	}
+	if idx > 0 {
+		prev := DocPhases[idx-1]
+		if s.Phases[prev].Status != StatusApproved {
+			return fmt.Errorf("phase %s cannot open: %s is not approved yet (no phase can be skipped)", p, prev)
+		}
+	}
+	if s.Phases[p].Status == StatusLocked {
+		s.Phases[p].Status = StatusOpen
+	}
+	s.Phase = p
+	return nil
+}
+
+// AllApproved reports whether the four documents are approved.
+func (s *State) AllApproved() bool {
+	for _, p := range DocPhases {
+		if s.Phases[p].Status != StatusApproved {
+			return false
+		}
+	}
+	return true
+}
+
+// Validate checks a question before it is shown (StR-04, StR-05).
+func (q *Question) Validate() error {
+	if q.ID == "" || q.Text == "" {
+		return errors.New("question needs an id and a text")
+	}
+	switch q.Type {
+	case "single", "multi":
+		if len(q.Options) < 2 {
+			return fmt.Errorf("question %s: %s needs at least two options", q.ID, q.Type)
+		}
+	case "scale":
+		if q.Min == 0 && q.Max == 0 {
+			q.Min, q.Max = 1, 5
+		}
+		if q.Max <= q.Min || q.Max-q.Min > 10 {
+			return fmt.Errorf("question %s: scale needs min < max and at most 11 steps", q.ID)
+		}
+	case "points":
+		if len(q.Options) < 2 {
+			return fmt.Errorf("question %s: points needs at least two options", q.ID)
+		}
+		if q.Points == 0 {
+			q.Points = 10
+		}
+	case "short", "assumption":
+	default:
+		return fmt.Errorf("question %s: type must be single, multi, scale, points, short or assumption", q.ID)
+	}
+	if q.Technical && (q.Analogy == "" || q.Why == "") {
+		return fmt.Errorf("question %s uses a technical term: add an analogy and a sentence on why the decision matters", q.ID)
+	}
+	if len([]rune(q.Text)) > 400 {
+		return fmt.Errorf("question %s is too long; keep one idea per question", q.ID)
+	}
+	return nil
+}

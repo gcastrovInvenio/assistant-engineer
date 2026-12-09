@@ -1,0 +1,20 @@
+# build output and local state (never commit these)
+/dist/
+/assistantengineer
+*.test
+*.out
+*.tmp
+
+# a project folder using the plugin keeps its progress here
+.assistantengineer/
+
+# editors and systems
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# secrets
+.env
+.env.*
+!.env.example

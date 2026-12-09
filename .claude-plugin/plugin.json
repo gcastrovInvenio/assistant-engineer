@@ -1,0 +1,20 @@
+{
+  "name": "assistantengineer",
+  "version": "0.1.0",
+  "description": "A guided interview that turns an idea into reviewed, traceable requirements documents (business, stakeholder, system, software) before any code is written. Made for people without technical training. Everything runs on your computer.",
+  "author": {
+    "name": "Guillermo"
+  },
+  "license": "MIT",
+  "keywords": [
+    "requirements",
+    "interview",
+    "specification",
+    "non-technical",
+    "privacy",
+    "local-first"
+  ],
+  "network": {
+    "hosts": []
+  }
+}

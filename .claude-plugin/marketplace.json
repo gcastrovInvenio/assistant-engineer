@@ -1,0 +1,18 @@
+{
+  "name": "assistantengineer",
+  "owner": { "name": "Guillermo" },
+  "metadata": {
+    "description": "Source-only plugins for guided requirements engineering. No compiled programs; the helper is built on your computer."
+  },
+  "plugins": [
+    {
+      "name": "assistantengineer",
+      "source": "./",
+      "description": "Guided requirements interview for non-technical people: BRS, StRS, SyRS and SRS with quality gates, traceability, local interface and DOCX/ODT/Markdown export.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": ["requirements", "interview", "specification", "local-first"],
+      "category": "productivity"
+    }
+  ]
+}

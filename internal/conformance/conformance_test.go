@@ -1,0 +1,341 @@
+package conformance
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"testing"
+
+	"assistantengineer/internal/reqdoc"
+)
+
+func root(t *testing.T) string {
+	t.Helper()
+	dir, _ := os.Getwd()
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			t.Fatal("go.mod not found")
+		}
+		dir = up
+	}
+}
+
+func read(t *testing.T, rel string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(root(t), rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// The plugin's own SyRS and SRS must pass the plugin's own checks.
+func TestOwnRequirementDocumentsPassTheirOwnChecks(t *testing.T) {
+	set, err := reqdoc.Load(filepath.Join(root(t), "docs"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{"syrs", "srs"} {
+		if set.Docs[phase] == nil {
+			t.Fatalf("docs/requirements has no %s document", phase)
+		}
+		for _, is := range reqdoc.Lint(set, phase, reqdoc.OptionsFor(phase)) {
+			if is.Severity == "error" {
+				t.Errorf("%s:%d %s %s: %s", is.File, is.Line, is.ID, is.Code, is.Message)
+			}
+		}
+	}
+}
+
+// StR -> SyR -> SwR: nothing is left without something below it. (The author's
+// StRS has no BR lines because no BRS was written, so StR->BR is not checked.)
+func TestOwnTraceabilityHasNoGaps(t *testing.T) {
+	set, err := reqdoc.Load(filepath.Join(root(t), "docs"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, is := range reqdoc.Coverage(set) {
+		t.Errorf("%s: %s", is.ID, is.Message)
+	}
+	for _, r := range set.Docs["srs"].Reqs {
+		if len(r.Trace) == 0 {
+			t.Errorf("%s has no trace", r.ID)
+		}
+	}
+}
+
+var testName = regexp.MustCompile(`(?m)^func (Test[A-Za-z0-9_]*)\(`)
+
+func allTests(t *testing.T) map[string]bool {
+	t.Helper()
+	names := map[string]bool{}
+	filepath.Walk(root(t), func(p string, info os.FileInfo, err error) error {
+		if err == nil && strings.HasSuffix(p, "_test.go") {
+			b, _ := os.ReadFile(p)
+			for _, m := range testName.FindAllStringSubmatch(string(b), -1) {
+				names[m[1]] = true
+			}
+		}
+		return nil
+	})
+	return names
+}
+
+// docs/testing.md holds a table "| SwR-NN | proof |" with test names and
+// "inspection:<path>" entries. Every software requirement needs a row, every
+// test must exist and every inspected file must exist.
+func TestEverySoftwareRequirementHasAProof(t *testing.T) {
+	set, err := reqdoc.Load(filepath.Join(root(t), "docs"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := regexp.MustCompile(`(?m)^\|\s*(SwR-\d+)\s*\|\s*([^|]+?)\s*\|`)
+	table := map[string]string{}
+	for _, m := range row.FindAllStringSubmatch(read(t, "docs/testing.md"), -1) {
+		table[m[1]] = m[2]
+	}
+	tests := allTests(t)
+	for _, r := range set.Docs["srs"].Reqs {
+		proof, ok := table[r.ID]
+		if !ok {
+			t.Errorf("%s has no row in docs/testing.md", r.ID)
+			continue
+		}
+		for _, p := range strings.Split(proof, ",") {
+			p = strings.Trim(strings.TrimSpace(p), "`")
+			switch {
+			case strings.HasPrefix(p, "inspection:"):
+				if _, err := os.Stat(filepath.Join(root(t), strings.TrimPrefix(p, "inspection:"))); err != nil {
+					t.Errorf("%s: inspected file %s does not exist", r.ID, p)
+				}
+			case tests[p]:
+			default:
+				t.Errorf("%s: proof %q is not a test that exists", r.ID, p)
+			}
+		}
+		delete(table, r.ID)
+	}
+	var extra []string
+	for id := range table {
+		extra = append(extra, id)
+	}
+	sort.Strings(extra)
+	if len(extra) > 0 {
+		t.Errorf("docs/testing.md lists requirements that do not exist: %v", extra)
+	}
+}
+
+func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-58
+	var plugin, market map[string]any
+	if err := json.Unmarshal([]byte(read(t, ".claude-plugin/plugin.json")), &plugin); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(read(t, ".claude-plugin/marketplace.json")), &market); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"hooks/hooks.json", "skills/assistantengineer/references/ui-labels.json"} {
+		var v any
+		if err := json.Unmarshal([]byte(read(t, f)), &v); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+	name, _ := plugin["name"].(string)
+	// R-07: no standard number or name in the plugin's own name
+	if name == "" || regexp.MustCompile(`(?i)iso|29148|ieee|42010`).MatchString(name) {
+		t.Errorf("plugin name %q must exist and must not name a standard", name)
+	}
+	fm := regexp.MustCompile(`(?s)^---\nname: ([a-z0-9-]+)\ndescription: (.+?)\n---\n`)
+	skills, _ := filepath.Glob(filepath.Join(root(t), "skills", "*", "SKILL.md"))
+	if len(skills) < 7 {
+		t.Errorf("expected the seven skills, found %d", len(skills))
+	}
+	for _, s := range skills {
+		b, _ := os.ReadFile(s)
+		m := fm.FindStringSubmatch(string(b))
+		if m == nil || m[1] != filepath.Base(filepath.Dir(s)) {
+			t.Errorf("%s: front matter must start with name (equal to the folder) and description", s)
+		}
+	}
+	cmds, _ := filepath.Glob(filepath.Join(root(t), "commands", "*.md"))
+	for _, c := range cmds {
+		if b, _ := os.ReadFile(c); !strings.HasPrefix(string(b), "---\n") {
+			t.Errorf("%s: missing front matter", c)
+		}
+	}
+	for _, f := range []string{"README.md", "LICENSE", ".claude-plugin/icon.png"} {
+		if _, err := os.Stat(filepath.Join(root(t), f)); err != nil {
+			t.Errorf("missing %s", f)
+		}
+	}
+}
+
+// The guidance that is carried by skills rather than by code (SwR-15, 22, 34, 62).
+func TestSkillsCarryTheGuidance(t *testing.T) {
+	want := map[string][]string{
+		"skills/plain-language/SKILL.md":       {"One idea at a time", "Their own example", "analogy"},
+		"skills/interview/SKILL.md":            {"size classify", "background", "you decide for me"},
+		"skills/derive-specs/SKILL.md":         {"Do not run another interview", "described by their results", "Did you review them"},
+		"skills/requirements-quality/SKILL.md": {"Trace:", "Acceptance:"},
+		"skills/build-and-verify/SKILL.md":     {"results record", "done"},
+		"skills/diagrams/SKILL.md":             {"```diagram"},
+	}
+	for f, words := range want {
+		body := strings.ToLower(read(t, f))
+		for _, w := range words {
+			if !strings.Contains(body, strings.ToLower(w)) {
+				t.Errorf("%s no longer mentions %q", f, w)
+			}
+		}
+	}
+}
+
+// SwR-33: the page uses only its own files, adapts to light and dark and works
+// with the keyboard.
+func TestInterfaceFilesAreSelfContained(t *testing.T) {
+	ext := regexp.MustCompile(`(?i)(src|href)\s*=\s*["']https?://|url\(\s*["']?https?://|@import|fetch\(\s*["']https?://`)
+	for _, f := range []string{"web/index.html", "web/style.css", "web/app.js"} {
+		if ext.MatchString(read(t, f)) {
+			t.Errorf("%s reaches for an outside address", f)
+		}
+	}
+	if !strings.Contains(read(t, "web/style.css"), "prefers-color-scheme") {
+		t.Error("the style sheet must adapt to light and dark")
+	}
+	if js := read(t, "web/app.js"); !strings.Contains(js, "keydown") {
+		t.Error("the page must work with the keyboard")
+	}
+}
+
+func shell(t *testing.T) string {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the POSIX launcher is not run on Windows")
+	}
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("no sh")
+	}
+	return sh
+}
+
+// SwR-54: compile offline into a cache outside the plugin; reuse it afterwards.
+func TestLauncherBuildsOfflineAndCaches(t *testing.T) {
+	sh := shell(t)
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("no go")
+	}
+	cache := t.TempDir()
+	cmd := func() ([]byte, error) {
+		c := exec.Command(sh, filepath.Join(root(t), "launcher", "ae"), "version")
+		c.Env = append(os.Environ(), "AE_CACHE_DIR="+cache, "GOFLAGS=", "GOPROXY=https://invalid.invalid")
+		return c.CombinedOutput()
+	}
+	out, err := cmd()
+	if err != nil || !strings.Contains(string(out), "0.1.0") {
+		t.Fatalf("first run must build and answer: %v %s", err, out)
+	}
+	var built []string
+	filepath.Walk(cache, func(p string, i os.FileInfo, err error) error {
+		if err == nil && !i.IsDir() && filepath.Base(p) == "assistantengineer" {
+			built = append(built, p)
+		}
+		return nil
+	})
+	if len(built) != 1 {
+		t.Fatalf("expected one cached program, found %v", built)
+	}
+	if strings.HasPrefix(built[0], root(t)) {
+		t.Fatal("the program must be cached outside the plugin folder")
+	}
+	if out, err := cmd(); err != nil || !strings.Contains(string(out), "0.1.0") {
+		t.Fatalf("second run must reuse the cache: %v %s", err, out)
+	}
+}
+
+// SwR-55: no Go -> JSON on stdout, exit 10, nothing installed.
+func TestLauncherReportsMissingGo(t *testing.T) {
+	sh := shell(t)
+	bin := t.TempDir()
+	dirname, err := exec.LookPath("dirname")
+	if err != nil {
+		t.Skip("no dirname")
+	}
+	os.Symlink(dirname, filepath.Join(bin, "dirname"))
+	c := exec.Command(sh, filepath.Join(root(t), "launcher", "ae"), "version")
+	c.Env = []string{"PATH=" + bin, "HOME=" + t.TempDir()}
+	out, err := c.Output()
+	ee, ok := err.(*exec.ExitError)
+	if !ok || ee.ExitCode() != 10 {
+		t.Fatalf("expected exit 10, got %v", err)
+	}
+	var m map[string]string
+	if json.Unmarshal(out, &m) != nil || m["status"] != "missing_go" || m["message"] == "" {
+		t.Fatalf("expected a JSON message with status missing_go: %s", out)
+	}
+}
+
+// SwR-60 (script side): silent outside a project, no build triggered.
+func TestHookScriptIsSilentOutsideProject(t *testing.T) {
+	sh := shell(t)
+	c := exec.Command(sh, filepath.Join(root(t), "hooks", "session-start.sh"))
+	c.Dir = t.TempDir()
+	c.Env = append(os.Environ(), "CLAUDE_PLUGIN_ROOT="+root(t), "AE_CACHE_DIR="+t.TempDir())
+	out, err := c.CombinedOutput()
+	if err != nil || len(out) != 0 {
+		t.Fatalf("the hook must print nothing and succeed outside a project: %v %q", err, out)
+	}
+}
+
+// Every relative link in the documentation must point to a file that exists.
+func TestDocumentationLinksResolve(t *testing.T) {
+	link := regexp.MustCompile(`\]\(([^)\s#]+)(#[^)]*)?\)`)
+	var files []string
+	for _, pat := range []string{"*.md", "docs/*.md", "docs/adr/*.md", "docs/requirements/*.md", "skills/*/SKILL.md", "commands/*.md"} {
+		m, _ := filepath.Glob(filepath.Join(root(t), pat))
+		files = append(files, m...)
+	}
+	if len(files) < 20 {
+		t.Fatalf("expected the documentation set, found only %d files", len(files))
+	}
+	for _, f := range files {
+		b, _ := os.ReadFile(f)
+		text := regexp.MustCompile("(?s)```.*?```").ReplaceAllString(string(b), "")
+		for _, m := range link.FindAllStringSubmatch(text, -1) {
+			target := m[1]
+			if strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(filepath.Dir(f), target)); err != nil {
+				rel, _ := filepath.Rel(root(t), f)
+				t.Errorf("%s links to %s, which does not exist", rel, target)
+			}
+		}
+	}
+}
+
+func TestAgentInstructionsExist(t *testing.T) {
+	if strings.TrimSpace(read(t, "CLAUDE.md")) != "@AGENTS.md" {
+		t.Error("CLAUDE.md must only import AGENTS.md")
+	}
+	for _, w := range []string{"Go standard library only", "Source only", "make check"} {
+		if !strings.Contains(read(t, "AGENTS.md"), w) {
+			t.Errorf("AGENTS.md lost %q", w)
+		}
+	}
+	adrs, _ := filepath.Glob(filepath.Join(root(t), "docs", "adr", "0*.md"))
+	idx := read(t, "docs/adr/README.md")
+	for _, a := range adrs {
+		if !strings.Contains(idx, filepath.Base(a)) {
+			t.Errorf("%s is not in the ADR index", filepath.Base(a))
+		}
+	}
+}
