@@ -1,0 +1,68 @@
+# Publishing
+
+The plugin is distributed **as source in a git repository that is also a Claude Code marketplace**. There is no package registry, no binary and no installer ([ADR 0012](adr/0012-git-marketplace-with-semver-and-checksums.md)).
+
+## What users get
+
+```
+/plugin marketplace add gcastrovInvenio/assistant-engineer
+/plugin install assistantengineer@assistantengineer
+```
+
+`.claude-plugin/marketplace.json` lists one plugin with `"source": "./"`, so the repository root is the plugin. Updates arrive when users update the marketplace; the plugin version in `plugin.json` decides what counts as new. The helper is compiled on first use on each user's machine (Go 1.22+ required, offline).
+
+## Where Claude Code and claude.ai differ
+
+The launcher lives in `launcher/`, not `bin/`: the plugin validator warns that claude.ai refuses plugins with files in `bin/`, while Claude Code accepts them. With `launcher/` the same package can later be offered on claude.ai. `claude plugin validate .` still prints one harmless warning: `CLAUDE.md` at the root is for contributors to this repository and is not loaded as plugin context. The manifest declares `"network": {"hosts": []}` because the plugin reaches no host.
+
+## Versioning
+
+Semantic Versioning: `MAJOR.MINOR.PATCH`.
+
+- MAJOR: a change that breaks projects already in progress (state format, command contract, requirement identifiers).
+- MINOR: new behaviour that is backward compatible.
+- PATCH: fixes and wording.
+
+The version lives in three places that must be equal: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `Version` in `internal/cli/cli.go`. `TestVersionMatchesPluginManifest` fails when they differ. Only `scripts/release.sh` changes them.
+
+## Making a release
+
+1. Be on `main` with a clean tree and a `## [X.Y.Z] - Unreleased` heading at the top of [CHANGELOG.md](../CHANGELOG.md) describing the changes.
+2. Run:
+
+   ```bash
+   scripts/release.sh X.Y.Z
+   ```
+
+   It bumps the three versions, dates the changelog entry, writes `SHA256SUMS` (`make sums`), runs `make release-check` (format, vet, tests, audit, plugin validation, fingerprint verification), commits `chore(release): vX.Y.Z` and creates the annotated tag `vX.Y.Z`. It does **not** push.
+3. Review the commit and the tag, then push both:
+
+   ```bash
+   git push && git push origin vX.Y.Z
+   ```
+
+4. The `release` workflow runs on the tag: it checks that the tag equals the manifest version, repeats the checks including `verify`, and creates the GitHub release with `SHA256SUMS` attached and the changelog as notes.
+
+## What is in the repository at a tag
+
+Only readable source and text: `*.go`, `go.mod`, `launcher/ae`, `launcher/ae.cmd`, Markdown, JSON, `web/*`, `templates/*`, `checklists/*`, one PNG icon and `SHA256SUMS`. `TestShippedSourceHasNoBinaries` and the `verify` command refuse anything else.
+
+## Verifying a release as a user
+
+```
+/assistantengineer:verify
+```
+
+or `sh launcher/ae verify` in a terminal. It reports network use in the source, executable files that should not be there, and every file that differs from `SHA256SUMS`, is missing from it or is extra.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Linux and macOS: formatting, vet, tests, the audit, and a check that the launcher builds the helper offline. Plugin validation (`claude plugin validate .`) runs in `make check` where the Claude Code CLI is installed.
+
+## Other hosts
+
+The helper has no dependency on Claude Code. A wrapper for another host needs only its own manifest and a way to run `sh launcher/ae`. Nothing for other hosts is published yet; see [platforms.md](platforms.md).
+
+## Before the first public release
+
+See [open-questions.md](open-questions.md): the maintainer contact in `SECURITY.md`, and a manual run on Windows and macOS.

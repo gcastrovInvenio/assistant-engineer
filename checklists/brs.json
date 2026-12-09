@@ -1,0 +1,17 @@
+{
+  "phase": "brs",
+  "title": "Business requirements: why does the project exist?",
+  "items": [
+    {"id": "document-clean", "kind": "auto", "text": "requirements/BRS.md exists, every requirement has an identifier, a priority and real text, and there are no pending markers."},
+    {"id": "size-confirmed", "kind": "auto", "text": "The project size was classified and the user confirmed or corrected it."},
+    {"id": "question-budget", "kind": "auto", "text": "The number of questions asked did not exceed the budget for the project size."},
+    {"id": "delegations-resolved", "kind": "auto", "text": "Every question the user delegated to the agent has a chosen value that is visible as an assumption."},
+    {"id": "problem-and-goal", "kind": "agent", "text": "The document states the problem, who suffers from it and the goal, in terms of the business and not of technology."},
+    {"id": "measurable-success", "kind": "agent", "text": "At least one success measure can be observed or counted, with the number or the observable result written down."},
+    {"id": "scope-boundaries", "kind": "agent", "text": "What is in scope and what is explicitly out of scope are both listed."},
+    {"id": "assumptions-approved", "kind": "agent", "text": "Every assumption is listed in the document and the user approved or corrected each one."},
+    {"id": "sensitive-data-warning", "kind": "agent", "text": "If any personal data is involved, the user was warned and told to import the data-protection document that applies in their country. No law text was added by the plugin."},
+    {"id": "reference-products", "kind": "agent", "text": "For every 'like product X' request: permission to look it up was asked first, and the document has a section on how it works there, what is adapted and what is discarded."},
+    {"id": "requirement-quality", "kind": "agent", "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template (see requirements-quality)."}
+  ]
+}

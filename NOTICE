@@ -1,0 +1,23 @@
+assistantengineer
+Copyright (c) 2026 Guillermo. Released under the MIT License (see LICENSE).
+
+All text, code and diagrams in this repository were written for it, in the
+author's own words. No third-party text is reproduced.
+
+Attribution
+-----------
+The general shape of the document templates in templates/ (which sections a
+business or product requirements document usually has) was inspired by the
+BRD/PRD material of microsoft/hve-core, published under the Creative Commons
+Attribution 4.0 International license (CC BY 4.0):
+https://github.com/microsoft/hve-core
+The templates here are rewritten and adapted; they are not copies.
+
+The diagram engine (internal/diagram) and its bitmap font are original work
+and use no third-party code or font files.
+
+Standards
+---------
+The documents this plugin produces follow the structure and quality
+characteristics commonly used in requirements engineering. The plugin does not
+reproduce any standard's text and makes no claim of certification.

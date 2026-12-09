@@ -1,0 +1,13 @@
+{
+  "description": "Remind the agent that a requirements project is in progress so the user can resume it.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"", "timeout": 20 }
+        ]
+      }
+    ]
+  }
+}

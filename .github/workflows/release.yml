@@ -1,0 +1,35 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          check-latest: true
+      - name: The tag must match the plugin version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -n1)
+          test "$tag" = "$ver" || { echo "tag $tag != plugin.json $ver"; exit 1; }
+      - name: All checks, including the published fingerprints
+        run: |
+          gofmt -l cmd internal assets.go | tee /tmp/unformatted && test ! -s /tmp/unformatted
+          go vet ./...
+          go test -count=1 ./...
+          go run ./cmd/assistantengineer --root . verify | tee /tmp/verify.json
+          grep -q '"ok": true' /tmp/verify.json
+      - name: Publish the release with its fingerprints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" SHA256SUMS --title "assistantengineer $GITHUB_REF_NAME" --notes-file CHANGELOG.md --verify-tag

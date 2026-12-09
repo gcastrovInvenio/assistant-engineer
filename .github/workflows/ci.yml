@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          check-latest: true
+      - name: Formatting, vet, tests and audit (no network use, no binaries)
+        run: |
+          gofmt -l cmd internal assets.go | tee /tmp/unformatted && test ! -s /tmp/unformatted
+          go vet ./...
+          go test -count=1 ./...
+          go run ./cmd/assistantengineer --root . verify | grep -q '"network": \[\]'
+      - name: The launcher builds the helper offline
+        run: |
+          export AE_CACHE_DIR="$RUNNER_TEMP/ae-cache"
+          sh launcher/ae version

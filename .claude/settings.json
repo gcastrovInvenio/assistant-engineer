@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go test:*)",
+      "Bash(go vet:*)",
+      "Bash(go build:*)",
+      "Bash(go run ./cmd/assistantengineer:*)",
+      "Bash(gofmt:*)",
+      "Bash(make:*)",
+      "Bash(claude plugin validate:*)"
+    ],
+    "deny": [
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(go get:*)",
+      "Bash(go install:*)",
+      "Bash(go mod download:*)"
+    ]
+  }
+}
