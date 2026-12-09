@@ -2,15 +2,55 @@
   "phase": "srs",
   "title": "Software requirements: what must the software do?",
   "items": [
-    {"id": "document-clean", "kind": "auto", "text": "requirements/SRS.md exists, every requirement has an identifier, a priority, a Trace: line to a system requirement, an Acceptance: block and real text, and there are no pending markers."},
-    {"id": "upstream-covered", "kind": "auto", "text": "Every system requirement is covered by at least one software requirement."},
-    {"id": "delegations-resolved", "kind": "auto", "text": "No delegated decision is left without a visible value."},
-    {"id": "given-when-then", "kind": "agent", "text": "Every acceptance criterion is in Given / When / Then form and can be checked by an automated test or an observable result."},
-    {"id": "one-test-per-requirement", "kind": "agent", "text": "A test plan lists, for each requirement, at least one test that will cover it."},
-    {"id": "consistency", "kind": "agent", "text": "No two requirements contradict each other and the same word always means the same thing (a glossary exists when needed)."},
-    {"id": "data-and-interfaces", "kind": "agent", "text": "Data structures, screens or endpoints, and error behaviour are described well enough to build from."},
-    {"id": "security-privacy-controls", "kind": "agent", "text": "Security and privacy requirements from the system level appear as software requirements, with retention and access control when personal data is involved."},
-    {"id": "build-context-complete", "kind": "agent", "text": "Together the four documents give the building agent all the context it needs: decisions, assumptions and priorities."},
-    {"id": "requirement-quality", "kind": "agent", "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template."}
+    {
+      "id": "document-clean",
+      "kind": "auto",
+      "text": "requirements/SRS.md exists, every requirement has an identifier, a priority, a Trace: line to a system requirement, an Acceptance: block and real text, and there are no pending markers."
+    },
+    {
+      "id": "upstream-covered",
+      "kind": "auto",
+      "text": "Every system requirement is covered by at least one software requirement."
+    },
+    {
+      "id": "delegations-resolved",
+      "kind": "auto",
+      "text": "No delegated decision is left without a visible value."
+    },
+    {
+      "id": "given-when-then",
+      "kind": "agent",
+      "text": "Every acceptance criterion is in Given / When / Then form and can be checked by an automated test or an observable result."
+    },
+    {
+      "id": "one-test-per-requirement",
+      "kind": "auto",
+      "text": "Every software requirement has at least one test listed in requirements/tests.json."
+    },
+    {
+      "id": "consistency",
+      "kind": "agent",
+      "text": "No two requirements contradict each other and the same word always means the same thing (a glossary exists when needed)."
+    },
+    {
+      "id": "data-and-interfaces",
+      "kind": "agent",
+      "text": "Data structures, screens or endpoints, and error behaviour are described well enough to build from."
+    },
+    {
+      "id": "security-privacy-controls",
+      "kind": "agent",
+      "text": "Security and privacy requirements from the system level appear as software requirements, with retention and access control when personal data is involved."
+    },
+    {
+      "id": "build-context-complete",
+      "kind": "agent",
+      "text": "Together the four documents give the building agent all the context it needs: decisions, assumptions and priorities."
+    },
+    {
+      "id": "requirement-quality",
+      "kind": "agent",
+      "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template."
+    }
   ]
 }

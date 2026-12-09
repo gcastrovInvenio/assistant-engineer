@@ -22,7 +22,10 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,12 +37,24 @@ import (
 	"assistantengineer/internal/state"
 )
 
+// ErrAnswerTooLong is returned for a short answer of more than 200 characters.
+var ErrAnswerTooLong = errors.New("answer-too-long: keep it short (200 characters at most)")
+
+// Detection times of SwR-070: the page pings every 5 seconds (see web/app.js);
+// without a first ping in 10 seconds it never loaded, and without a ping for
+// 15 seconds it was closed.
+const (
+	DefaultLoadTimeout = 10 * time.Second
+	DefaultIdleTimeout = 15 * time.Second
+	PingEvery          = 5 * time.Second
+)
+
 // Outcomes reported to the agent.
 const (
 	Complete     = "complete"
 	Closed       = "closed"
-	NotLoaded    = "ui_not_loaded"
-	SwitchToChat = "switch_to_chat"
+	NotLoaded    = "not-loaded"
+	SwitchToChat = "switch-to-chat"
 	Timeout      = "timeout"
 )
 
@@ -81,10 +96,10 @@ type server struct {
 // Run serves the interface until the user finishes, leaves or something fails.
 func Run(ctx context.Context, opt Options) (*Outcome, error) {
 	if opt.LoadTimeout == 0 {
-		opt.LoadTimeout = 25 * time.Second
+		opt.LoadTimeout = DefaultLoadTimeout
 	}
 	if opt.IdleTimeout == 0 {
-		opt.IdleTimeout = 8 * time.Second
+		opt.IdleTimeout = DefaultIdleTimeout
 	}
 	if opt.Timeout == 0 {
 		opt.Timeout = 2 * time.Hour
@@ -93,7 +108,7 @@ func Run(ctx context.Context, opt Options) (*Outcome, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cannot start the local interface: %w", err)
 	}
-	tok := make([]byte, 24)
+	tok := make([]byte, 32) // 256 bits (SwR-052)
 	if _, err := rand.Read(tok); err != nil {
 		return nil, err
 	}
@@ -110,11 +125,13 @@ func Run(ctx context.Context, opt Options) (*Outcome, error) {
 	mux.HandleFunc("/api/session", s.guard(s.session, false))
 	mux.HandleFunc("/api/answer", s.guard(s.answer, true))
 	mux.HandleFunc("/api/finish", s.guard(s.finish, true))
-	mux.HandleFunc("/api/chat", s.guard(s.chat, true))
-	mux.HandleFunc("/api/heartbeat", s.guard(s.heartbeat, true))
+	mux.HandleFunc("/api/question", s.guard(s.currentQuestion, false))
+	mux.HandleFunc("/api/mode", s.guard(s.mode, true))
+	mux.HandleFunc("/api/ping", s.guard(s.heartbeat, true))
+	mux.HandleFunc("/api/diagram/", s.guard(s.diagramFile, false))
 	mux.HandleFunc("/api/bye", s.guard(s.bye, false))
 	mux.HandleFunc("/api/board", s.guard(s.boardJSON, false))
-	mux.HandleFunc("/api/security", s.guard(s.securityJSON, false))
+	mux.HandleFunc("/api/report", s.guard(s.securityJSON, false))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() { _ = srv.Serve(ln) }()
 	defer func() {
@@ -357,7 +374,7 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 	}
 	var req answerReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "bad request"})
+		writeJSON(w, 400, map[string]string{"error": "the body is not valid", "field": "body", "reason": "invalid-body"})
 		return
 	}
 	q := s.question(req.ID)
@@ -371,7 +388,11 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 	} else {
 		v, err := ParseValue(q, req.Value)
 		if err != nil {
-			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			reason := "invalid-value"
+			if errors.Is(err, ErrAnswerTooLong) {
+				reason = "answer-too-long"
+			}
+			writeJSON(w, 400, map[string]string{"error": err.Error(), "field": "value", "reason": reason})
 			return
 		}
 		a.Value = v
@@ -406,7 +427,16 @@ func (s *server) finish(w http.ResponseWriter, r *http.Request) {
 	s.signal(Complete)
 }
 
-func (s *server) chat(w http.ResponseWriter, r *http.Request) {
+// mode switches the channel: {"mode":"chat"} saves what exists, closes the
+// interface and lets the agent continue in the chat (SwR-072).
+func (s *server) mode(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Mode string `json:"mode"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Mode != state.ModeChat {
+		writeJSON(w, 400, map[string]string{"error": "mode must be chat", "field": "mode", "reason": "invalid-mode"})
+		return
+	}
 	_, err := state.Update(s.opt.Project, func(st *state.State) error { st.Mode = state.ModeChat; return nil })
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": err.Error()})
@@ -539,8 +569,8 @@ func ParseValue(q *state.Question, raw json.RawMessage) (any, error) {
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return nil, errors.New("write a short answer")
 		}
-		if len([]rune(v)) > 300 {
-			return nil, errors.New("keep it short (300 characters at most)")
+		if len([]rune(v)) > state.MaxShortAnswer {
+			return nil, ErrAnswerTooLong
 		}
 		return v, nil
 	case "assumption":
@@ -554,8 +584,8 @@ func ParseValue(q *state.Question, raw json.RawMessage) (any, error) {
 		if !v.Approved && v.Correction == "" {
 			return nil, errors.New("write the correction")
 		}
-		if len([]rune(v.Correction)) > 300 {
-			return nil, errors.New("keep the correction short")
+		if len([]rune(v.Correction)) > state.MaxShortAnswer {
+			return nil, ErrAnswerTooLong
 		}
 		return v, nil
 	}
@@ -604,4 +634,44 @@ func openBrowser(url string) error {
 	}
 	go func() { _ = cmd.Wait() }()
 	return nil
+}
+
+// currentQuestion answers GET /api/question: the first unanswered question and
+// the progress, so the page shows one question at a time (SwR-068).
+func (s *server) currentQuestion(w http.ResponseWriter, r *http.Request) {
+	st, err := state.Load(s.opt.Project)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "the progress could not be read"})
+		return
+	}
+	answered := 0
+	for _, q := range s.opt.Questions {
+		if _, a := st.FindAnswer(q.ID); a != nil {
+			answered++
+			continue
+		}
+		qj := questionJSON{Question: q, DiagramImg: s.diag[q.ID]}
+		writeJSON(w, 200, map[string]any{"question": qj, "number": answered + 1, "total": len(s.opt.Questions), "answered": answered,
+			"budget": state.Budget(st.Size), "remaining": st.Remaining(s.opt.Phase)})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"question": nil, "number": answered, "total": len(s.opt.Questions), "answered": answered})
+}
+
+var diagramName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}\.svg$`)
+
+// diagramFile serves requirements/diagrams/<name>.svg of the project.
+func (s *server) diagramFile(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/api/diagram/")
+	if !diagramName.MatchString(name) {
+		writeJSON(w, 404, map[string]string{"error": "no such diagram"})
+		return
+	}
+	b, err := os.ReadFile(filepath.Join(s.opt.Project, "requirements", "diagrams", name))
+	if err != nil {
+		writeJSON(w, 404, map[string]string{"error": "no such diagram"})
+		return
+	}
+	w.Header().Set("Content-Type", "image/svg+xml")
+	_, _ = w.Write(b)
 }

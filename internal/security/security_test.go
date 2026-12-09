@@ -112,3 +112,18 @@ func TestPersonalDataNotApplicableOnlyWhenStated(t *testing.T) {
 		t.Error("personal data stated: must be reviewed")
 	}
 }
+
+func TestUnreadableBinaryAndHugeFilesArePendingNeverCovered(t *testing.T) { // SwR-076
+	dir := t.TempDir()
+	put(t, dir, "main.go", "package main\n")
+	put(t, dir, "blob.dat", "ab\x00cd")
+	put(t, dir, "huge.txt", strings.Repeat("x", 1<<20+10))
+	r := Scan(dir, state.New())
+	it := find(r, "unreviewed-files")
+	if it.Status != Pending || len(it.Evidence) != 2 {
+		t.Fatalf("two files could not be checked: %+v", it)
+	}
+	if it.Status == Covered {
+		t.Fatal("never covered")
+	}
+}

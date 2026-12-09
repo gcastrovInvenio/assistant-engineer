@@ -75,3 +75,4 @@ button.link { border: 0; background: none; color: var(--muted); padding: 8px 4px
 .banner { border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-weight: 600; }
 .banner.ok { background: var(--ok-bg); color: var(--ok); } .banner.no { background: var(--bad-bg); color: var(--bad); }
 .assume { font-size: 18px; margin: 10px 0; }
+.detail{margin:.5rem 0;padding:.6rem .8rem;border-left:3px solid var(--accent, currentColor);} .more{margin:.5rem 0;}

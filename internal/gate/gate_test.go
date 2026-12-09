@@ -30,7 +30,7 @@ func attestAll(t *testing.T, s *state.State, phase string) {
 	}
 }
 
-func TestApprovalNeedsAwaitingGateAndQuote(t *testing.T) { // SwR-05
+func TestApprovalNeedsAwaitingGateAndQuote(t *testing.T) { // SwR-012
 	dir, s := setup(t)
 	if err := Approve(dir, s, "brs", "yes"); err == nil {
 		t.Fatal("a phase that is not awaiting approval cannot be approved")
@@ -62,7 +62,7 @@ func TestApprovalNeedsAwaitingGateAndQuote(t *testing.T) { // SwR-05
 	}
 }
 
-func TestAttestationRules(t *testing.T) { // SwR-07
+func TestAttestationRules(t *testing.T) { // SwR-010
 	_, s := setup(t)
 	if err := Attest(s, "brs", "problem-and-goal", "pass", ""); err == nil {
 		t.Error("a pass without a note must be refused")
@@ -81,7 +81,7 @@ func TestAttestationRules(t *testing.T) { // SwR-07
 	}
 }
 
-func TestPendingMarkerFailsTheGate(t *testing.T) { // SwR-06
+func TestPendingMarkerFailsTheGate(t *testing.T) { // SwR-031
 	dir, s := setup(t)
 	os.WriteFile(filepath.Join(dir, "requirements", "BRS.md"), []byte("- **BR-01** (Must) The price is por definir.\n"), 0o644)
 	attestAll(t, s, "brs")
@@ -115,7 +115,7 @@ func TestEveryChecklistLoads(t *testing.T) {
 	cl, _ := LoadChecklist("brs")
 	has := false
 	for _, it := range cl.Items {
-		has = has || it.ID == "reference-products" // SwR-23
+		has = has || it.ID == "reference-products" // SwR-037
 	}
 	if !has {
 		t.Error("the BRS checklist must ask about reference products")

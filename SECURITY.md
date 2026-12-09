@@ -9,6 +9,10 @@
 - It **never connects to any server**. There is no code in it that can. While you answer questions in the browser, its helper listens on `127.0.0.1` (your own computer only) on a random port, and rejects every request that does not carry a one-time code.
 - It ships **no compiled programs**. Everything is readable source. The helper is compiled on your computer, the first time you use it, with the Go toolchain, offline.
 
+## Which files it writes
+
+Only inside your project folder: `.assistantengineer/` (your progress, a backup of it, the answers you gave, the security notes and the helper program built on your computer) and `requirements/` (the four documents, the diagrams, the exports and the list of tests). Nothing is written anywhere else. The `transparency` command lists this exactly.
+
 ## What it cannot control
 
 Your coding agent (Claude Code or another) sends your conversation to its own model provider. This plugin cannot see or limit that. If that matters for your project, check your agent's settings and policies.

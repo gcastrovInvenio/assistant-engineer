@@ -23,6 +23,8 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           go run ./cmd/assistantengineer --root . verify | grep -q '"network": \[\]'
+      - name: Only readable source in the repository
+        run: sh scripts/check-source-only .
       - name: The launcher builds the helper offline
         run: |
           export AE_CACHE_DIR="$RUNNER_TEMP/ae-cache"

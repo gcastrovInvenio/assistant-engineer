@@ -2,17 +2,75 @@
   "phase": "syrs",
   "title": "System requirements: what must the whole system do?",
   "items": [
-    {"id": "document-clean", "kind": "auto", "text": "requirements/SyRS.md exists, every requirement has an identifier, a priority, a Trace: line to a stakeholder requirement and real text, and there are no pending markers."},
-    {"id": "upstream-covered", "kind": "auto", "text": "Every stakeholder requirement is covered by at least one system requirement."},
-    {"id": "delegations-resolved", "kind": "auto", "text": "No delegated decision is left without a visible value."},
-    {"id": "measurable-targets", "kind": "agent", "text": "Every quality target (speed, capacity, availability) has a number and a way to measure it."},
-    {"id": "arch-security", "kind": "agent", "text": "Security: who may do what, how people prove who they are, how secrets are kept, and what happens on abuse."},
-    {"id": "arch-privacy", "kind": "agent", "text": "Privacy: what personal data is collected, why, how long it is kept, who can see it and how it is deleted. Skipped only when the project has no personal data, and the document says so."},
-    {"id": "arch-performance", "kind": "agent", "text": "Performance: expected users, data volume and acceptable waiting times."},
-    {"id": "arch-data", "kind": "agent", "text": "Data: what is stored, where, how it is backed up and how it can be changed over time."},
-    {"id": "arch-realtime", "kind": "agent", "text": "Real-time or asynchronous behaviour: what must happen immediately and what may happen later or in the background."},
-    {"id": "arch-api", "kind": "agent", "text": "Interfaces: the kind of API or integration (and who consumes it) is stated with its limits and errors."},
-    {"id": "decisions-explained", "kind": "agent", "text": "Each decision the user had to make was explained in plain language, with outcomes and not concepts, and is recorded with its reason."},
-    {"id": "requirement-quality", "kind": "agent", "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template."}
+    {
+      "id": "document-clean",
+      "kind": "auto",
+      "text": "requirements/SyRS.md exists, every requirement has an identifier, a priority, a Trace: line to a stakeholder requirement and real text, and there are no pending markers."
+    },
+    {
+      "id": "upstream-covered",
+      "kind": "auto",
+      "text": "Every stakeholder requirement is covered by at least one system requirement."
+    },
+    {
+      "id": "delegations-resolved",
+      "kind": "auto",
+      "text": "No delegated decision is left without a visible value."
+    },
+    {
+      "id": "measurable-targets",
+      "kind": "agent",
+      "text": "Every quality target (speed, capacity, availability) has a number and a way to measure it."
+    },
+    {
+      "id": "arch-security",
+      "kind": "agent",
+      "text": "Security: who may do what, how people prove who they are, how secrets are kept, and what happens on abuse."
+    },
+    {
+      "id": "arch-privacy",
+      "kind": "agent",
+      "text": "Privacy: what personal data is collected, why, how long it is kept, who can see it and how it is deleted. Skipped only when the project has no personal data, and the document says so."
+    },
+    {
+      "id": "arch-retention",
+      "kind": "agent",
+      "text": "Retention is covered: how long personal and business data is kept, and how it is deleted. Mark it skipped only when the product keeps no data."
+    },
+    {
+      "id": "arch-access",
+      "kind": "agent",
+      "text": "Access control is covered: who can see or change what. Mark it skipped only when the product has a single user and no shared data."
+    },
+    {
+      "id": "arch-performance",
+      "kind": "agent",
+      "text": "Performance: expected users, data volume and acceptable waiting times."
+    },
+    {
+      "id": "arch-data",
+      "kind": "agent",
+      "text": "Data: what is stored, where, how it is backed up and how it can be changed over time."
+    },
+    {
+      "id": "arch-realtime",
+      "kind": "agent",
+      "text": "Real-time or asynchronous behaviour: what must happen immediately and what may happen later or in the background."
+    },
+    {
+      "id": "arch-api",
+      "kind": "agent",
+      "text": "Interfaces: the kind of API or integration (and who consumes it) is stated with its limits and errors."
+    },
+    {
+      "id": "decisions-explained",
+      "kind": "agent",
+      "text": "Each decision the user had to make was explained in plain language, with outcomes and not concepts, and is recorded with its reason."
+    },
+    {
+      "id": "requirement-quality",
+      "kind": "agent",
+      "text": "Each requirement is necessary, unambiguous, complete, singular, feasible, verifiable, correct and follows the template."
+    }
   ]
 }

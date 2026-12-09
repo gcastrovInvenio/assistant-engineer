@@ -113,7 +113,7 @@ func TestListensOnLoopbackOnly(t *testing.T) { // StR-15
 
 func TestRequestsWithoutSessionCodeAreRejected(t *testing.T) { // StR-15
 	h := start(t, nil)
-	for _, p := range []string{"/", "/app.js", "/api/session", "/api/board", "/api/security"} {
+	for _, p := range []string{"/", "/app.js", "/api/session", "/api/board", "/api/report"} {
 		if code, _ := h.do("GET", p, "", nil); code != 403 {
 			t.Errorf("GET %s without the code: want 403, got %d", p, code)
 		}
@@ -133,10 +133,10 @@ func TestHostAndOriginChecks(t *testing.T) { // DNS rebinding and cross-site req
 	if code, _ := h.do("GET", "/api/session", "", map[string]string{"Host": "evil.example:80"}); code != 403 {
 		t.Errorf("foreign Host must be rejected, got %d", code)
 	}
-	if code, _ := h.do("POST", "/api/heartbeat", "{}", map[string]string{"X-AE": "1", "Origin": "http://evil.example"}); code != 403 {
+	if code, _ := h.do("POST", "/api/ping", "{}", map[string]string{"X-AE": "1", "Origin": "http://evil.example"}); code != 403 {
 		t.Errorf("foreign Origin must be rejected, got %d", code)
 	}
-	if code, _ := h.do("POST", "/api/heartbeat", "{}", nil); code != 403 {
+	if code, _ := h.do("POST", "/api/ping", "{}", nil); code != 403 {
 		t.Errorf("missing X-AE header must be rejected, got %d", code)
 	}
 	if code, _ := h.do("GET", "/api/answer", "", nil); code != 403 {
@@ -178,7 +178,7 @@ func TestAnswerAndFinish(t *testing.T) { // StR-25
 func TestClosingKeepsAnswers(t *testing.T) { // StR-26 (cierre)
 	h := start(t, nil)
 	h.login()
-	h.do("POST", "/api/heartbeat", "{}", post)
+	h.do("POST", "/api/ping", "{}", post)
 	h.do("POST", "/api/answer", `{"id":"q1","value":"me"}`, post)
 	o := h.wait() // no more heartbeats: the tab was closed
 	if o.Status != Closed || len(o.Answered) != 1 || len(o.Remaining) != 1 || o.Message == "" {
@@ -202,7 +202,7 @@ func TestSwitchToChat(t *testing.T) { // StR-27 (cambio)
 	h := start(t, nil)
 	h.login()
 	h.do("POST", "/api/answer", `{"id":"q1","value":"me"}`, post)
-	if code, _ := h.do("POST", "/api/chat", "{}", post); code != 200 {
+	if code, _ := h.do("POST", "/api/mode", `{"mode":"chat"}`, post); code != 200 {
 		t.Fatal(code)
 	}
 	o := h.wait()
@@ -256,7 +256,7 @@ func TestParseValue(t *testing.T) { // StR-04
 	}
 }
 
-func TestI18nOverlayReachesTheInterface(t *testing.T) { // SwR-14
+func TestI18nOverlayReachesTheInterface(t *testing.T) { // SwR-007
 	dir := t.TempDir()
 	state.Init(dir)
 	os.MkdirAll(dir+"/.assistantengineer", 0o755)
@@ -270,17 +270,63 @@ func TestI18nOverlayReachesTheInterface(t *testing.T) { // SwR-14
 	h.wait()
 }
 
-func TestBoardAndSecurityEndpoints(t *testing.T) { // SwR-63
+func TestBoardAndSecurityEndpoints(t *testing.T) { // SwR-073
 	h := start(t, func(o *Options) { o.Mode = "show" })
 	h.login()
 	if code, body := h.do("GET", "/api/board", "", nil); code != 200 || !strings.Contains(body, `"finished"`) {
 		t.Fatalf("board: %d %s", code, body)
 	}
-	if code, body := h.do("GET", "/api/security", "", nil); code != 200 || !strings.Contains(body, "dependency-vulnerabilities") {
+	if code, body := h.do("GET", "/api/report", "", nil); code != 200 || !strings.Contains(body, "dependency-vulnerabilities") {
 		t.Fatalf("security: %d %s", code, body)
 	}
 	if code, _ := h.do("POST", "/api/answer", `{"id":"q1","value":"me"}`, post); code != 400 {
 		t.Errorf("a show session must not accept answers, got %d", code)
+	}
+	h.wait()
+}
+
+func TestQuestionOneAtATimeAndRoutes(t *testing.T) { // SwR-068, SwR-051, SwR-052
+	h := start(t, func(o *Options) {})
+	h.login()
+	_, body := h.do("GET", "/api/question", "", nil)
+	if !strings.Contains(body, `"number":1`) {
+		t.Fatalf("the first question is served first: %s", body)
+	}
+	if code, _ := h.do("GET", "/api/diagram/..%2fstate.json", "", nil); code != 404 {
+		t.Errorf("a diagram name may not leave the diagrams folder, got %d", code)
+	}
+	if u, _ := url.Parse(h.link); len(u.Query().Get("t")) != 64 {
+		t.Errorf("the session code has 32 bytes (64 hex characters), got %d", len(u.Query().Get("t")))
+	}
+	if code, body := h.do("POST", "/api/answer", `{"id":"q2","value":"`+strings.Repeat("x", 201)+`"}`, post); code != 400 || !strings.Contains(body, "answer-too-long") || !strings.Contains(body, `"field"`) {
+		t.Errorf("201 characters must be refused with a field and a reason, got %d %s", code, body)
+	}
+	if code, _ := h.do("GET", "/api/nothing", "", nil); code != 404 {
+		t.Errorf("unknown route must be 404, got %d", code)
+	}
+	h.wait()
+}
+
+func TestDetectionTimesFollowTheSpecification(t *testing.T) { // SwR-070
+	if DefaultLoadTimeout != 10*time.Second || DefaultIdleTimeout != 15*time.Second || PingEvery != 5*time.Second {
+		t.Fatal("not loaded after 10 s, closed after 15 s without a ping, ping every 5 s")
+	}
+	js, _ := os.ReadFile("../../web/app.js")
+	if !strings.Contains(string(js), "setInterval(ping, 5000)") || !strings.Contains(string(js), "/api/ping") {
+		t.Fatal("the page must ping every 5 seconds")
+	}
+}
+
+func TestFirstQuestionIsFast(t *testing.T) { // SwR-064
+	begin := time.Now()
+	h := start(t, nil)
+	h.login()
+	code, body := h.do("GET", "/api/question", "", nil)
+	if code != 200 || !strings.Contains(body, `"id":"q1"`) {
+		t.Fatalf("%d %s", code, body)
+	}
+	if d := time.Since(begin); d > 2*time.Second {
+		t.Errorf("the first question took %v, the limit is 2 s", d)
 	}
 	h.wait()
 }

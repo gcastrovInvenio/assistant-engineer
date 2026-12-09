@@ -134,7 +134,7 @@ func TestEverySoftwareRequirementHasAProof(t *testing.T) {
 	}
 }
 
-func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-58
+func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-058, SwR-060
 	var plugin, market map[string]any
 	if err := json.Unmarshal([]byte(read(t, ".claude-plugin/plugin.json")), &plugin); err != nil {
 		t.Fatal(err)
@@ -178,14 +178,14 @@ func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-58
 	}
 }
 
-// The guidance that is carried by skills rather than by code (SwR-15, 22, 34, 62).
+// The guidance that is carried by skills rather than by code (SwR-015, 022, 034).
 func TestSkillsCarryTheGuidance(t *testing.T) {
 	want := map[string][]string{
 		"skills/plain-language/SKILL.md":       {"One idea at a time", "Their own example", "analogy"},
-		"skills/interview/SKILL.md":            {"size classify", "background", "you decide for me"},
+		"skills/interview/SKILL.md":            {"classify", "background", "you decide for me"},
 		"skills/derive-specs/SKILL.md":         {"Do not run another interview", "described by their results", "Did you review them"},
 		"skills/requirements-quality/SKILL.md": {"Trace:", "Acceptance:"},
-		"skills/build-and-verify/SKILL.md":     {"results record", "done"},
+		"skills/build-and-verify/SKILL.md":     {"board record", "done"},
 		"skills/diagrams/SKILL.md":             {"```diagram"},
 	}
 	for f, words := range want {
@@ -198,7 +198,7 @@ func TestSkillsCarryTheGuidance(t *testing.T) {
 	}
 }
 
-// SwR-33: the page uses only its own files, adapts to light and dark and works
+// SwR-067: the page uses only its own files, adapts to light and dark and works
 // with the keyboard.
 func TestInterfaceFilesAreSelfContained(t *testing.T) {
 	ext := regexp.MustCompile(`(?i)(src|href)\s*=\s*["']https?://|url\(\s*["']?https?://|@import|fetch\(\s*["']https?://`)
@@ -227,7 +227,7 @@ func shell(t *testing.T) string {
 	return sh
 }
 
-// SwR-54: compile offline into a cache outside the plugin; reuse it afterwards.
+// SwR-003: compile offline into a cache outside the plugin; reuse it afterwards.
 func TestLauncherBuildsOfflineAndCaches(t *testing.T) {
 	sh := shell(t)
 	if _, err := exec.LookPath("go"); err != nil {
@@ -261,7 +261,7 @@ func TestLauncherBuildsOfflineAndCaches(t *testing.T) {
 	}
 }
 
-// SwR-55: no Go -> JSON on stdout, exit 10, nothing installed.
+// SwR-004: no Go -> JSON on stdout, exit 10, nothing installed.
 func TestLauncherReportsMissingGo(t *testing.T) {
 	sh := shell(t)
 	bin := t.TempDir()
@@ -283,7 +283,7 @@ func TestLauncherReportsMissingGo(t *testing.T) {
 	}
 }
 
-// SwR-60 (script side): silent outside a project, no build triggered.
+// Hook script side: silent outside a project, no build triggered.
 func TestHookScriptIsSilentOutsideProject(t *testing.T) {
 	sh := shell(t)
 	c := exec.Command(sh, filepath.Join(root(t), "hooks", "session-start.sh"))
@@ -336,6 +336,112 @@ func TestAgentInstructionsExist(t *testing.T) {
 	for _, a := range adrs {
 		if !strings.Contains(idx, filepath.Base(a)) {
 			t.Errorf("%s is not in the ADR index", filepath.Base(a))
+		}
+	}
+}
+
+// SwR-001: the core never imports or reads the platform layer.
+func TestCoreDoesNotDependOnThePlatform(t *testing.T) { // SwR-001
+	platform := regexp.MustCompile(`"(\.claude-plugin|commands|skills|hooks)[/"]`)
+	files, _ := filepath.Glob(filepath.Join(root(t), "internal", "*", "*.go"))
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, _ := os.ReadFile(f)
+		if m := platform.FindString(string(b)); m != "" {
+			t.Errorf("%s reaches into the platform layer: %s", f, m)
+		}
+	}
+}
+
+func TestCheckSourceOnlyScript(t *testing.T) { // SwR-002
+	script := filepath.Join(root(t), "scripts", "check-source-only")
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "ok.go"), []byte("package x\n"), 0o644)
+	if out, err := exec.Command("sh", script, dir).CombinedOutput(); err != nil {
+		t.Fatalf("a clean directory passes: %v %s", err, out)
+	}
+	os.WriteFile(filepath.Join(dir, "tool"), []byte("\x7fELF\x02\x01\x01\x00planted"), 0o755)
+	if out, err := exec.Command("sh", script, dir).CombinedOutput(); err == nil || !strings.Contains(string(out), "tool") {
+		t.Fatalf("a planted executable must fail and be named: %v %s", err, out)
+	}
+	os.Remove(filepath.Join(dir, "tool"))
+	os.WriteFile(filepath.Join(dir, "long.go"), []byte("package x\n// "+strings.Repeat("a", 600)+"\n"), 0o644)
+	if out, err := exec.Command("sh", script, dir).CombinedOutput(); err == nil || !strings.Contains(string(out), "long.go") {
+		t.Fatalf("a line over 500 characters must fail: %v %s", err, out)
+	}
+	if out, err := exec.Command("sh", script, root(t)).CombinedOutput(); err != nil {
+		t.Fatalf("the repository itself must pass: %s", out)
+	}
+}
+
+func TestGoModHasNoDependencies(t *testing.T) { // SwR-003
+	mod := read(t, "go.mod")
+	if !regexp.MustCompile(`(?m)^go 1\.22(\.\d+)?$`).MatchString(mod) || strings.Contains(mod, "require") {
+		t.Fatalf("go.mod must declare go 1.22 and no dependency:\n%s", mod)
+	}
+}
+
+func TestSecurityStatementHasItsThreeSections(t *testing.T) { // SwR-059
+	s := strings.ToLower(read(t, "SECURITY.md"))
+	for _, h := range []string{"## what the plugin does", "## which files it writes", "## what it cannot control"} {
+		if !strings.Contains(s, h) {
+			t.Errorf("SECURITY.md lacks %q", h)
+		}
+	}
+}
+
+func TestPluginManifestDeclaresNoNetwork(t *testing.T) { // SwR-060
+	var m struct {
+		Network     struct{ Hosts []string } `json:"network"`
+		Permissions any                      `json:"permissions"`
+	}
+	json.Unmarshal([]byte(read(t, ".claude-plugin/plugin.json")), &m)
+	if len(m.Network.Hosts) != 0 {
+		t.Fatal("the plugin declares no outside hosts")
+	}
+}
+
+func TestContinuousIntegrationBlocksOnTheSecurityTests(t *testing.T) { // SwR-058
+	for _, f := range []string{".github/workflows/ci.yml", ".github/workflows/release.yml"} {
+		w := read(t, f)
+		if !strings.Contains(w, "go test") || !strings.Contains(w, "check-source-only") {
+			t.Errorf("%s must run the tests and the source-only check", f)
+		}
+	}
+}
+
+// docs/requirements/tests.json reproduces the table of docs/testing.md (SwR-062).
+func TestTestsJSONMatchesTheProofTable(t *testing.T) { // SwR-062
+	var file struct {
+		Tests []struct {
+			ID     string   `json:"id"`
+			Covers []string `json:"covers"`
+		} `json:"tests"`
+	}
+	if err := json.Unmarshal([]byte(read(t, "docs/requirements/tests.json")), &file); err != nil {
+		t.Fatal(err)
+	}
+	covered := map[string]bool{}
+	for _, x := range file.Tests {
+		for _, c := range x.Covers {
+			covered[c] = true
+		}
+	}
+	set, err := reqdoc.Load(filepath.Join(root(t), "docs"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range set.Docs["srs"].Reqs {
+		if !covered[r.ID] {
+			t.Errorf("%s has no test in tests.json", r.ID)
+		}
+	}
+	row := regexp.MustCompile(`(?m)^\|\s*(SwR-\d+)\s*\|`)
+	for _, m := range row.FindAllStringSubmatch(read(t, "docs/testing.md"), -1) {
+		if !covered[m[1]] {
+			t.Errorf("%s is in docs/testing.md but not in tests.json", m[1])
 		}
 	}
 }
