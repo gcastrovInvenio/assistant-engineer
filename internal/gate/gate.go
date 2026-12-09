@@ -184,7 +184,7 @@ func Attest(s *state.State, phase, item, result, note string) error {
 	if !found {
 		return fmt.Errorf("unknown checklist item %q for phase %s", item, phase)
 	}
-	if result == "skipped" && !(len(item) > 5 && item[:5] == "arch-") {
+	if result == "skipped" && (len(item) <= 5 || item[:5] != "arch-") {
 		return fmt.Errorf("only the architecture points (arch-*) can be skipped, and only when they do not apply")
 	}
 	if result != "pass" && result != "fail" && result != "skipped" {

@@ -22,4 +22,5 @@ linters:
         linters: [errcheck, gosec]
       # the helper reads and writes only inside the user's project, by design
       - linters: [gosec]
-        text: "G304|G301|G302|G306|G204"
+        # G703/G705: paths are confined to the project and diagram names are validated (tested)
+        text: "G304|G301|G302|G306|G204|G703|G705"

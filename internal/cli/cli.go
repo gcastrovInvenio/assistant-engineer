@@ -107,7 +107,7 @@ func (a *App) run(h handler, args []string) (code int) {
 		return ExitInternal
 	}
 	if s, ok := res.(plainText); ok {
-		fmt.Fprintln(a.Out, string(s))
+		_, _ = fmt.Fprintln(a.Out, string(s))
 		return code
 	}
 	if res != nil {

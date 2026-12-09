@@ -259,8 +259,8 @@ func Save(project string, s *State) error {
 	}
 	name := tmp.Name()
 	if _, err := tmp.Write(append(b, '\n')); err != nil {
-		tmp.Close()
-		os.Remove(name)
+		_ = tmp.Close()
+		_ = os.Remove(name)
 		return err
 	}
 	if err := tmp.Sync(); err != nil { // to disk before the rename (SwR-025)
