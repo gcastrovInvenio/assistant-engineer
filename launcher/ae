@@ -11,7 +11,7 @@
 # the agent can explain it in plain words and ask permission before installing.
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 MIN_MAJOR=1
 MIN_MINOR=22
 
