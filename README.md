@@ -31,10 +31,15 @@ Para quienes quieren que sus proyectos cumplan estándares de calidad robustos: 
 
 Necesitas [Claude Code](https://claude.com/claude-code) y [Go](https://go.dev/dl/) 1.22 o superior. Go solo se usa la primera vez, para compilar el ayudante en tu equipo.
 
-```text
-/plugin marketplace add gcastrovInvenio/assistant-engineer
-/plugin install assistantengineer@assistantengineer
+Instala con un solo comando (necesita Claude Code 2.1.292 o superior):
+
+```bash
+claude plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer
 ```
+
+Dentro de una sesión de Claude Code también sirve `/plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer`.
+
+Los marketplaces de terceros no se actualizan solos. Para actualizar: `claude plugin update assistantengineer@assistantengineer`. Antes de instalar puedes revisar el código fuente y, con `/assistantengineer:verify`, comprobar las huellas de la versión instalada.
 
 Después, en la carpeta de tu proyecto:
 

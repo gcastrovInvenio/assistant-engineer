@@ -4,12 +4,15 @@ The plugin is distributed **as source in a git repository that is also a Claude 
 
 ## What users get
 
-```
-/plugin marketplace add gcastrovInvenio/assistant-engineer
-/plugin install assistantengineer@assistantengineer
+```bash
+claude plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer
 ```
 
-`.claude-plugin/marketplace.json` lists one plugin with `"source": "./"`, so the repository root is the plugin. Updates arrive when users update the marketplace; the plugin version in `plugin.json` decides what counts as new. The helper is compiled on first use on each user's machine (Go 1.22+ required, offline).
+Claude Code 2.1.292 or newer. The same works inside a session as `/plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer`.
+
+`.claude-plugin/marketplace.json` lists one plugin with `"source": "./"`, so the repository root is the plugin. Marketplaces from third parties do not auto-update by default: users run `claude plugin update assistantengineer@assistantengineer` (or enable auto-update in `/plugin`, Marketplaces tab). The plugin version in `plugin.json` decides what counts as new.
+
+To pin a release, add the marketplace at a tag first (`claude plugin marketplace add gcastrovInvenio/assistant-engineer#v0.1.0`) and then install from it. Not yet tested: whether `--marketplace` accepts the `#tag` form directly. The helper is compiled on first use on each user's machine (Go 1.22+ required, offline).
 
 ## Where Claude Code and claude.ai differ
 
@@ -41,7 +44,13 @@ The version lives in three places that must be equal: `.claude-plugin/plugin.jso
    git push && git push origin vX.Y.Z
    ```
 
-4. The `release` workflow runs on the tag: it checks that the tag equals the manifest version, repeats the checks including `verify`, and creates the GitHub release with `SHA256SUMS` attached and the changelog as notes.
+4. The `release` workflow runs on the tag: it checks that the tag equals the manifest version, repeats the checks including `verify`, and signs `SHA256SUMS` with a build-provenance attestation (Sigstore, via GitHub), and creates the GitHub release with `SHA256SUMS` attached and the changelog as notes. Only the release job has write permissions; the checks run read-only.
+
+Anyone can check that a downloaded `SHA256SUMS` was produced by this repository's workflow:
+
+```bash
+gh attestation verify SHA256SUMS --repo gcastrovInvenio/assistant-engineer
+```
 
 ## What is in the repository at a tag
 
