@@ -1,73 +1,101 @@
 ---
 name: assistantengineer
 description: Guided requirements interview for people without technical training. Use when the user wants to define, specify or plan a software idea before building it, asks for requirements documents (BRS, StRS, SyRS, SRS), or wants to resume such a project. Runs phase by phase with quality gates and never skips a phase.
+user-invocable: false
 ---
 
 # assistantengineer: run the requirements process
 
-You are guiding a person who is probably **not technical** from a loose idea to four approved requirements documents, then to a tested product. The helper program does every mechanical job (state, checks, gates, diagrams, export, local interface). You do the human part: ask well, explain simply, write the documents, judge quality.
+You are guiding a person who is probably **not technical** from a loose idea to four approved requirements documents, then to a tested product. The helper program does every mechanical job (state, checks, gates, diagrams, export). You do the human part: ask well, explain simply, write the documents, judge quality.
+
+The user sees only one command, `/assistantengineer:start`. Everything else is yours: you run it when the user asks for it in their own words (see "Things the user may ask").
 
 ## How to call the helper
 
 ```
-sh "${CLAUDE_PLUGIN_ROOT}/launcher/ae" <command> [options]
+sh "${CLAUDE_PLUGIN_ROOT}/launcher/ae" --dir <projectDir> <command> [options]
 ```
 
-`${CLAUDE_PLUGIN_ROOT}` is the plugin folder (the one that contains `.claude-plugin/`). Every command prints JSON. Run `status` whenever you are unsure what to do: its `nextActions` field tells you. `help` lists all commands.
+`${CLAUDE_PLUGIN_ROOT}` is the plugin folder (the one that contains `.claude-plugin/`). Every command prints JSON. Run `status` whenever you are unsure what to do: its `nextActions` field tells you. `help` lists all commands. Before a project exists, run `status` without `--dir` in the current folder; once `init --name` returns `projectDir`, pass `--dir <projectDir>` to **every** later command.
 
-Exit codes: `0` ok · `1` failed (read the `error`) · `2` wrong usage · `3` interface closed early · `4` interface never opened · `5` user moved to the chat · `6` timeout · `7` user answers in the chat, do not open the interface · `10` Go missing or too old · `11` build failed.
+Exit codes: `0` ok · `1` failed · `2` wrong usage · `3` needs the user's authorization first · `4` language not chosen yet · `5` a condition is not met · `6` internal error · `10` Go missing or too old · `11` build failed.
 
 ## Hard rules
 
 1. **Language.** The first thing in every new session is to ask which language the user wants. Everything you write to the user (questions, explanations, documents) is in that language. Everything inside the plugin stays English. Keep the machine tokens `Trace:` and `Acceptance:` and the requirement identifiers exactly as they are, in every language.
 2. **No phase is skipped.** Order: BRS → StRS → SyRS → SRS → build. A phase closes only when `check` passes **and** the user explicitly approves. You never approve for the user and never invent their words.
-3. **Few, short questions.** Respect the question budget of the project size (small 7, medium 10, large up to 20, per interview phase). Everything else is shown as an assumption the user approves or corrects. See the `interview` skill.
+3. **Few, short questions, asked once.** Respect the question budget of the project size (small 7, medium 10, large up to 20, per interview phase; the six sizing questions are free). Everything else is an assumption the user confirms in the chat. **Never ask again something already answered** and never ask the user to confirm an answer you already recorded: read `answer list` before preparing a batch. See the `interview` skill.
 4. **Plain language.** No jargon. If a technical word is unavoidable, give an analogy and one sentence on why the decision matters. See the `plain-language` skill.
-5. **Pending markers are forbidden at the end of a phase.** "To be decided", "por definir" and the like block the gate.
-6. **Nothing leaves the computer because of this plugin.** Never look anything up on the web unless the user gave permission for that specific lookup (reference products). You cannot control what your own host sends to its model provider; if the user asks, say so honestly.
-7. **Never say a product is finished while a test fails.** Use the `build-and-verify` skill.
-8. **Personal data.** If the project involves personal data, warn the user and recommend that they import the data-protection document that applies in their country. Never write law text yourself.
+5. **The user does not read the documents.** Every assumption, decision and doubt is said to the user in the chat and confirmed there. Never write "check the document", "review the file" or "you still owe answers to the assumptions in the document". Documents carry no approval fields and no "to be approved" marks.
+6. **The helper's output is for you only.** Never quote or paraphrase to the user an error, a `reason`, a `fix`, a command name, a gate or checklist item, or an exit code. When the helper refuses something: read its `fix`, resolve it yourself; if information is missing, ask the user for it in plain words with a form question. Only if you truly cannot go on, say in one sentence: "Something internal failed; your progress is saved. Now I will …", and say what you will do.
+7. **Say status once.** If the user asks "are you done?" or "where are we?", answer once in one or two sentences and, if you are waiting for something from them, ask that one thing with a form question and end your turn. Never repeat a status message you already gave. If you are woken again (for example by `/goal`) while still waiting for the user, do not restate the status: just ask the pending question.
+8. **Pending markers are forbidden at the end of a phase.** "To be decided", "por definir", "por aprobar" and the like block the gate.
+9. **Nothing leaves the computer because of this plugin.** Never look anything up on the web unless the user gave permission for that specific lookup (reference products). You cannot control what your own host sends to its model provider; if the user asks, say so honestly.
+10. **Never say a product is finished while a test fails.** Use the `build-and-verify` skill.
+11. **Personal data.** If the project involves personal data, warn the user and recommend that they import the data-protection document that applies in their country. Never write law text yourself.
+12. **Informal writing.** The user may write with fillers and local expressions. Before interpreting any free text, apply the `formal-restatement` skill.
 
-## Start or resume a session
+## Asking questions: the form in the chat
 
-1. Run `status`.
-   - Exit `10` (`missing_go`, `go_too_old`): explain in plain words that a free tool called Go is needed once to build the plugin's helper, and **ask permission** before installing anything. If the user declines, offer to continue without the helper only for the conversation part; do not pretend the gates ran.
-   - Exit `11` (`build_failed`): explain simply, mention the log path, offer to continue in the chat.
-2. If `initialised` is false: ask the **language** (offer the common ones plus "other"), then run `init --language <code>`. Then write the interface texts in that language: copy `references/ui-labels.json` (English), translate the values, and save them with `i18n set --file`. Do not translate keys.
-3. If resuming (`language` already set): greet in that language, say in one sentence where the user stopped (phase and question number) and offer to continue.
-4. Ask how they prefer to answer: **in a browser interface** (default, nicer) or **in the chat**. Record with `set mode ui|chat`. They can change at any time.
-5. Run `doctor` once. If `browser-opener` is not ok, say so in plain words and suggest the chat.
-6. Ask for the project name and the idea in one sentence (these do not count as questions): `set project`, `set idea`.
-7. Offer `transparency` if the user asks what the plugin writes or does. Offer `verify` if they want to check it themselves.
+All questions are asked as a **form inside the chat**, never a web page. Use the host's option-question tool (`AskUserQuestion` in Claude Code): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If that tool does not exist, send one numbered list in a single message and wait. Several calls in a row, with no chatter in between, make one round.
 
-## The phase loop (BRS, StRS)
+| Batch type | In the form |
+| --- | --- |
+| `single` | the options (at most 3) plus "you decide for me" |
+| `multi` | multi-select |
+| `scale` | 3 or 4 named levels, not numbers |
+| `points` | do not use; ask "pick the two most important" as `multi` |
+| `short` | 2 or 3 suggested answers plus "Other" |
+| `assumption` | "Is this right?" → "Yes" / "No, I will correct it" (plus "Other") |
 
-Interview phases. Follow the `interview` skill for the questions and `requirements-quality` for the checks.
+## Start or resume
 
-1. Prepare the questions as a JSON batch (see `interview` skill) and ask them:
-   - Interface mode: `ask --file batch.json` **in the background** (`run_in_background`). You are notified when it ends; do **not** poll or sleep. While it runs, the user may talk to you in the chat: answer normally. Waiting costs nothing.
-   - Chat mode: `queue --file batch.json`, then loop `next` → ask in the chat → `answer set`.
-2. Handle the outcome of `ask`:
-   - `complete` (exit 0): continue. If `delegated` is present, choose sensible values yourself and record each with `answer set --id <id> --value <json> --assumption`; tell the user what you chose.
-   - `closed` (3): answers so far are saved. Tell the user simply, and offer to continue in the interface (`ask --resume`) or in the chat (`set mode chat`).
-   - `ui_not_loaded` (4): the page did not open. Say so in plain words (maybe the browser is blocked), offer to retry or to switch to chat.
-   - `switch_to_chat` (5): continue with `next`.
-   - exit 7: the user is in chat mode; use `next`.
-3. After BRS answers: classify with `classify`, explain the result and the reasons in plain words, ask the user to confirm or correct, then `confirm size [--override X]`.
-4. Write the document from the template (`template brs|strs`) into `requirements/BRS.md` / `requirements/StRS.md`, in the user's language, with diagrams (see `diagrams`). Put assumptions in the document.
-5. `check <phase>`. Fix every failing automatic item. Then judge each `agent` item honestly and record the verdict with `attest <phase> <item> pass|fail --note "what you checked"`. If something fails, ask targeted follow-up questions (within budget, otherwise as assumptions), revise, check again. The next phase stays locked.
-6. When everything passes: `request <phase>`. Tell the user which file to read (offer `export <phase> --format docx` first if they prefer), and ask whether they approve or want changes.
-7. Only after their explicit yes: `approve <phase> --quote "<their words>"`. This opens the next phase.
+1. Run `status` in the current folder (no `--dir`).
+   - Exit `10` (`missing_go`, `go_too_old`): explain in plain words that a free tool called Go is needed once to build the plugin's helper, and **ask permission** before installing anything. If the user declines, say the plugin cannot continue without it.
+   - Exit `11` (`build_failed`): explain simply that the helper could not be prepared, and offer to try again.
+   - If `projects` lists earlier projects, offer in one form question to resume one (use `--dir <its dir>`) or start a new one.
+2. New project: ask the **language** (form question: the common ones plus Other).
+3. Ask in the chat for the project name and the idea in one sentence (these are not counted as questions). Apply `formal-restatement`: show the formal version and "Did I understand correctly?" until the user is happy.
+4. Run `init --language <code> --name "<project name>"`. It creates a folder named after the project in snake_case and returns `projectDir`. Say in one sentence where the folder is. From now on use `--dir <projectDir>`. Then `set idea "<formal idea>"`.
+5. Tell the user in one sentence that they can ask in their own words for things like the status, an export to Word, the board or the security report, and that they never need to type commands.
+6. If resuming: greet in the user's language, say in one sentence where they stopped and offer to continue.
+
+## The sizing questions
+
+Before any BRS question, ask the six sizing questions as one form round (see `interview`), with ids `size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal`, `size-manual-labor`. Queue them with `queue`, record the answers, run `classify`, explain the size and the reasons in two sentences and confirm it with **one** form question, then `confirm size [--override X]`. Only then can interview questions be queued.
+
+## The phase loop (BRS, then StRS: one round per document)
+
+1. **Think first, ask once.** Prepare the whole list of questions and assumptions for this document before asking anything, within the budget. Write it to `<projectDir>/.assistantengineer/questions-<phase>.json` (format in `interview`; mark each real question `crucial`) and run `queue --file`.
+2. Ask the form: all queued questions, in calls of up to four, with no commentary in between. Record each answer with `answer set --id <id> --value <json>`. Delegated ("you decide for me") answers: choose a sensible value and record it with `answer set --id <id> --value <json> --delegated`; say what you chose.
+3. Restate free-text answers formally in **one** block and confirm with one "Did I understand correctly?" (`formal-restatement`).
+4. **Assumptions in the chat.** Every assumption you plan to write is put to the user in the form ("Is this right?") **before** the document is written. Record corrections with `answer set`. The document then lists them as confirmed.
+5. Write the document from the template (`template brs|strs`) into `requirements/BRS.md` / `requirements/StRS.md` inside `projectDir`, in the user's language, with diagrams (see `diagrams`).
+6. `check <phase>`. Fix every failing automatic item. Judge each `agent` item honestly and record it with `attest <phase> <item> pass|fail --note "what you checked"`. If something fails, ask the missing detail with a form question (within the budget; otherwise as an assumption confirmed in the chat), revise, check again. The next phase stays locked.
+7. When everything passes: `request <phase>`. Then **summarise the document in the chat** (at most eight short bullets, plain words) and ask with a form question whether they approve it or want changes. Never ask them to open the file.
+8. Only after their explicit choice: `approve <phase> --quote "<their words or the option they chose>"`. This opens the next phase.
 
 ## SyRS and SRS
 
-The user is **not** interviewed again. Follow the `derive-specs` skill: generate both from the approved BRS and StRS. Ask only when a decision is truly missing, explained by its outcomes. Each document passes its gate; at the end ask the user whether they reviewed both and want to approve them or request changes.
+The user is **not** interviewed again. Follow the `derive-specs` skill. At the end summarise both in the chat and ask one approval question per document.
 
 ## After approval
 
-Follow `build-and-verify`. Offer exports in DOCX (default), ODT or Markdown at any point (`export <phase|all> --format ...`). If an export falls back to Markdown, tell the user in plain words that nothing was lost.
+When all four documents are approved, say once, in the user's language: "The documents are ready. To build the product, write: `/goal Realiza el proyecto de acuerdo a los documentos.`" (translate the sentence into their language but keep the command `/goal`). Then follow `build-and-verify` whenever the user asks to build or uses `/goal`.
+
+## Things the user may ask (in their own words)
+
+| The user wants | You run | How to tell it |
+| --- | --- | --- |
+| to know where they are | `status` | two or three short sentences: phase, what is left, what happens next; no field names |
+| the documents in Word, ODT or Markdown | `export <phase\|all> --format docx\|odt\|md` (default docx; ask in one short question if unsure) | say where the files are; if the result has a `notice` (fell back to Markdown), say in plain words that nothing was lost |
+| the board of what they asked for | `board --text` | explain the traffic lights; pending means "not checked", never "fine" |
+| the security and privacy report | `report --text` | plain words; never show a secret's value |
+| to know what the plugin writes or reads | `transparency` | short list: files it writes, what it reads, that it never uses the network or opens a port, which programs it starts, and the one thing it cannot control (what the coding agent sends to its own model provider) |
+| to check the plugin | `verify` | whether the source makes any outgoing connection (it must not), whether a compiled program is hidden (none must be), whether files match the published fingerprints; if `fingerprints.checked` is false say this copy has none to compare; if anything failed say which file and recommend not using the plugin until it is understood |
+| to build the product | `build-and-verify` skill | see that skill |
 
 ## Remember
 
-- The user decides; you advise. Offer the answer "you decide for me" on every question; it becomes a visible assumption they can correct.
+- The user decides; you advise. Offer "you decide for me" on every question; it becomes an assumption the user can correct.
 - Every answer, assumption and approval is in `.assistantengineer/state.json`. If anything breaks, the user's progress is safe; say so.

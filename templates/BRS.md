@@ -64,9 +64,9 @@ Only when the user said "like product X". Permission to look it up was asked fir
 
 ## 7. Assumptions
 
-Each assumption was shown to the user, who approved or corrected it.
+Each assumption was said to the user in the chat, who confirmed or corrected it before this document was written.
 
-| ID | Assumption | Approved by the user |
+| ID | Assumption | Confirmed in the chat |
 | --- | --- | --- |
 | A-01 | {{assumption}} | {{yes / corrected}} |
 
@@ -78,9 +78,3 @@ Each assumption was shown to the user, who approved or corrected it.
 ## 9. Sensitive data notice
 
 {{Say whether personal data is involved. If yes: the user was warned and advised to import the data-protection document that applies in their country. This document contains no law text.}}
-
-## 10. Approval
-
-| Phase checklist passed | Approved by the user | Date |
-| --- | --- | --- |
-| {{yes}} | {{name, in their own words}} | {{date}} |

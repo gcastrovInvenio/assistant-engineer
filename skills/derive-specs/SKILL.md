@@ -1,6 +1,7 @@
 ---
 name: derive-specs
 description: How to generate the SyRS and the SRS from the approved BRS and StRS without interviewing the user again, asking only when a decision is truly missing, and ending with the user's review and approval. Use after the StRS is approved.
+user-invocable: false
 ---
 
 # Generating the SyRS and the SRS
@@ -22,7 +23,7 @@ Ask only if you cannot choose a reasonable default **and** the choice changes wh
 
 - Explain the situation in two or three short sentences with an analogy from their project (see `plain-language`).
 - Offer **options described by their results**, not by technical names: "Everyone sees the same list immediately (needs the shop to be online all the time), or each person sees their own copy that updates a few minutes later (works with a bad connection)."
-- Put the choice to the user in the chat as an easy pick; the interview budget does not apply, so keep it to one to three questions.
+- Put the choice to the user as a form question in the chat (easy picks); the interview budget does not apply, so keep it to one to three questions.
 - Record every decision, including the defaults you chose yourself, with `decision add --description ... --options '[{"name":"..","outcome":".."}]' --chosen NAME --reason ...`; each option needs its outcome in plain words. They also go into the document.
 
 ## Sensitive data
@@ -35,8 +36,4 @@ Carry the sections "how it works in X / adapted / discarded" down into the SyRS 
 
 ## End of the phase
 
-After both gates pass, ask the user in plain words:
-
-> "Both documents are ready. Did you review them, and do you want to approve them, or ask for changes?"
-
-Offer to export them first (`export syrs --format docx`, `export srs --format docx`) or to show a short summary. Only their explicit yes allows `approve`. Approve `syrs` and then `srs` (each needs its own quote). If they ask for changes, revise, re-run the gates and ask again.
+The user does not read the documents. After each gate passes and `request` succeeds, **summarise that document in the chat** (at most eight short bullets, plain words, including the decisions you took and why) and ask with a form question: "Do you approve them, or do you want changes?" (options: approve / I want changes, plus Other). Offer an export (`export syrs --format docx`) only if they ask for one. Only their explicit choice allows `approve`; approve `syrs` and then `srs` (each needs its own quote). If they ask for changes, revise, re-run the gates and ask again. Do not mention gates or checks to the user.
