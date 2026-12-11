@@ -22,7 +22,7 @@ The first call of the helper compiles it into `~/.cache/assistantengineer/<hash>
 go run ./cmd/assistantengineer --dir /path/to/project status
 ```
 
-Environment variables: `AE_NO_OPEN=1` never opens a browser; `AE_CACHE_DIR` the build cache; `AE_ROOT` the plugin root (set by the launcher).
+Environment variables: `AE_CACHE_DIR` the build cache; `AE_ROOT` the plugin root (set by the launcher).
 
 ## Rules to remember
 
@@ -46,16 +46,6 @@ The hard rules are in [AGENTS.md](../AGENTS.md): standard library only, source o
 ## Writing skills
 
 A skill is a folder `skills/<name>/SKILL.md` with front matter `name` (equal to the folder) and `description` (when to use it). Keep it short, imperative and in English. Everything that must never be skipped belongs in the helper, not in a skill. Commands in `commands/*.md` only point the agent to a skill.
-
-## Working on the interface
-
-The page is three files in `web/` embedded at build time (`assets.go`). No framework, no external resource, no inline script or style (the content security policy forbids them). Test it through `internal/ui/server_test.go`, which drives the server with HTTP requests, and by hand:
-
-```bash
-go run ./cmd/assistantengineer --dir /tmp/demo show board --no-open
-```
-
-Open the printed link in a browser. Check light and dark, keyboard-only use and a narrow window.
 
 ## Diagrams and exports
 

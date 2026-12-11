@@ -6,7 +6,7 @@
 
 - It writes files **only inside the folder of your project** (`.assistantengineer/` and `requirements/`) and a compiled copy of its helper in your cache folder. `/assistantengineer:transparency` lists them before you start.
 - It reads **only files inside your project folder**. The security report reads your source to look for secrets; it reports the file and the line, **never the secret itself**.
-- It **never connects to any server**. There is no code in it that can. While you answer questions in the browser, its helper listens on `127.0.0.1` (your own computer only) on a random port, and rejects every request that does not carry a one-time code.
+- It **never connects to any server**. There is no code in it that can. It opens no port and shows no web page: you answer in the chat.
 - It ships **no compiled programs**. Everything is readable source. The helper is compiled on your computer, the first time you use it, with the Go toolchain, offline.
 
 ## Which files it writes

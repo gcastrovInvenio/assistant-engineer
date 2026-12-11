@@ -4,29 +4,37 @@ For people who direct a software project without being technical. Nothing here n
 
 ## Before you start
 
-- Open Claude Code in the folder where your project will live.
+- Open Claude Code in the folder where your projects live. The plugin creates a folder for the new project inside it, named after the project in `snake_case` (for example `mi_tienda_de_velas`).
 - Install the plugin (see the [README](../README.md)). It needs the free tool **Go** once, to build its helper on your computer. If it is missing, the plugin explains why and asks before installing anything.
-- Want to know what the plugin does to your computer? Run `/assistantengineer:transparency` first.
+- Want to know what the plugin does to your computer? Ask the assistant in your own words ("what files do you write?").
+
+## The only command
+
+Write `/assistantengineer:start`. Everything else you ask for in your own words in the chat. When the four documents are approved, build the product with:
+
+```text
+/goal Realiza el proyecto de acuerdo a los documentos.
+```
 
 ## A session
 
 1. **Language.** The first question is always which language you want. Everything you read from then on is in it.
-2. **How to answer.** In a small web page that opens in your browser (nicer, one question at a time) or in the chat. You can switch at any time; nothing is lost.
-3. **Your idea.** The project name and the idea in one sentence.
-4. **Business interview (BRS).** A handful of short questions: why the project exists, who benefits, what success looks like. The number depends on the size of the project: 7 for a small one, 10 for a medium one, up to 20 for a large one. The plugin proposes the size and you confirm or correct it. Anything beyond that is shown as an **assumption** you can approve or change, and you can always answer "you decide for me".
+2. **How to answer.** Always in the chat, as a short form: you pick options, and "Other" lets you write. If you write informally, the assistant restates it formally and asks "Did I understand correctly?" until you are happy.
+3. **Your idea.** The project name and the idea in one sentence. The project folder is created now.
+4. **Business interview (BRS).** A handful of short questions: why the project exists, who benefits, what success looks like. The number depends on the size of the project: 7 for a small one, 10 for a medium one, up to 20 for a large one. The plugin proposes the size and you confirm or correct it. The sizing questions do not count. All the questions of a document come in one round, and nothing you answered is asked again. Anything beyond the limit is told to you as an **assumption** you confirm or change in the chat, and you can always answer "you decide for me".
 5. **Needs interview (StRS).** The same, about each kind of person who uses or is affected by the product.
 6. **Technical documents (SyRS, SRS).** You are **not** interviewed again. The agent writes them from your answers, lists the decisions it took and why, and asks only when it truly needs a choice, described by what each option means for you.
-7. **Approval.** After each document you are asked whether you read it and approve it. Nothing moves on without your explicit yes. If something is missing, the next step stays locked and you get a short follow-up.
+7. **Approval.** You do not need to read the documents. After each one the assistant summarises it in the chat and asks whether you approve it or want changes. Nothing moves on without your explicit yes.
 8. **Building and testing.** The agent builds the product from the approved documents and records test results. A product is never called finished while a test fails; if one fails you are told in plain words what is not working yet.
 9. **Results.** When it is finished you are asked whether you want to see the results: the traffic-light board (works / does not work / not checked yet, for each thing you asked) and the security and privacy report.
 
 ## If you stop
 
-Your answers are saved as you give them in `.assistantengineer/` inside your project. Open Claude Code in the same folder and run `/assistantengineer:start`: it resumes at the next unanswered question. Closing the browser page keeps your answers too.
+Your answers are saved as you give them in `.assistantengineer/` inside your project. Open Claude Code in the folder that contains your project and run `/assistantengineer:start`: it finds the project and resumes at the next unanswered question.
 
 ## Your documents
 
-They are written to `requirements/` in your project. Ask for `/assistantengineer:export` to get Word (`.docx`, default), OpenDocument (`.odt`) or Markdown, with the diagrams included. Web images are never downloaded.
+They are written to `requirements/` in your project. Ask the assistant to export them ("pásamelo a Word") to get Word (`.docx`, default), OpenDocument (`.odt`) or Markdown, with the diagrams included. Web images are never downloaded.
 
 ## Words you will see
 
@@ -45,8 +53,7 @@ The plugin never connects to the internet. It cannot control what your coding ag
 ## When something goes wrong
 
 - *"Go is not installed"*: say yes to installing it, or install it yourself from go.dev and try again.
-- *The page does not open*: choose the chat instead; it works the same.
-- *Something seems broken*: run `/assistantengineer:status`. Your progress is safe in `.assistantengineer/`.
+- *Something seems broken*: ask "where are we?". Your progress is safe in `.assistantengineer/`.
 
 ## The README of your project
 

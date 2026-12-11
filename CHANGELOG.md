@@ -4,6 +4,22 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **BREAKING:** the local web page is gone. Questions are asked as a form in the chat, one round per document ([ADR 0015](docs/adr/0015-in-chat-form-instead-of-web-page.md)). The commands `ask`, `show`, `i18n` and `set mode` are removed and the plugin opens no port.
+- **BREAKING:** only `/assistantengineer:start` is visible; status, export, board, report, transparency, verify and build are asked for in the user's own words (the skills are hidden from the menu).
+- The six sizing questions (`size-*`) no longer count against the question budget, and interview questions need a confirmed size. This fixes a budget check that could never pass.
+- Every refusal of the helper carries a `fix` for the agent; the agent never shows internal messages to the user.
+- Documents have no approval fields and no "to be approved" marks; assumptions and approvals are asked in the chat after a short summary.
+
+### Added
+
+- `init --name` creates the project in its own snake_case folder; `status` and the session hook find projects in subfolders.
+- Skill `formal-restatement`: informal writing is restated formally and confirmed with "Did I understand correctly?".
+- Usage section in the README: `/assistantengineer:start` and `/goal Realiza el proyecto de acuerdo a los documentos.`
+
 ## [0.1.0] - Unreleased
 
 First version, built from the stakeholder requirements StRS v0.2.
