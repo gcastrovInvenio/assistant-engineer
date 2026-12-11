@@ -38,10 +38,10 @@ Instálalo desde el marketplace, dentro de Claude Code:
 /plugin install assistantengineer@assistantengineer
 ```
 
-El código del plugin está en [`plugin_source_code/`](<plugin_source_code/>). Para probarlo desde aquí, sin instalarlo:
+Para probarlo sin instalarlo, desde la raíz de este repositorio:
 
 ```bash
-cd plugin_source_code && claude --plugin-dir .
+claude --plugin-dir .
 ```
 
 ## Actualizar
@@ -72,15 +72,15 @@ Cuando los cuatro documentos estén aprobados, pide la construcción del product
 
 Todo lo demás (ver el avance, exportar a Word, el tablero de pruebas, el informe de seguridad, qué archivos escribe el plugin, verificarlo) se pide con tus propias palabras en el chat; no hay que recordar comandos.
 
-El progreso se guarda tras cada respuesta en `.assistantengineer/` dentro de la carpeta del proyecto y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](plugin_source_code/docs/user-guide.md).
+El progreso se guarda tras cada respuesta en `.assistantengineer/` dentro de la carpeta del proyecto y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](docs/user-guide.md).
 
 ## Pruebas
 
 ```bash
-cd plugin_source_code && make check
+make check
 ```
 
-`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 122 pruebas automáticas demuestran 76 de los 77 requisitos de software; el restante se comprueba por inspección. La tabla requisito → prueba está en [docs/testing.md](<plugin_source_code/docs/testing.md>).
+`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 122 pruebas automáticas demuestran 76 de los 77 requisitos de software; el restante se comprueba por inspección. La tabla requisito → prueba está en [docs/testing.md](docs/testing.md).
 
 ## Seguridad y privacidad
 
@@ -89,18 +89,16 @@ cd plugin_source_code && make check
 - El informe de seguridad señala dónde hay un secreto, nunca su valor.
 - No puede controlar lo que el agente de programación envía a su propio proveedor de modelos.
 
-Más detalles en [SECURITY.md](<plugin_source_code/SECURITY.md>) y [docs/security.md](<plugin_source_code/docs/security.md>).
+Más detalles en [SECURITY.md](SECURITY.md) y [docs/security.md](docs/security.md).
 
 ## Requisitos
 
-Las especificaciones originales están en [`Especificaciones/`](<Especificaciones/>).
-
 | Documento | Responde a |
 |---|---|
-| [StRS](<Especificaciones/StRS - assistantengineer (v0.2).md>) | ¿Qué necesita cada persona? |
-| [SyRS](<Especificaciones/SyRS - assistantengineer (v0.1).md>) | ¿Qué debe hacer el sistema? |
-| [SRS](<Especificaciones/SRS - assistantengineer (v0.1).md>) | ¿Qué debe hacer el software y cómo se prueba? |
+| [StRS](docs/requirements/StRS.md) | ¿Qué necesita cada persona? |
+| [SyRS](docs/requirements/SyRS.md) | ¿Qué debe hacer el sistema? |
+| [SRS](docs/requirements/SRS.md) | ¿Qué debe hacer el software y cómo se prueba? |
 
 ## Licencia
 
-MIT, ver [LICENSE](<plugin_source_code/LICENSE>). La forma general de las plantillas se inspira en el material BRD/PRD de [microsoft/hve-core](https://github.com/microsoft/hve-core) (CC BY 4.0); la atribución completa está en [NOTICE](<plugin_source_code/NOTICE>).
+MIT, ver [LICENSE](LICENSE). La forma general de las plantillas se inspira en el material BRD/PRD de [microsoft/hve-core](https://github.com/microsoft/hve-core) (CC BY 4.0); la atribución completa está en [NOTICE](NOTICE).
