@@ -29,6 +29,8 @@ jobs:
           tag="${GITHUB_REF_NAME#v}"
           ver=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -n1)
           test "$tag" = "$ver" || { echo "tag $tag != plugin.json $ver"; exit 1; }
+          codex=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' .codex-plugin/plugin.json | head -n1)
+          test "$tag" = "$codex" || { echo "tag $tag != Codex plugin.json $codex"; exit 1; }
       - name: All checks, including the published fingerprints
         run: |
           gofmt -l cmd internal assets.go | tee /tmp/unformatted && test ! -s /tmp/unformatted
