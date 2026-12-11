@@ -11,6 +11,8 @@ All notable changes are listed here. The format follows
 - **BREAKING:** the local web page is gone. Questions are asked as a form in the chat, one round per document ([ADR 0015](docs/adr/0015-in-chat-form-instead-of-web-page.md)). The commands `ask`, `show`, `i18n` and `set mode` are removed and the plugin opens no port.
 - **BREAKING:** only `/assistantengineer:start` is visible; status, export, board, report, transparency, verify and build are asked for in the user's own words (the skills are hidden from the menu).
 - The six sizing questions (`size-*`) no longer count against the question budget, and interview questions need a confirmed size. This fixes a budget check that could never pass.
+- Only the six ids `size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal` and `size-manual-labor` are free; any other `size-` id is refused. Answering an interview question before the size is confirmed is refused with `size-not-confirmed`. Projects saved by an older version keep their answers and tolerate the questions already asked, but no more.
+- `board --text` and `report --text` require `results accept` once the product is finished (as the old `show` did).
 - Every refusal of the helper carries a `fix` for the agent; the agent never shows internal messages to the user.
 - Documents have no approval fields and no "to be approved" marks; assumptions and approvals are asked in the chat after a short summary.
 

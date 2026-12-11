@@ -6,9 +6,11 @@ El software debe guardar el progreso del usuario, revisar la calidad de los docu
 
 ## 1. Introducción
 
-**Propósito.** Este documento especifica lo que debe hacer el software de assistantengineer, con detalle suficiente para construirlo y probarlo. Cada requisito se deriva de un requisito del sistema (SyRS v0.1) y lleva sus criterios de aceptación.
+**Propósito.** Este documento especifica lo que debe hacer el software de assistantengineer, con detalle suficiente para construirlo y probarlo. Cada requisito se deriva de un requisito del sistema (SyRS v0.2) y lleva sus criterios de aceptación.
 
 **Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
+
+**Cambios respecto a la v0.1 (primera prueba de uso, 11 de diciembre de 2026).** Se retira la interfaz web local y la API HTTP y con ellas los requisitos **SwR-051, SwR-052, SwR-053, SwR-064, SwR-067, SwR-068, SwR-069, SwR-070, SwR-071, SwR-072 y SwR-077**. Se eliminaron del documento (los comprobadores de conformidad exigen una prueba por cada id presente) y sus ids no se reutilizan; esta lista es el registro de su retirada. Se reescriben SwR-021, SwR-024 y SwR-073 (el tablero ya no se sirve por HTTP) y se añaden los SwR-081 a SwR-089. Se acota la regla de las preguntas de tamaño (SwR-082): lista cerrada de seis ids y migración de proyectos antiguos sin perder respuestas.
 
 **Nota sobre esta versión.** Documento reconstruido el 9 de diciembre de 2026 a partir de la SyRS v0.1, el StRS v0.2 y el código existente. Los valores de la sección 6 fueron propuestos en la reconstrucción y confirmados por el autor el 9 de diciembre de 2026.
 
@@ -391,11 +393,14 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-061, SyR-075
   - Acceptance:
     - Dado un lote de 7 preguntas con 3 respondidas, cuando se ejecuta `next`, entonces devuelve la cuarta y `answer list` muestra las 3 respuestas.
-- **SwR-082** (Debe) Las preguntas con id `size-*` no cuentan para el límite de preguntas, solo se admiten en la fase `brs`, y cualquier otra pregunta de `brs` o `strs` se rechaza con `size-not-confirmed` mientras el tamaño no esté confirmado.
+- **SwR-082** (Debe) Solo las seis preguntas de tamaño (`size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal`, `size-manual-labor`) no cuentan para el límite de preguntas y solo se admiten en la fase `brs`; cualquier otro id que empiece por `size-` se rechaza. Cualquier otra pregunta de `brs` o `strs`, al encolarla o al responderla, se rechaza con `size-not-confirmed` mientras el tamaño no esté confirmado. Un proyecto guardado con una versión anterior conserva sus respuestas y se le tolera el número de preguntas ya hechas, pero no más.
   - Trace: SyR-076
   - Acceptance:
     - Dadas 6 preguntas de tamaño y 7 de contenido en un proyecto pequeño, cuando se revisa `question-budget`, entonces pasa.
     - Dada una pregunta de contenido del BRS sin tamaño confirmado, cuando se encola, entonces se rechaza con `size-not-confirmed`.
+    - Dada una pregunta de contenido sin tamaño confirmado, cuando se registra su respuesta, entonces se rechaza con `size-not-confirmed` y no con `limit-reached`.
+    - Dado el id `size-features`, cuando se encola o se responde, entonces se rechaza o cuenta contra el límite como cualquier pregunta de contenido.
+    - Dado un proyecto de una versión anterior con 9 preguntas de contenido y tamaño pequeño, cuando se revisa `question-budget`, entonces pasa; y cuando se añade una décima, entonces falla.
 - **SwR-083** (Debe) Todo rechazo del núcleo con código distinto de 0 incluye el campo `fix` con la acción siguiente para el agente.
   - Trace: SyR-082
   - Acceptance:
@@ -522,6 +527,6 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 ## 7. Contexto para el agente que construye
 
 - Orden de construcción sugerido: estado y fases (4.3 a 4.5), analizador de documentos (4.6 y 4.7), pruebas y tablero (4.8), exportación y diagramas (4.9), seguridad y formulario en el chat (4.10 y 4.12).
-- Las suposiciones y decisiones del proyecto están en el StRS v0.2 (§7) y en la SyRS v0.1 (§3 y §6).
+- Las suposiciones y decisiones del proyecto están en el StRS v0.3 (§7) y en la SyRS v0.2 (§3 y §6).
 - Prioridad: todos los requisitos son **Debe**, salvo SwR-024, SwR-033 y SwR-045 (**Debería**).
 - El código existente en `plugin_source_code/internal/` ya cubre parte de estos requisitos (`state`, `reqdoc`, `sizing`, `board`, `export`, `diagram`, `security`, `gate`, `doctor`, `audit`); la construcción debe contrastarse con este documento y no al revés.

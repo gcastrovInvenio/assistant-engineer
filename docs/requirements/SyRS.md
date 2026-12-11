@@ -1,16 +1,18 @@
 # Especificación de Requisitos del Sistema (SyRS): assistantengineer
 
-9 de diciembre de 2026 · Guillermo · Versión 0.1 (reconstruida)
+11 de diciembre de 2026 · Guillermo · Versión 0.2
 
 El sistema debe convertir una idea en requisitos verificables mediante pocas preguntas cortas y sin tecnicismos, funcionando por completo en el equipo del usuario: nada sale de él por causa del plugin.
 
 ## 1. Introducción
 
-**Propósito.** Este documento traduce las necesidades de los interesados (StRS v0.2) a requisitos del sistema completo: qué debe hacer assistantengineer, con qué límites y con qué metas medibles. Es la fuente de la que se derivan los requisitos de software (SRS v0.1).
+**Propósito.** Este documento traduce las necesidades de los interesados (StRS v0.3) a requisitos del sistema completo: qué debe hacer assistantengineer, con qué límites y con qué metas medibles. Es la fuente de la que se derivan los requisitos de software (SRS v0.1).
 
-**Alcance.** El sistema es un plugin para agentes de programación. Guía una entrevista por fases (BRS → StRS), genera la SyRS y la SRS, exporta los documentos, abre una interfaz visual local, y entrega al agente el contexto aprobado para construir y probar el producto del usuario. No escribe el código del producto, no certifica cumplimiento legal y no incluye leyes de países concretos.
+**Alcance.** El sistema es un plugin para agentes de programación. Guía una entrevista por fases (BRS → StRS), genera la SyRS y la SRS, exporta los documentos, muestra las preguntas como formulario dentro del chat, y entrega al agente el contexto aprobado para construir y probar el producto del usuario. No escribe el código del producto, no certifica cumplimiento legal y no incluye leyes de países concretos.
 
-**Origen.** StRS "assistantengineer" v0.2 (8 de diciembre de 2026) y documento de diseño v2.
+**Origen.** StRS "assistantengineer" v0.3 (11 de diciembre de 2026), StRS v0.2 (8 de diciembre de 2026) y documento de diseño v2.
+
+**Cambios respecto a la v0.1 (primera prueba de uso, 11 de diciembre de 2026).** Se retira la interfaz web local y con ella los requisitos **SyR-044, SyR-045, SyR-046, SyR-057, SyR-060, SyR-062, SyR-063, SyR-064, SyR-065, SyR-070 y SyR-071**. Se eliminaron del documento para que los comprobadores de trazabilidad no los traten como pendientes de prueba; sus ids no se reutilizan y esta lista es el registro de su retirada. Se reescriben SyR-053, SyR-061, SyR-066 y SyR-067 (permisos y tablero/informe en el chat) y se añade la sección 4.13.
 
 **Nota sobre esta versión.** Los documentos originales de la SyRS y la SRS se perdieron y se reconstruyeron el 9 de diciembre de 2026 a partir del StRS v0.2 y del código existente. Los valores numéricos de la sección 6 fueron propuestos en la reconstrucción y confirmados por el autor el 9 de diciembre de 2026.
 
