@@ -8,7 +8,9 @@ El software debe guardar el progreso del usuario, revisar la calidad de los docu
 
 **Propósito.** Este documento especifica lo que debe hacer el software de assistantengineer, con detalle suficiente para construirlo y probarlo. Cada requisito se deriva de un requisito del sistema (SyRS v0.2) y lleva sus criterios de aceptación.
 
-**Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
+**Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`) y para Codex (`.codex-plugin/`, `.agents/`, `hooks/codex-hooks.json`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
+
+**Soporte para Codex (12 de diciembre de 2026).** Se añaden SwR-090 a SwR-093 (empaquetado de Codex, guía neutral, compilación dentro del proyecto y aviso de inicio). El alcance incluye ahora `.codex-plugin/`, `.agents/` y `hooks/codex-hooks.json`.
 
 **Cambios respecto a la v0.1 (primera prueba de uso, 11 de diciembre de 2026).** Se retira la interfaz web local y la API HTTP y con ellas los requisitos **SwR-051, SwR-052, SwR-053, SwR-064, SwR-067, SwR-068, SwR-069, SwR-070, SwR-071, SwR-072 y SwR-077**. Se eliminaron del documento (los comprobadores de conformidad exigen una prueba por cada id presente) y sus ids no se reutilizan; esta lista es el registro de su retirada. Se reescriben SwR-021, SwR-024 y SwR-073 (el tablero ya no se sirve por HTTP) y se añaden los SwR-081 a SwR-089. Se acota la regla de las preguntas de tamaño (SwR-082): lista cerrada de seis ids y migración de proyectos antiguos sin perder respuestas.
 
@@ -432,6 +434,26 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Acceptance:
     - Dada una fase con la revisión superada, cuando se ejecuta `request`, entonces `next` no pide abrir el archivo y menciona el resumen en el chat.
 
+- **SwR-090** (Debe) El repositorio incluye el manifiesto de Codex (`.codex-plugin/plugin.json`) y su catálogo (`.agents/plugins/marketplace.json`), JSON válido, con el mismo nombre y la misma versión que los de Claude Code, sin declarar servidores MCP, aplicaciones ni direcciones de red.
+  - Trace: SyR-083
+  - Acceptance:
+    - Dados los manifiestos de Claude Code y de Codex, cuando se comparan, entonces nombre y versión coinciden con `Version` del programa.
+    - Dado el manifiesto de Codex, cuando se analiza, entonces no contiene `mcpServers`, `apps` ni direcciones `http`.
+- **SwR-091** (Debe) Las skills definen la carpeta del plugin (`<root>`) por la ubicación de la skill y nombran `${CLAUDE_PLUGIN_ROOT}` solo como alternativa, nombran la herramienta de preguntas de cada anfitrión con la lista numerada como último recurso, y el aviso de inicio indica la ruta del lanzador.
+  - Trace: SyR-084
+  - Acceptance:
+    - Dadas las skills, cuando se revisan, entonces ninguna ejecuta el lanzador solo con `${CLAUDE_PLUGIN_ROOT}`.
+    - Dado un proyecto en curso, cuando se ejecuta `hook session-start`, entonces el texto contiene la ruta del lanzador.
+- **SwR-092** (Debe) El lanzador fija `GOCACHE`, `GOTMPDIR`, `GOPATH` y `XDG_CONFIG_HOME` en una carpeta temporal dentro de `.assistantengineer/` (o del directorio de caché de pruebas), la borra tras compilar y usa `-buildvcs=false`, de modo que no escribe fuera de la carpeta del proyecto.
+  - Trace: SyR-085
+  - Acceptance:
+    - Dado un `HOME` sin permiso de escritura, cuando se ejecuta el lanzador por primera vez, entonces el programa se compila y `HOME` sigue vacío.
+- **SwR-093** (Debe) La configuración del aviso de inicio para Codex (`hooks/codex-hooks.json`) usa `${PLUGIN_ROOT}`, y el script `hooks/session-start.sh` localiza el lanzador por su propia ubicación, sin depender de variables del anfitrión.
+  - Trace: SyR-083, SyR-084
+  - Acceptance:
+    - Dado el script sin ninguna variable de anfitrión definida, cuando se ejecuta fuera de un proyecto, entonces no imprime nada y termina bien.
+    - Dado `hooks/codex-hooks.json`, cuando se analiza, entonces es JSON válido y su orden usa `PLUGIN_ROOT`.
+
 ## 5. Plan de pruebas
 
 Cada requisito tiene al menos una prueba automatizada (T) o una inspección documentada (I). El archivo `tests.json` del código reproduce esta tabla.
@@ -516,6 +538,10 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 | SwR-087 | Reformulación formal y respuesta única | T |
 | SwR-088 | Plantillas sin aprobación | T |
 | SwR-089 | `request` sin abrir el archivo | T |
+| SwR-090 | Manifiesto y catálogo de Codex | T |
+| SwR-091 | Guía neutral respecto al anfitrión | T |
+| SwR-092 | Compilación dentro del proyecto | T |
+| SwR-093 | Aviso de inicio para Codex | T |
 
 ## 6. Valores propuestos por la reconstrucción (confirmados)
 

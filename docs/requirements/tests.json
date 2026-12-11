@@ -692,6 +692,41 @@
    "covers": [
     "SwR-089"
    ]
+  },
+  {
+   "id": "T-090-1",
+   "name": "TestCodexManifestsAreWellFormed",
+   "covers": [
+    "SwR-090"
+   ]
+  },
+  {
+   "id": "T-091-1",
+   "name": "TestGuidanceIsHostNeutral",
+   "covers": [
+    "SwR-091"
+   ]
+  },
+  {
+   "id": "T-091-2",
+   "name": "TestSessionStartHookNamesTheLauncher",
+   "covers": [
+    "SwR-091"
+   ]
+  },
+  {
+   "id": "T-092-1",
+   "name": "TestLauncherBuildsInsideTheProject",
+   "covers": [
+    "SwR-092"
+   ]
+  },
+  {
+   "id": "T-093-1",
+   "name": "TestCodexHookFileAndScript",
+   "covers": [
+    "SwR-093"
+   ]
   }
  ]
 }

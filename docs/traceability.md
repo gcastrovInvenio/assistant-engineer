@@ -12,7 +12,7 @@ go run ./cmd/assistantengineer --dir docs trace --md
 
 | ID | Text | Traces to | Covered by |
 |---|---|---|---|
-| StR-01 | El usuario necesita usar el plugin en la herramienta que ya usa. Versión 1: Claude Code. D… |  | SyR-001, SyR-002 |
+| StR-01 | El usuario necesita usar el plugin en la herramienta que ya usa. Versión 1: Claude Code. D… |  | SyR-001, SyR-002, SyR-083, SyR-084, SyR-085 |
 | StR-02 | El usuario necesita que todo lo que el agente le escriba esté en su idioma. (Diseño v2) |  | SyR-007, SyR-008 |
 | StR-03 | El usuario necesita responder pocas preguntas en cada fase de entrevista (BRS y StRS), aju… |  | SyR-013, SyR-014, SyR-015, SyR-016, SyR-076 |
 | StR-04 | El usuario necesita responder sin escribir textos largos: opción única, casillas, escala, … |  | SyR-017 |
@@ -30,7 +30,7 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | StR-13 | Cuando el agente termina de construir el producto que el usuario pidió, el usuario necesit… |  | SyR-038 |
 | StR-14 | El usuario necesita los documentos en DOCX (por defecto), ODT o Markdown, con diagramas qu… |  | SyR-040, SyR-041, SyR-042, SyR-043 |
 | StR-23 | Si una prueba falla, el usuario necesita una explicación simple de qué ocurre y de que el … |  | SyR-037 |
-| StR-15 | El usuario necesita la garantía de que el plugin no envía su información fuera de su equip… |  | SyR-004, SyR-041, SyR-047, SyR-048, SyR-051, SyR-052 |
+| StR-15 | El usuario necesita la garantía de que el plugin no envía su información fuera de su equip… |  | SyR-004, SyR-041, SyR-047, SyR-048, SyR-051, SyR-052, SyR-085 |
 | StR-16 | El usuario necesita poder comprobar por sí mismo, o mediante alguien de confianza, que el … |  | SyR-003, SyR-008, SyR-048, SyR-049, SyR-050, SyR-051, SyR-052, SyR-053 |
 | StR-17 | Las plataformas necesitan que el plugin no contenga ejecutables y pase sus filtros de segu… |  | SyR-003, SyR-004, SyR-053 |
 | StR-18 | Si el proyecto usa datos personales, el usuario necesita una advertencia y la sugerencia d… |  | SyR-031, SyR-032 |
@@ -63,7 +63,7 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | StR-11 | *Dada* una funcionalidad del SRS, *cuando* el agente la construye, *entonces* existen prue… |  | SyR-028, SyR-034, SyR-035, SyR-036 |
 | StR-13 | *Dado* que el agente terminó de construir el producto que el usuario pidió, *cuando* el us… |  | SyR-038 |
 | StR-14 | *Dado* que el usuario respondió todo en el chat, *cuando* exporta un documento a DOCX u OD… |  | SyR-040, SyR-041, SyR-042, SyR-043 |
-| StR-15 | *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *ento… |  | SyR-004, SyR-041, SyR-047, SyR-048, SyR-051, SyR-052 |
+| StR-15 | *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *ento… |  | SyR-004, SyR-041, SyR-047, SyR-048, SyR-051, SyR-052, SyR-085 |
 | StR-19 | *Dado* que falla la exportación a DOCX, *cuando* el usuario pide el documento, *entonces* … |  | SyR-011, SyR-023, SyR-036, SyR-043, SyR-054, SyR-055 |
 | StR-22 | *Dado* que el usuario delega una pregunta, *cuando* el agente responde por él, *entonces* … |  | SyR-021 |
 | StR-23 | *Dado* que una prueba falla, *cuando* se informa al usuario, *entonces* recibe una explica… |  | SyR-037 |
@@ -156,6 +156,9 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SyR-080 | Las instrucciones del agente le exigen reescribir en lenguaje formal el texto informal del… | StR-38 | SwR-087 |
 | SyR-081 | Los documentos no contienen campos de aprobación ni marcas "por aprobar"; el sistema indic… | StR-39 | SwR-088, SwR-089 |
 | SyR-082 | Todo rechazo del sistema incluye la acción siguiente para el agente (`fix`), y las instruc… | StR-40 | SwR-083 |
+| SyR-083 | El sistema se distribuye también como plugin de Codex, desde la misma fuente y con la mism… | StR-01 | SwR-090, SwR-093 |
+| SyR-084 | Las instrucciones al agente no dependen de una variable ni de una herramienta propia de un… | StR-01 | SwR-091, SwR-093 |
+| SyR-085 | La compilación del programa auxiliar solo escribe dentro de la carpeta del proyecto (`.ass… | StR-01, StR-15 | SwR-092 |
 | SwR-001 | El repositorio separa el núcleo (`internal/*`) de la capa de plataforma (`.claude-plugin/`… | SyR-001, SyR-002 |  |
 | SwR-002 | Un script de verificación (`scripts/check-source-only`) falla si el repositorio contiene a… | SyR-003 |  |
 | SwR-003 | `go.mod` declara `go 1.22` y ninguna dependencia externa, y el núcleo compila sin acceso a… | SyR-004 |  |
@@ -226,7 +229,7 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SwR-079 | `template ci` devuelve un flujo de integración continua con un trabajo de pruebas y otro d… | SyR-073 |  |
 | SwR-080 | `readme` escribe `README.md` en la raíz del proyecto con título centrado escrito con espac… | SyR-074 |  |
 | SwR-081 | `queue --file` guarda el lote completo de preguntas de una ronda, rechaza ids repetidos y … | SyR-061, SyR-075 |  |
-| SwR-082 | Las preguntas con id `size-*` no cuentan para el límite de preguntas, solo se admiten en l… | SyR-076 |  |
+| SwR-082 | Solo las seis preguntas de tamaño (`size-months`, `size-users`, `size-architecture`, `size… | SyR-076 |  |
 | SwR-083 | Todo rechazo del núcleo con código distinto de 0 incluye el campo `fix` con la acción sigu… | SyR-082 |  |
 | SwR-084 | `init --name <nombre>` crea la carpeta con el nombre en snake_case (minúsculas, sin tildes… | SyR-079 |  |
 | SwR-085 | `status` en una carpeta sin proyecto lista los proyectos de las subcarpetas inmediatas, y … | SyR-079 |  |
@@ -234,4 +237,8 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SwR-087 | Las instrucciones del agente incluyen la skill `formal-restatement` (reescribir en lenguaj… | SyR-080, SyR-077 |  |
 | SwR-088 | Las plantillas de los cuatro documentos no contienen sección de aprobación ni columnas "Ap… | SyR-081 |  |
 | SwR-089 | `request <fase>` indica al agente que no pida abrir el archivo y que resuma el documento e… | SyR-081 |  |
+| SwR-090 | El repositorio incluye el manifiesto de Codex (`.codex-plugin/plugin.json`) y su catálogo … | SyR-083 |  |
+| SwR-091 | Las skills definen la carpeta del plugin (`<root>`) por la ubicación de la skill y nombran… | SyR-084 |  |
+| SwR-092 | El lanzador fija `GOCACHE`, `GOTMPDIR`, `GOPATH` y `XDG_CONFIG_HOME` en una carpeta tempor… | SyR-085 |  |
+| SwR-093 | La configuración del aviso de inicio para Codex (`hooks/codex-hooks.json`) usa `${PLUGIN_R… | SyR-083, SyR-084 |  |
 

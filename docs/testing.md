@@ -98,6 +98,10 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-087 | TestGuidanceCarriesTheNewRules |
 | SwR-088 | TestTemplatesHaveNoApprovalFields, TestLintRejectsToBeApproved |
 | SwR-089 | TestRequestDoesNotSendTheUserToTheFile |
+| SwR-090 | TestCodexManifestsAreWellFormed |
+| SwR-091 | TestGuidanceIsHostNeutral, TestSessionStartHookNamesTheLauncher |
+| SwR-092 | TestLauncherBuildsInsideTheProject |
+| SwR-093 | TestCodexHookFileAndScript |
 
 ## Not covered by automated tests
 
