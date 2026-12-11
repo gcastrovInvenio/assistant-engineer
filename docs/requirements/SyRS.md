@@ -12,6 +12,8 @@ El sistema debe convertir una idea en requisitos verificables mediante pocas pre
 
 **Origen.** StRS "assistantengineer" v0.3 (11 de diciembre de 2026), StRS v0.2 (8 de diciembre de 2026) y documento de diseño v2.
 
+**Soporte para Codex (12 de diciembre de 2026).** Se añaden SyR-083 a SyR-085 para distribuir el plugin también en Codex sin tocar el núcleo (SyR-002). Se redactaron a partir de la documentación de Codex, sin pruebas en un Codex instalado.
+
 **Cambios respecto a la v0.1 (primera prueba de uso, 11 de diciembre de 2026).** Se retira la interfaz web local y con ella los requisitos **SyR-044, SyR-045, SyR-046, SyR-057, SyR-060, SyR-062, SyR-063, SyR-064, SyR-065, SyR-070 y SyR-071**. Se eliminaron del documento para que los comprobadores de trazabilidad no los traten como pendientes de prueba; sus ids no se reutilizan y esta lista es el registro de su retirada. Se reescriben SyR-053, SyR-061, SyR-066 y SyR-067 (permisos y tablero/informe en el chat) y se añade la sección 4.13.
 
 **Nota sobre esta versión.** Los documentos originales de la SyRS y la SRS se perdieron y se reconstruyeron el 9 de diciembre de 2026 a partir del StRS v0.2 y del código existente. Los valores numéricos de la sección 6 fueron propuestos en la reconstrucción y confirmados por el autor el 9 de diciembre de 2026.
@@ -226,10 +228,16 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
   - Trace: StR-39
 - **SyR-082** (Debe) Todo rechazo del sistema incluye la acción siguiente para el agente (`fix`), y las instrucciones le prohíben mostrar al usuario mensajes internos.
   - Trace: StR-40
+- **SyR-083** (Debe) El sistema se distribuye también como plugin de Codex, desde la misma fuente y con la misma versión que el de Claude Code, añadiendo solo archivos de empaquetado (manifiesto, catálogo y configuración del aviso de inicio) y sin cambiar el núcleo.
+  - Trace: StR-01
+- **SyR-084** (Debe) Las instrucciones al agente no dependen de una variable ni de una herramienta propia de un único anfitrión: localizan el lanzador por la ubicación de la skill o por el aviso de inicio, y usan la herramienta de preguntas con opciones del anfitrión o, si no existe, una lista numerada.
+  - Trace: StR-01
+- **SyR-085** (Debe) La compilación del programa auxiliar solo escribe dentro de la carpeta del proyecto (`.assistantengineer/`), de modo que funciona con el aislamiento por defecto de Codex, que solo permite escribir en el espacio de trabajo y no tiene red.
+  - Trace: StR-01, StR-15
 
 ## 5. Fuera de alcance de la versión 1
 
-- Soporte para Antigravity, Codex y OpenCode (previsto, vía SyR-002).
+- Soporte para Antigravity y OpenCode (previsto, vía SyR-002). Codex se añade en la versión 0.2 (SyR-083 a SyR-085).
 - "¿Por qué?" en cada decisión y paquete para la empresa (StRS §7.3, propuestas 3 y 4).
 - Revisión externa de seguridad (StRS §7.1, propuesta 7).
 

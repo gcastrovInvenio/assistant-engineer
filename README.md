@@ -44,6 +44,16 @@ Para probarlo sin instalarlo, desde la raíz de este repositorio:
 claude --plugin-dir .
 ```
 
+### Codex
+
+Instalación **experimental**: el empaquetado está escrito según la documentación pública de Codex y todavía no se ha probado en un Codex instalado.
+
+```bash
+codex plugin marketplace add gcastrovInvenio/assistant-engineer
+```
+
+Después abre `codex`, entra en `/plugins` e instala `assistantengineer`. Codex no tiene comandos de plugin: para empezar escribe `$assistantengineer` seguido de tu idea. El aviso al reanudar un proyecto es un hook que Codex te pedirá aprobar en `/hooks`; si no lo apruebas, el plugin funciona igual y se reanuda al invocar la skill.
+
 ## Actualizar
 
 Los marketplaces de terceros no se actualizan solos. Para traer la última versión publicada:

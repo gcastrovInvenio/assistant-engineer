@@ -1,0 +1,30 @@
+{
+  "name": "assistantengineer",
+  "version": "0.1.0",
+  "description": "A guided interview that turns an idea into reviewed, traceable requirements documents (business, stakeholder, system, software) before any code is written. Made for people without technical training. Everything runs on your computer.",
+  "author": {
+    "name": "Guillermo"
+  },
+  "license": "MIT",
+  "keywords": [
+    "requirements",
+    "interview",
+    "specification",
+    "non-technical",
+    "privacy",
+    "local-first"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "Assistant Engineer",
+    "shortDescription": "Turn an idea into reviewed requirements documents, then build it",
+    "longDescription": "A guided interview for people without technical training. It asks short questions, writes four reviewed and traceable requirements documents, and only then builds and tests the product. Everything runs on your computer.",
+    "developerName": "Guillermo",
+    "category": "Productivity",
+    "logo": "./.claude-plugin/icon.png",
+    "defaultPrompt": [
+      "Use $assistantengineer to define my idea: "
+    ]
+  }
+}

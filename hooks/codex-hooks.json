@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/hooks/session-start.sh\"",
+            "timeout": 20,
+            "statusMessage": "Looking for a requirements project in progress"
+          }
+        ]
+      }
+    ]
+  }
+}

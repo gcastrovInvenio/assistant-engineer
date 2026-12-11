@@ -14,6 +14,10 @@ Claude Code 2.1.292 or newer. The same works inside a session as `/plugin instal
 
 To pin a release, add the marketplace at a tag first (`claude plugin marketplace add gcastrovInvenio/assistant-engineer#v0.1.0`) and then install from it. Not yet tested: whether `--marketplace` accepts the `#tag` form directly. The helper is compiled on first use on each user's machine (Go 1.22+ required, offline).
 
+## Codex
+
+`.agents/plugins/marketplace.json` lists the same plugin with `"source": {"source": "local", "path": "./"}`, and `.codex-plugin/plugin.json` is its manifest (same name and version; `TestCodexManifestsAreWellFormed` keeps them equal and `scripts/release.sh` bumps all three). Users add the repository with `codex plugin marketplace add gcastrovInvenio/assistant-engineer` and install from `/plugins`. This was written from Codex's documentation and not tried. Plugins that bundle hooks are not eligible for Codex's public directory; remove `hooks` from `.codex-plugin/plugin.json` before applying there. See [platforms.md](platforms.md).
+
 ## Where Claude Code and claude.ai differ
 
 The launcher lives in `launcher/`, not `bin/`: the plugin validator warns that claude.ai refuses plugins with files in `bin/`, while Claude Code accepts them. With `launcher/` the same package can later be offered on claude.ai. `claude plugin validate .` still prints one harmless warning: `CLAUDE.md` at the root is for contributors to this repository and is not loaded as plugin context. The manifest declares `"network": {"hosts": []}` because the plugin reaches no host.
@@ -26,7 +30,7 @@ Semantic Versioning: `MAJOR.MINOR.PATCH`.
 - MINOR: new behaviour that is backward compatible.
 - PATCH: fixes and wording.
 
-The version lives in three places that must be equal: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `Version` in `internal/cli/cli.go`. `TestVersionMatchesPluginManifest` fails when they differ. Only `scripts/release.sh` changes them.
+The version lives in four places that must be equal: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json` and `Version` in `internal/cli/cli.go`. `TestVersionMatchesPluginManifest` fails when they differ. Only `scripts/release.sh` changes them.
 
 ## Making a release
 

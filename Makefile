@@ -33,7 +33,7 @@ lint: ## every linter that is installed; the others are skipped
 	@if command -v golangci-lint >/dev/null 2>&1; then golangci-lint run; else echo "golangci-lint not found; skipped"; fi
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck launcher/ae hooks/session-start.sh scripts/check-source-only scripts/release.sh; else echo "shellcheck not found; skipped"; fi
 	@if command -v actionlint >/dev/null 2>&1; then actionlint; else echo "actionlint not found; skipped"; fi
-	@if command -v biome >/dev/null 2>&1; then biome lint .claude-plugin hooks checklists; else echo "biome not found; skipped"; fi
+	@if command -v biome >/dev/null 2>&1; then biome lint .claude-plugin .codex-plugin .agents hooks checklists; else echo "biome not found; skipped"; fi
 
 check: fmt-check vet test audit lint validate ## everything that must pass before a commit
 

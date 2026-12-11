@@ -327,7 +327,7 @@ func TestAgentInstructionsExist(t *testing.T) {
 
 // SwR-001: the core never imports or reads the platform layer.
 func TestCoreDoesNotDependOnThePlatform(t *testing.T) { // SwR-001
-	platform := regexp.MustCompile(`"(\.claude-plugin|commands|skills|hooks)[/"]`)
+	platform := regexp.MustCompile(`"(\.claude-plugin|\.codex-plugin|\.agents|commands|skills|hooks)[/"]`)
 	files, _ := filepath.Glob(filepath.Join(root(t), "internal", "*", "*.go"))
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
@@ -475,5 +475,143 @@ func TestGuidanceCarriesTheNewRules(t *testing.T) { // SwR-087
 		if !strings.Contains(read(t, f), "/goal") {
 			t.Errorf("%s must explain /goal", f)
 		}
+	}
+}
+
+// versionOf reads a "version" field from a JSON manifest.
+func versionOf(t *testing.T, rel string) (string, map[string]any) {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal([]byte(read(t, rel)), &m); err != nil {
+		t.Fatalf("%s: %v", rel, err)
+	}
+	v, _ := m["version"].(string)
+	return v, m
+}
+
+// SwR-090: the Codex package has the same name and version as the Claude Code
+// one, and declares no network, no MCP server and no app.
+func TestCodexManifestsAreWellFormed(t *testing.T) { // SwR-090
+	claudeVersion, claude := versionOf(t, ".claude-plugin/plugin.json")
+	codexVersion, codex := versionOf(t, ".codex-plugin/plugin.json")
+	cli := regexp.MustCompile(`const Version = "([0-9.]+)"`).FindStringSubmatch(read(t, "internal/cli/cli.go"))
+	if cli == nil || cli[1] != claudeVersion || codexVersion != claudeVersion {
+		t.Errorf("versions differ: program %v, claude %s, codex %s", cli, claudeVersion, codexVersion)
+	}
+	if codex["name"] != claude["name"] {
+		t.Errorf("plugin names differ: %v and %v", codex["name"], claude["name"])
+	}
+	raw := read(t, ".codex-plugin/plugin.json") + read(t, ".agents/plugins/marketplace.json")
+	for _, bad := range []string{"mcpServers", "\"apps\"", "http://", "https://"} {
+		if strings.Contains(raw, bad) {
+			t.Errorf("the Codex package must not contain %s", bad)
+		}
+	}
+	for _, key := range []string{"skills", "hooks"} {
+		path, _ := codex[key].(string)
+		if path == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root(t), filepath.FromSlash(path))); err != nil {
+			t.Errorf("the Codex manifest points %s at %s, which does not exist", key, path)
+		}
+	}
+	mv, market := versionOf(t, ".agents/plugins/marketplace.json")
+	_ = mv
+	plugins, _ := market["plugins"].([]any)
+	if len(plugins) != 1 {
+		t.Fatalf("the Codex catalogue lists one plugin, found %d", len(plugins))
+	}
+	entry, _ := plugins[0].(map[string]any)
+	if entry["name"] != claude["name"] {
+		t.Errorf("the catalogue names %v, the plugin is %v", entry["name"], claude["name"])
+	}
+}
+
+// SwR-091: no skill depends only on a variable that one host defines.
+func TestGuidanceIsHostNeutral(t *testing.T) { // SwR-091
+	skills, _ := filepath.Glob(filepath.Join(root(t), "skills", "*", "SKILL.md"))
+	for _, f := range skills {
+		b, _ := os.ReadFile(f)
+		if strings.Contains(string(b), `sh "${CLAUDE_PLUGIN_ROOT}`) {
+			t.Errorf("%s runs the launcher only through ${CLAUDE_PLUGIN_ROOT}", f)
+		}
+	}
+	main := read(t, "skills/assistantengineer/SKILL.md")
+	for _, w := range []string{`sh "<root>/launcher/ae"`, "two levels above", "${CLAUDE_PLUGIN_ROOT}", "numbered list", "AskUserQuestion"} {
+		if !strings.Contains(main, w) {
+			t.Errorf("the main skill no longer says %q", w)
+		}
+	}
+	if !strings.Contains(read(t, "skills/build-and-verify/SKILL.md"), `sh "<root>/launcher/ae"`) {
+		t.Error("build-and-verify must use <root> for the launcher")
+	}
+}
+
+// SwR-092: the first build writes nothing outside the project folder, even when
+// the user's home folder is empty and Go's default cache would have to go there.
+func TestLauncherBuildsInsideTheProject(t *testing.T) { // SwR-092
+	sh := shell(t)
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("no go")
+	}
+	script := read(t, "launcher/ae")
+	for _, w := range []string{"GOCACHE=", "GOTMPDIR=", "GOPATH=", "XDG_CONFIG_HOME=", "-buildvcs=false"} {
+		if !strings.Contains(script, w) {
+			t.Errorf("launcher/ae no longer sets %s", w)
+		}
+	}
+	home := t.TempDir()
+	project := t.TempDir()
+	var env []string
+	for _, kv := range os.Environ() {
+		switch strings.SplitN(kv, "=", 2)[0] {
+		case "HOME", "XDG_CACHE_HOME", "GOCACHE", "GOPATH", "GOMODCACHE", "GOFLAGS", "GOTMPDIR", "AE_CACHE_DIR", "AE_PROJECT_DIR":
+		default:
+			env = append(env, kv)
+		}
+	}
+	c := exec.Command(sh, filepath.Join(root(t), "launcher", "ae"), "--dir", project, "version")
+	c.Env = append(env, "HOME="+home)
+	if out, err := c.CombinedOutput(); err != nil || !strings.Contains(string(out), "0.1.0") {
+		t.Fatalf("the first run must build and answer: %v %s", err, out)
+	}
+	if left, _ := os.ReadDir(home); len(left) != 0 {
+		t.Errorf("the build wrote into the home folder: %v", left)
+	}
+	if _, err := os.Stat(filepath.Join(project, ".assistantengineer", "bin")); err != nil {
+		t.Errorf("the program must be cached inside the project: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(project, ".assistantengineer", "bin", "scratch")); err == nil {
+		t.Error("the scratch folder must be removed after a successful build")
+	}
+}
+
+// SwR-093: the Codex hook file and the script that it starts.
+func TestCodexHookFileAndScript(t *testing.T) { // SwR-093
+	var cfg struct {
+		Hooks map[string][]struct {
+			Matcher string
+			Hooks   []struct{ Type, Command string }
+		}
+	}
+	if err := json.Unmarshal([]byte(read(t, "hooks/codex-hooks.json")), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	groups := cfg.Hooks["SessionStart"]
+	if len(groups) != 1 || len(groups[0].Hooks) != 1 || !strings.Contains(groups[0].Hooks[0].Command, "${PLUGIN_ROOT}/hooks/session-start.sh") {
+		t.Fatalf("the Codex hook must start session-start.sh through ${PLUGIN_ROOT}: %+v", cfg)
+	}
+	script := read(t, "hooks/session-start.sh")
+	if strings.Contains(script, "CLAUDE_PLUGIN_ROOT") {
+		t.Error("session-start.sh must find the plugin from its own location, not from a host variable")
+	}
+	// silent outside a project, with no host variable at all
+	sh := shell(t)
+	c := exec.Command(sh, filepath.Join(root(t), "hooks", "session-start.sh"))
+	c.Dir = t.TempDir()
+	c.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir()}
+	if out, err := c.CombinedOutput(); err != nil || len(out) != 0 {
+		t.Fatalf("the hook must print nothing and succeed outside a project: %v %q", err, out)
 	}
 }

@@ -18,6 +18,9 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- Codex support, from the same source: `.codex-plugin/plugin.json`, the catalogue `.agents/plugins/marketplace.json` and `hooks/codex-hooks.json` ([ADR 0016](docs/adr/0016-codex-packaging.md)). Written from Codex's public documentation; **not yet tried in an installed Codex**.
+- The skills find the launcher from their own location (`<root>`) instead of only `${CLAUDE_PLUGIN_ROOT}`, and the session-start note prints the launcher's path.
+- The launcher compiles the helper with Go's cache, temporary folder, module folder and usage counters inside `.assistantengineer/bin/scratch/` (removed afterwards) and with `-buildvcs=false`, so the first build writes nothing in the home folder; it no longer starts Go when the compiled helper already exists.
 - `init --name` creates the project in its own snake_case folder; `status` and the session hook find projects in subfolders.
 - Skill `formal-restatement`: informal writing is restated formally and confirmed with "Did I understand correctly?".
 - Usage section in the README: `/assistantengineer:start` and `/goal Realiza el proyecto de acuerdo a los documentos.`

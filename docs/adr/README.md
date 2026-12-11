@@ -19,3 +19,4 @@ Each record explains one decision: the context, what was decided and what follow
 | 0013 | [Own words, MIT licence, no standard names in public names](0013-own-words-mit-licence-neutral-names.md) | Accepted |
 | 0014 | [Keep the project state in one JSON file](0014-state-in-one-json-file.md) | Accepted |
 | 0015 | [Ask questions as a form in the chat, not in a web page](0015-in-chat-form-instead-of-web-page.md) | Accepted |
+| 0016 | [One repository, two packaging layers (Claude Code and Codex)](0016-codex-packaging.md) | Accepted |

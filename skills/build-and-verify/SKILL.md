@@ -1,10 +1,12 @@
 ---
 name: build-and-verify
-description: How to build the product from the approved documents, prove each requirement with tests, explain failures in plain words, show the board and the security report, and decide when the product is finished. Use after all four documents are approved and the user asks to build, or writes /goal to carry out the project.
+description: How to build the product from the approved documents, prove each requirement with tests, explain failures in plain words, show the board and the security report, and decide when the product is finished. Use after all four documents are approved and the user asks to build, or writes /goal (or the equivalent sentence) to carry out the project.
 user-invocable: false
 ---
 
 # Build and verify
+
+`<root>` is the plugin folder defined in the `assistantengineer` skill (two levels above its `SKILL.md`; `${CLAUDE_PLUGIN_ROOT}` in Claude Code).
 
 Only start when `status` shows `phase: "build"` (all four documents approved). If not, say **once**, in one sentence, which document still needs the user's approval, ask for it with a form question (summary in the chat, then approve / I want changes) and go back to that phase. Build inside the project folder (`projectDir`) and pass `--dir <projectDir>` to every helper command.
 
@@ -30,7 +32,7 @@ List the tests once in `requirements/tests.json` (each one with the `SwR-` it co
 
 After each test run record every result, one by one:
 
-`sh "${CLAUDE_PLUGIN_ROOT}/launcher/ae" board record --test T-02 --result fail --plain "After paying, the order does not appear in the owner's list yet."`
+`sh "<root>/launcher/ae" board record --test T-02 --result fail --plain "After paying, the order does not appear in the owner's list yet."`
 
 - `--result`: `pass` or `fail`; a test without a result is `pending`.
 - A failing test **must** have `--plain`: what is happening, in plain words, no jargon, in the user's language.

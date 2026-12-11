@@ -80,6 +80,17 @@ func TestSessionStartHook(t *testing.T) {
 	}
 }
 
+// SwR-091: the note names the launcher, so a host without a plugin-folder variable can find it.
+func TestSessionStartHookNamesTheLauncher(t *testing.T) { // SwR-091
+	t.Setenv("AE_ROOT", "/opt/plugins/assistantengineer")
+	dir := t.TempDir()
+	must(t, dir, "init")
+	_, _, raw := run(t, dir, "hook", "session-start")
+	if !strings.Contains(raw, "/opt/plugins/assistantengineer/launcher/ae") {
+		t.Fatalf("the hook note must carry the launcher path: %s", raw)
+	}
+}
+
 func TestSpeedTargets(t *testing.T) {
 	dir := t.TempDir()
 	must(t, dir, "init")

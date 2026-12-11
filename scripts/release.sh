@@ -12,7 +12,7 @@ case "$V" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "version must look like 1.2.3" >&2
 cd "$(dirname "$0")/.."
 [ -z "$(git status --porcelain)" ] || { echo "the working tree must be clean" >&2; exit 1; }
 
-sed -i.bak -E "s/(\"version\": *\")[0-9]+\.[0-9]+\.[0-9]+/\1$V/" .claude-plugin/plugin.json .claude-plugin/marketplace.json
+sed -i.bak -E "s/(\"version\": *\")[0-9]+\.[0-9]+\.[0-9]+/\1$V/" .claude-plugin/plugin.json .claude-plugin/marketplace.json .codex-plugin/plugin.json
 sed -i.bak -E "s/(const Version = \")[0-9]+\.[0-9]+\.[0-9]+/\1$V/" internal/cli/cli.go
 sed -i.bak -E "s/^## \[[0-9.]+\] - Unreleased/## [$V] - $(date +%Y-%m-%d)/" CHANGELOG.md
 find . -name '*.bak' -delete
