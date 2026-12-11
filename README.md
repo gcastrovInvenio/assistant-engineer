@@ -27,19 +27,32 @@ Para quienes quieren que sus proyectos cumplan estándares de calidad robustos: 
 - Guía la construcción del producto y muestra un tablero semáforo que relaciona cada cosa pedida con sus pruebas.
 - Exporta los documentos a DOCX, ODT o Markdown, con diagramas.
 
-## Cómo usarlo
+## Instalación
 
 Necesitas [Claude Code](https://claude.com/claude-code) y [Go](https://go.dev/dl/) 1.22 o superior. Go solo se usa la primera vez, para compilar el ayudante en tu equipo.
 
-Instala con un solo comando (necesita Claude Code 2.1.292 o superior):
+Instálalo desde el marketplace, dentro de Claude Code:
 
-```bash
-claude plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer
+```text
+/plugin marketplace add gcastrovInvenio/assistant-engineer
+/plugin install assistantengineer@assistantengineer
 ```
 
-Dentro de una sesión de Claude Code también sirve `/plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer`.
+Para probarlo sin instalarlo, desde la raíz de este repositorio:
 
-Los marketplaces de terceros no se actualizan solos. Para actualizar: `claude plugin update assistantengineer@assistantengineer`. Antes de instalar puedes revisar el código fuente y, ya instalado, pedirle al asistente que verifique las huellas de la versión.
+```bash
+claude --plugin-dir .
+```
+
+## Actualizar
+
+Los marketplaces de terceros no se actualizan solos. Para traer la última versión publicada:
+
+```bash
+claude plugin update assistantengineer@assistantengineer
+```
+
+Dentro de una sesión de Claude Code también puedes usar `/plugin`. La nueva versión se aplica al reiniciar la sesión. Si lo pruebas con `--plugin-dir`, no hace falta actualizar: usa siempre el código de la carpeta.
 
 ## Uso
 
