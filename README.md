@@ -27,19 +27,32 @@ Para quienes quieren que sus proyectos cumplan estándares de calidad robustos: 
 - Guía la construcción del producto y muestra un tablero semáforo que relaciona cada cosa pedida con sus pruebas.
 - Exporta los documentos a DOCX, ODT o Markdown, con diagramas.
 
-## Cómo usarlo
+## Instalación
 
 Necesitas [Claude Code](https://claude.com/claude-code) y [Go](https://go.dev/dl/) 1.22 o superior. Go solo se usa la primera vez, para compilar el ayudante en tu equipo.
 
-Instala con un solo comando (necesita Claude Code 2.1.292 o superior):
+Instálalo desde el marketplace, dentro de Claude Code:
 
-```bash
-claude plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer
+```text
+/plugin marketplace add gcastrovInvenio/assistant-engineer
+/plugin install assistantengineer@assistantengineer
 ```
 
-Dentro de una sesión de Claude Code también sirve `/plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer`.
+El código del plugin está en [`plugin_source_code/`](<plugin_source_code/>). Para probarlo desde aquí, sin instalarlo:
 
-Los marketplaces de terceros no se actualizan solos. Para actualizar: `claude plugin update assistantengineer@assistantengineer`. Antes de instalar puedes revisar el código fuente y, ya instalado, pedirle al asistente que verifique las huellas de la versión.
+```bash
+cd plugin_source_code && claude --plugin-dir .
+```
+
+## Actualizar
+
+Los marketplaces de terceros no se actualizan solos. Para traer la última versión publicada:
+
+```bash
+claude plugin update assistantengineer@assistantengineer
+```
+
+Dentro de una sesión de Claude Code también puedes usar `/plugin`. La nueva versión se aplica al reiniciar la sesión. Si lo pruebas con `--plugin-dir`, no hace falta actualizar: usa siempre el código de la carpeta.
 
 ## Uso
 
@@ -59,15 +72,15 @@ Cuando los cuatro documentos estén aprobados, pide la construcción del product
 
 Todo lo demás (ver el avance, exportar a Word, el tablero de pruebas, el informe de seguridad, qué archivos escribe el plugin, verificarlo) se pide con tus propias palabras en el chat; no hay que recordar comandos.
 
-El progreso se guarda tras cada respuesta en `.assistantengineer/` dentro de la carpeta del proyecto y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](docs/user-guide.md).
+El progreso se guarda tras cada respuesta en `.assistantengineer/` dentro de la carpeta del proyecto y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](plugin_source_code/docs/user-guide.md).
 
 ## Pruebas
 
 ```bash
-make check
+cd plugin_source_code && make check
 ```
 
-`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 122 pruebas automáticas demuestran 76 de los 77 requisitos de software; el restante se comprueba por inspección. La tabla requisito → prueba está en [docs/testing.md](docs/testing.md).
+`make check` ejecuta formato, `go vet`, pruebas, auditoría de red y binarios, y la validación del plugin. 122 pruebas automáticas demuestran 76 de los 77 requisitos de software; el restante se comprueba por inspección. La tabla requisito → prueba está en [docs/testing.md](<plugin_source_code/docs/testing.md>).
 
 ## Seguridad y privacidad
 
@@ -76,16 +89,18 @@ make check
 - El informe de seguridad señala dónde hay un secreto, nunca su valor.
 - No puede controlar lo que el agente de programación envía a su propio proveedor de modelos.
 
-Más detalles en [SECURITY.md](SECURITY.md) y [docs/security.md](docs/security.md).
+Más detalles en [SECURITY.md](<plugin_source_code/SECURITY.md>) y [docs/security.md](<plugin_source_code/docs/security.md>).
 
 ## Requisitos
 
+Las especificaciones originales están en [`Especificaciones/`](<Especificaciones/>).
+
 | Documento | Responde a |
 |---|---|
-| [StRS](docs/requirements/StRS.md) | ¿Qué necesita cada persona? |
-| [SyRS](docs/requirements/SyRS.md) | ¿Qué debe hacer el sistema? |
-| [SRS](docs/requirements/SRS.md) | ¿Qué debe hacer el software y cómo se prueba? |
+| [StRS](<Especificaciones/StRS - assistantengineer (v0.2).md>) | ¿Qué necesita cada persona? |
+| [SyRS](<Especificaciones/SyRS - assistantengineer (v0.1).md>) | ¿Qué debe hacer el sistema? |
+| [SRS](<Especificaciones/SRS - assistantengineer (v0.1).md>) | ¿Qué debe hacer el software y cómo se prueba? |
 
 ## Licencia
 
-MIT, ver [LICENSE](LICENSE). La forma general de las plantillas se inspira en el material BRD/PRD de [microsoft/hve-core](https://github.com/microsoft/hve-core) (CC BY 4.0); la atribución completa está en [NOTICE](NOTICE).
+MIT, ver [LICENSE](<plugin_source_code/LICENSE>). La forma general de las plantillas se inspira en el material BRD/PRD de [microsoft/hve-core](https://github.com/microsoft/hve-core) (CC BY 4.0); la atribución completa está en [NOTICE](<plugin_source_code/NOTICE>).
