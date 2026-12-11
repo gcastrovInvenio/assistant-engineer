@@ -16,7 +16,7 @@ const (
 	ExitAuth      = 3 // needs the user's authorization first
 	ExitLanguage  = 4 // the user has not chosen a language yet
 	ExitCondition = 5 // a condition is not met (locked phase, product not finished, documents not approved...)
-	ExitInternal  = 6 // internal error: nothing changed, offer the chat or Markdown
+	ExitInternal  = 6 // internal error: nothing changed; tell the user one calm sentence and carry on
 )
 
 // coded is an error that carries its exit code and a machine-readable reason.
@@ -47,9 +47,13 @@ func needAuth(reason, format string, a ...any) *coded {
 	return &coded{code: ExitAuth, reason: reason, msg: fmt.Sprintf(format, a...)}
 }
 
+// fix tells the agent what to do next. It is never meant for the user.
+func (e *coded) fix(text string) *coded { return e.with("fix", text) }
+
 func needLanguage() *coded {
 	return &coded{code: ExitLanguage, reason: "language-not-chosen",
-		msg: "The user has not chosen a language yet. Ask which language they want, then run `set language <code>`."}
+		msg:   "The user has not chosen a language yet. Ask which language they want, then run `set language <code>`.",
+		extra: map[string]any{"fix": "Ask the user which language they want with a form question, then run `init --language <code>` or `set language <code>`."}}
 }
 
 func asCoded(err error) (*coded, bool) {

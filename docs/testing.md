@@ -8,7 +8,6 @@ Run everything with `make check` (format, vet, tests, audit, plugin validation) 
 |---|---|---|
 | Unit | `internal/<package>/*_test.go` | One package behaves as its requirement says |
 | Command | `internal/cli/*_test.go` | The commands the agent uses, end to end through `cli.Main`, including a full lifecycle from `init` to `done` |
-| Interface | `internal/ui/server_test.go` | The local web interface: network limits, session code, answers, closing, timeouts |
 | Conformance | `internal/conformance` | The project itself: its own SyRS and SRS pass the plugin's checks, every SwR has a proof, the launcher and the hook work, manifests and skills are well formed |
 
 The shipped source is also scanned by `internal/audit` (no outgoing connections, no compiled programs) as part of `go test`.
@@ -27,7 +26,7 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-004 | TestDoctorReportsEnvironment, TestDoctorInstallNeedsApproval |
 | SwR-005 | TestDoctorInstallNeedsApproval |
 | SwR-006 | TestLanguageComesFirst |
-| SwR-007 | TestI18nOverlayReachesTheInterface |
+| SwR-007 | inspection:skills/assistantengineer/SKILL.md |
 | SwR-008 | TestInitialPhasesAndLockedOpen |
 | SwR-009 | TestInitialPhasesAndLockedOpen |
 | SwR-010 | TestCheckRecordsGateAndListsFailures, TestAttestationRules |
@@ -43,7 +42,7 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-020 | TestProposalWithoutCrucialMarkBecomesAssumption |
 | SwR-021 | TestDelegatedAnswersAndCorrections |
 | SwR-022 | TestDelegatedAnswersAndCorrections |
-| SwR-023 | TestQuestionValidation, inspection:web/app.js |
+| SwR-023 | TestQuestionValidation, inspection:skills/interview/SKILL.md |
 | SwR-024 | TestProgressInAMediumProject |
 | SwR-025 | TestBackupRecoversDamagedFile |
 | SwR-026 | TestResumeAtTheCurrentQuestion |
@@ -71,9 +70,6 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-048 | TestDOCXContainsDiagramAndIsWellFormed, TestODTMimetypeFirstAndWellFormed |
 | SwR-049 | TestExportKeepsDiagramsWhateverTheChannel |
 | SwR-050 | TestExportFallbackWarnsAndLeavesTheStateAlone |
-| SwR-051 | TestQuestionOneAtATimeAndRoutes |
-| SwR-052 | TestQuestionOneAtATimeAndRoutes |
-| SwR-053 | TestHostAndOriginChecks |
 | SwR-054 | TestShippedSourceMakesNoOutgoingConnections, TestScanNetworkFlagsOutgoingCalls |
 | SwR-055 | TestPathsOutsideTheProjectAreRefused |
 | SwR-056 | TestTransparencyListsWhatIsWritten, TestTransparencyCreatesNothing |
@@ -84,23 +80,24 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-061 | TestInternalErrorsAndPanicsExitWithSix |
 | SwR-062 | TestTestsJSONMatchesTheProofTable |
 | SwR-063 | TestStatePerformance |
-| SwR-064 | TestFirstQuestionIsFast |
 | SwR-065 | TestLargeDocumentsAreFast |
 | SwR-066 | TestUserMessagesNeverAskForTerminalCommands |
-| SwR-067 | TestInterfaceFilesAreSelfContained |
-| SwR-068 | TestQuestionOneAtATimeAndRoutes |
-| SwR-069 | TestAnswerAndFinish |
-| SwR-070 | TestDetectionTimesFollowTheSpecification |
-| SwR-071 | TestFullLifecycle |
-| SwR-072 | TestSwitchToChat |
-| SwR-073 | TestBoardStatusesAndFinished, TestBoardAndSecurityEndpoints |
-| SwR-074 | TestWhatCannotBeCheckedIsPending, TestBoardAndSecurityEndpoints |
+| SwR-073 | TestBoardStatusesAndFinished, TestFullLifecycle |
+| SwR-074 | TestWhatCannotBeCheckedIsPending |
 | SwR-075 | TestSecretIsReportedByPlaceNeverByValue |
 | SwR-076 | TestUnreadableBinaryAndHugeFilesArePendingNeverCovered |
-| SwR-077 | inspection:skills/interview/SKILL.md, inspection:commands/show.md |
 | SwR-078 | TestDoneNeedsALinterOrARecordedRefusal |
 | SwR-079 | TestCITemplateHasCacheSlotConcurrencyAndLint |
 | SwR-080 | TestReadmeIsWrittenFromTheApprovedDocuments, TestReadmeNeedsApprovedDocuments, TestReadmeTitleAndLinksInConformance |
+| SwR-081 | TestQueueAndNextRoundTrip |
+| SwR-082 | TestSizeQuestionsDoNotCountAgainstTheBudget, TestContentQuestionsNeedConfirmedSize, TestAnswerBeforeSizeIsNotABudgetError, TestOnlyTheSixSizingIDsAreFree, TestOldProjectBlockedByTheBugIsReleasedButNotBeyond, TestConfirmSizeRecordsWhen |
+| SwR-083 | TestRefusalsCarryFix |
+| SwR-084 | TestFolderName, TestInitCreatesSnakeCaseFolder |
+| SwR-085 | TestStatusListsProjectsInSubfolders |
+| SwR-086 | TestOnlyStartIsExposed |
+| SwR-087 | TestGuidanceCarriesTheNewRules |
+| SwR-088 | TestTemplatesHaveNoApprovalFields, TestLintRejectsToBeApproved |
+| SwR-089 | TestRequestDoesNotSendTheUserToTheFile |
 
 ## Not covered by automated tests
 

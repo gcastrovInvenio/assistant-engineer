@@ -30,7 +30,7 @@ fi
 # fingerprint of everything that goes into the program
 if command -v sha256sum >/dev/null 2>&1; then SUM="sha256sum"; elif command -v shasum >/dev/null 2>&1; then SUM="shasum -a 256"; else SUM=""; fi
 if [ -n "$SUM" ]; then
-  HASH=$(cd "$ROOT" && find . -type f \( -name '*.go' -o -name go.mod -o -path './web/*' -o -path './checklists/*' -o -path './templates/*' \) ! -name '*_test.go' | LC_ALL=C sort | while read -r f; do printf '%s\n' "$f"; cat "$f"; done | $SUM | cut -c1-16)
+  HASH=$(cd "$ROOT" && find . -type f \( -name '*.go' -o -name go.mod -o -path './checklists/*' -o -path './templates/*' \) ! -name '*_test.go' | LC_ALL=C sort | while read -r f; do printf '%s\n' "$f"; cat "$f"; done | $SUM | cut -c1-16)
 else
   HASH="nohash"
 fi

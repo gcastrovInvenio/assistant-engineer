@@ -39,25 +39,27 @@ claude plugin install assistantengineer --marketplace gcastrovInvenio/assistant-
 
 Dentro de una sesión de Claude Code también sirve `/plugin install assistantengineer --marketplace gcastrovInvenio/assistant-engineer`.
 
-Los marketplaces de terceros no se actualizan solos. Para actualizar: `claude plugin update assistantengineer@assistantengineer`. Antes de instalar puedes revisar el código fuente y, con `/assistantengineer:verify`, comprobar las huellas de la versión instalada.
+Los marketplaces de terceros no se actualizan solos. Para actualizar: `claude plugin update assistantengineer@assistantengineer`. Antes de instalar puedes revisar el código fuente y, ya instalado, pedirle al asistente que verifique las huellas de la versión.
 
-Después, en la carpeta de tu proyecto:
+## Uso
+
+En la carpeta donde quieres crear el proyecto, escribe:
 
 ```text
-/assistantengineer:start una tienda que vende velas por internet
+/assistantengineer:start
 ```
 
-| Comando | Qué hace |
-|---|---|
-| `/assistantengineer:start [idea]` | Empieza o retoma la entrevista |
-| `/assistantengineer:status` | Fase actual, preguntas pendientes y aprobaciones |
-| `/assistantengineer:show` | Tablero semáforo e informe de seguridad y privacidad |
-| `/assistantengineer:export` | Exporta a DOCX (por defecto), ODT o Markdown, con diagramas |
-| `/assistantengineer:build` | Construye el producto a partir de los requisitos aprobados y lo prueba |
-| `/assistantengineer:transparency` | Qué archivos escribe el plugin y qué lee |
-| `/assistantengineer:verify` | Auditoría propia: sin red, sin binarios, huellas de archivos |
+El asistente te hace las preguntas por el chat, con opciones para elegir, y crea una carpeta con el nombre de tu proyecto en `snake_case` (por ejemplo `mi_tienda_de_velas`). No necesitas leer los documentos: te dice los supuestos, te resume cada documento y te pregunta si lo apruebas.
 
-El progreso se guarda tras cada respuesta en `.assistantengineer/` y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](docs/user-guide.md).
+Cuando los cuatro documentos estén aprobados, pide la construcción del producto con:
+
+```text
+/goal Realiza el proyecto de acuerdo a los documentos.
+```
+
+Todo lo demás (ver el avance, exportar a Word, el tablero de pruebas, el informe de seguridad, qué archivos escribe el plugin, verificarlo) se pide con tus propias palabras en el chat; no hay que recordar comandos.
+
+El progreso se guarda tras cada respuesta en `.assistantengineer/` dentro de la carpeta del proyecto y los documentos se escriben en `requirements/`. Más detalles en la [guía de usuario](docs/user-guide.md).
 
 ## Pruebas
 
@@ -69,8 +71,8 @@ make check
 
 ## Seguridad y privacidad
 
-- No abre ninguna conexión hacia fuera del equipo. La interfaz escucha solo en `127.0.0.1` y rechaza cualquier petición sin un código de un solo uso.
-- Se distribuye solo como código fuente, con la biblioteca estándar de Go; `/assistantengineer:verify` lo comprueba.
+- No abre ninguna conexión hacia fuera del equipo ni ningún puerto: las preguntas se hacen en el chat.
+- Se distribuye solo como código fuente, con la biblioteca estándar de Go; el asistente lo comprueba cuando se lo pides.
 - El informe de seguridad señala dónde hay un secreto, nunca su valor.
 - No puede controlar lo que el agente de programación envía a su propio proveedor de modelos.
 

@@ -98,7 +98,7 @@ func Check(project string, s *state.State, phase string) (*Report, error) {
 	}
 	rep.Issues = issues
 	if rep.Passed {
-		rep.Message = "All checks pass. Ask the user to review the document and approve it."
+		rep.Message = "All checks pass. Summarise the document to the user in the chat and ask whether they approve it (the user does not read the files)."
 	} else {
 		rep.Message = fmt.Sprintf("%d check(s) do not pass yet. Ask targeted follow-up questions, revise the document and check again. The next phase stays locked.", failing)
 	}
@@ -143,8 +143,8 @@ func auto(id, project string, s *state.State, set *reqdoc.Set, phase string, iss
 		if s.Size == "" {
 			return fail("size unknown")
 		}
-		if s.Asked(phase) > state.Budget(s.Size) {
-			return fail("%d questions asked, budget is %d", s.Asked(phase), state.Budget(s.Size))
+		if s.Asked(phase) > s.EffectiveBudget(phase) {
+			return fail("%d questions asked, budget is %d", s.Asked(phase), s.EffectiveBudget(phase))
 		}
 		return pass()
 	case "delegations-resolved":

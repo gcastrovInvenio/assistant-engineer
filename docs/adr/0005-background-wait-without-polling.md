@@ -1,6 +1,6 @@
 # ADR 0005: Wait for the user in a separate process
 
-- Status: Accepted
+- Status: Superseded by [ADR 0015](0015-in-chat-form-instead-of-web-page.md)
 - Date: 2026-12-09
 - Related requirements: SyR-33, SyR-38
 

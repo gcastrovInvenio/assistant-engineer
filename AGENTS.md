@@ -15,7 +15,7 @@ Read first: [docs/README.md](docs/README.md) (index), [docs/architecture.md](doc
 
 1. **Go standard library only.** No third-party import, no `go get`, no `go mod download`. `go.mod` has no `require` lines. `internal/audit` and CI fail on violations.
 2. **Source only.** Never commit a compiled program, an archive of one or a vendored binary. `dist/` is ignored.
-3. **No outgoing network call** anywhere in `cmd/` or `internal/`. The only listener is the interface server, bound to `127.0.0.1`. `TestShippedSourceMakesNoOutgoingConnections` enforces it.
+3. **No outgoing network call and no listener** anywhere in `cmd/` or `internal/`. The plugin has no web page and opens no port. `TestShippedSourceMakesNoOutgoingConnections` enforces it.
 4. **Language policy.** Everything in the repository is English, including prompts, checklists, templates and docs, except `docs/specs/*.es.md` and the four documents in `docs/requirements/` (StRS, SyRS, SRS and the test list), which are the author's Spanish originals: they are the authority, and when code and document disagree the code changes, not the document, unless the author says otherwise. Text for the user is written by the agent at run time in the user's language. The machine keys `Trace:` and `Acceptance:` stay English.
 5. **Neutral names.** No standard's name or number in the plugin name, command names, folders or file names (R-07). Write all text in our own words; never paste text from a standard.
 6. **Secrets are reported by place, never by value**, in code, logs, tests and docs.
@@ -41,7 +41,6 @@ sh launcher/ae doctor  # what the launcher sees on this computer
 | `internal/state` | project state, budgets, atomic writes |
 | `internal/gate`, `checklists/` | checklists, attestations, approval |
 | `internal/reqdoc` | parser, linter, traceability |
-| `internal/ui`, `web/` | local interface server and its three files |
 | `internal/diagram`, `internal/export` | drawing and DOCX / ODT / Markdown writers |
 | `internal/board`, `internal/security` | traffic-light board and security report |
 | `internal/audit`, `internal/doctor` | verification and environment checks |
@@ -56,7 +55,7 @@ sh launcher/ae doctor  # what the launcher sees on this computer
 - **A decision that is hard to reverse**: add an ADR (`docs/adr/template.md`).
 - **A new command**: register it in `internal/cli/cli.go`, add it to `help`, test it through `cli.Main`, and mention it in `docs/user-guide.md` if the user sees it.
 - **A new checklist item**: edit `checklists/<phase>.json`; `auto` items need code in `internal/gate`, `agent` items need a plain wording the agent can attest with a note.
-- **A new language string in the interface**: add the English default in `web/app.js` and in `skills/assistantengineer/references/ui-labels.json`.
+- **A new refusal in the helper**: it must carry a `fix` (what the agent does next); the message is never shown to the user.
 - **Version bumps** only through `scripts/release.sh`.
 
 ## Style

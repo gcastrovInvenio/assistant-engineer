@@ -1,11 +1,12 @@
 ---
 name: build-and-verify
-description: How to build the product from the approved documents, prove each requirement with tests, explain failures in plain words, show the board and the security report, and decide when the product is finished. Use after all four documents are approved and the user asks to build.
+description: How to build the product from the approved documents, prove each requirement with tests, explain failures in plain words, show the board and the security report, and decide when the product is finished. Use after all four documents are approved and the user asks to build, or writes /goal to carry out the project.
+user-invocable: false
 ---
 
 # Build and verify
 
-Only start when `status` shows `phase: "build"` (all four documents approved). If not, go back to the phase that is open.
+Only start when `status` shows `phase: "build"` (all four documents approved). If not, say **once**, in one sentence, which document still needs the user's approval, ask for it with a form question (summary in the chat, then approve / I want changes) and go back to that phase. Build inside the project folder (`projectDir`) and pass `--dir <projectDir>` to every helper command.
 
 ## Building
 
@@ -50,14 +51,12 @@ Before the build, propose linting to the user as a decision with an analogy ("li
 1. Run `report`. It looks for passwords/keys written in code (reports file and line, **never the value**), `.env` hygiene, unencrypted addresses, tests, and it lists what it cannot check as **pending**.
 2. Read the code for the risks that need judgement (`access-control`, `input-checks`, `error-messages`, `logs-no-secrets`, `personal-data-handling`, `backups`) and record honestly: `report attest --id <risk> --status covered|pending|issue --note "what I looked at"`. If you did not look, leave it pending. Anything you could not review stays **pending**, never covered.
 3. Fix `issue` items that you can; tell the user about the rest. If a key was found in code: move it to the environment, tell the user to treat it as exposed and replace it. Never print its value.
-4. Translate the item titles and notes into the user's language with `i18n set` when the report will be shown.
+4. Explain the report to the user in their language and in plain words.
 
 ## Finishing
 
 1. `done` succeeds only when the four documents are approved and all tests pass.
-2. Then **ask**: "Do you want to see the results?" Record their answer with `results accept --quote "<their words>"`; `show` refuses to run before that. If yes:
-   - interface mode: `show board` (and `show report`) in the background; the page opens a traffic-light board (each thing they asked for → its test and status: works / does not work / not checked) and the plain-language security report;
-   - chat mode: `board --text` and `report --text`.
+2. Then **ask** with a form question: "Do you want to see the results?" Record their answer with `results accept --quote "<their words>"`; `board --text` and `report --text` refuse to run before that. If yes, run both and explain them in the chat: the traffic-light board (each thing they asked for → its test and status: works / does not work / not checked) and the plain-language security report.
 3. Also **run the product** and show them it working when that makes sense (open the page, run the command), and say what to try.
 4. Write the project README with `readme [--run "<how you verified it runs>"] [--license NAME]`. It uses only the approved documents and passing tests, never overwrites an existing README (ask the user first, then `--overwrite`), and leaves a placeholder for anything not confirmed: ask the user and run it again. Translate its fixed headings if the language is not English or Spanish.
 5. Offer the document package (`export all --format docx`) for whoever reviews their product.

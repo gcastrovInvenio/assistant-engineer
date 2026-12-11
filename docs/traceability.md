@@ -14,11 +14,11 @@ go run ./cmd/assistantengineer --dir docs trace --md
 |---|---|---|---|
 | StR-01 | El usuario necesita usar el plugin en la herramienta que ya usa. Versión 1: Claude Code. D… |  | SyR-001, SyR-002 |
 | StR-02 | El usuario necesita que todo lo que el agente le escriba esté en su idioma. (Diseño v2) |  | SyR-007, SyR-008 |
-| StR-03 | El usuario necesita responder pocas preguntas en cada fase de entrevista (BRS y StRS), aju… |  | SyR-013, SyR-014, SyR-015, SyR-016 |
+| StR-03 | El usuario necesita responder pocas preguntas en cada fase de entrevista (BRS y StRS), aju… |  | SyR-013, SyR-014, SyR-015, SyR-016, SyR-076 |
 | StR-04 | El usuario necesita responder sin escribir textos largos: opción única, casillas, escala, … |  | SyR-017 |
 | StR-05 | El usuario necesita preguntas directas y sin tecnicismos. Si un término técnico es inevita… |  | SyR-019, SyR-026 |
 | StR-06 | El usuario necesita que solo se le pregunte lo crucial para la arquitectura; el resto se l… |  | SyR-012, SyR-016, SyR-018 |
-| StR-07 | El usuario necesita pausar y retomar la entrevista en otra sesión sin perder respuestas. (… |  | SyR-023, SyR-024, SyR-065 |
+| StR-07 | El usuario necesita pausar y retomar la entrevista en otra sesión sin perder respuestas. (… |  | SyR-023, SyR-024, SyR-075 |
 | StR-08 | El usuario necesita saber en qué fase está y cuántas preguntas faltan. (Tolerancia) |  | SyR-022 |
 | StR-22 | El usuario necesita poder delegar una pregunta al agente; la respuesta elegida queda como … |  | SyR-021 |
 | StR-30 | El usuario necesita que el agente genere la SyRS y la SRS a partir del BRS y la StRS aprob… |  | SyR-009, SyR-010, SyR-025, SyR-026, SyR-027 |
@@ -30,50 +30,60 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | StR-13 | Cuando el agente termina de construir el producto que el usuario pidió, el usuario necesit… |  | SyR-038 |
 | StR-14 | El usuario necesita los documentos en DOCX (por defecto), ODT o Markdown, con diagramas qu… |  | SyR-040, SyR-041, SyR-042, SyR-043 |
 | StR-23 | Si una prueba falla, el usuario necesita una explicación simple de qué ocurre y de que el … |  | SyR-037 |
-| StR-15 | El usuario necesita la garantía de que el plugin no envía su información fuera de su equip… |  | SyR-004, SyR-041, SyR-044, SyR-045, SyR-046, SyR-047, SyR-048, SyR-051, SyR-052, SyR-060 |
+| StR-15 | El usuario necesita la garantía de que el plugin no envía su información fuera de su equip… |  | SyR-004, SyR-041, SyR-047, SyR-048, SyR-051, SyR-052 |
 | StR-16 | El usuario necesita poder comprobar por sí mismo, o mediante alguien de confianza, que el … |  | SyR-003, SyR-008, SyR-048, SyR-049, SyR-050, SyR-051, SyR-052, SyR-053 |
 | StR-17 | Las plataformas necesitan que el plugin no contenga ejecutables y pase sus filtros de segu… |  | SyR-003, SyR-004, SyR-053 |
 | StR-18 | Si el proyecto usa datos personales, el usuario necesita una advertencia y la sugerencia d… |  | SyR-031, SyR-032 |
 | StR-19 | El usuario necesita que cada funcionalidad cumpla lo que pidió; una funcionalidad que no l… |  | SyR-011, SyR-023, SyR-036, SyR-043, SyR-054, SyR-055 |
-| StR-20 | El usuario necesita que el plugin responda rápido; sus propias operaciones no deben sentir… |  | SyR-056, SyR-057, SyR-058 |
+| StR-20 | El usuario necesita que el plugin responda rápido; sus propias operaciones no deben sentir… |  | SyR-056, SyR-058 |
 | StR-21 | El usuario necesita algo distinto a lo que ya existe: pensado primero para no técnicos, si… |  | SyR-059 |
 | StR-31 | Si a su equipo le falta algo para usar el plugin (R-08), el usuario necesita que el agente… |  | SyR-005, SyR-006 |
-| StR-24 | El usuario necesita una interfaz visual moderna, minimalista y simple donde responder cada… |  | SyR-044, SyR-060, SyR-061 |
-| StR-25 | El usuario necesita que el agente abra esa interfaz por sí mismo y recoja las respuestas a… |  | SyR-062 |
-| StR-26 | Si la interfaz no carga o el usuario la cierra sin responder todo, el usuario necesita que… |  | SyR-063 |
-| StR-27 | El usuario necesita poder elegir si responde en la interfaz o en el chat, y cambiar de una… |  | SyR-024, SyR-064, SyR-065 |
-| StR-28 | El usuario necesita ver en la interfaz un tablero tipo semáforo que relacione cada cosa qu… |  | SyR-066 |
-| StR-29 | Al terminar, el usuario necesita ver en la interfaz un informe en lenguaje llano de qué ri… |  | SyR-067, SyR-068, SyR-069 |
-| StR-33 | Mientras la interfaz espera sus respuestas, el usuario necesita poder seguir usando el cha… |  | SyR-070, SyR-071 |
+| StR-24 | El usuario necesita responder cada pregunta con un formulario sencillo dentro del chat (op… |  | SyR-061 |
+| StR-25 | El usuario necesita que el agente recoja las respuestas del formulario sin que él copie na… |  | SyR-075 |
+| StR-26 | Si el usuario deja el formulario a medias, necesita que el agente conserve las respuestas … |  | SyR-075 |
+| StR-27 | El usuario necesita responder todo en el chat, en una ronda de preguntas por documento (ne… |  | SyR-024, SyR-078 |
+| StR-28 | El usuario necesita ver en el chat un tablero tipo semáforo que relacione cada cosa que pi… |  | SyR-066 |
+| StR-29 | Al terminar, el usuario necesita ver en el chat un informe en lenguaje llano de qué riesgo… |  | SyR-067, SyR-068, SyR-069 |
+| StR-33 | El usuario necesita que el agente no repita el mismo mensaje de estado: si pregunta si ter… |  | SyR-077 |
 | StR-34 | El usuario necesita que el producto que se construye pase una revisión automática de calid… |  | SyR-072, SyR-073 |
 | StR-35 | El usuario necesita que su proyecto termine con un README.md que explique qué es, para qui… |  | SyR-074 |
-| StR-03 | *Dado* un proyecto clasificado como pequeño, *cuando* termina la fase, *entonces* el usuar… |  | SyR-013, SyR-014, SyR-015, SyR-016 |
-| StR-03 | *Dado* que la fase alcanzó el número de preguntas de su tamaño, *cuando* aún quedan dudas,… |  | SyR-013, SyR-014, SyR-015, SyR-016 |
+| StR-36 | El usuario necesita un único comando visible, `/assistantengineer:start`; todo lo demás lo… |  | SyR-078 |
+| StR-37 | El usuario necesita que el proyecto se cree en una carpeta propia cuyo nombre sea el del p… |  | SyR-079 |
+| StR-38 | El usuario necesita que, cuando escribe de manera informal (muletillas, modismos), el agen… |  | SyR-080 |
+| StR-39 | El usuario necesita no tener que leer los documentos: el agente le dice los supuestos, le … |  | SyR-081 |
+| StR-40 | El usuario necesita no ver nunca mensajes internos del plugin (errores, códigos, nombres d… |  | SyR-082 |
+| StR-03 | *Dado* un proyecto clasificado como pequeño, *cuando* termina la fase, *entonces* el usuar… |  | SyR-013, SyR-014, SyR-015, SyR-016, SyR-076 |
+| StR-03 | *Dado* un proyecto pequeño, *cuando* el usuario responde las 6 preguntas de tamaño y 7 del… |  | SyR-013, SyR-014, SyR-015, SyR-016, SyR-076 |
+| StR-03 | *Dado* que la fase alcanzó el número de preguntas de su tamaño, *cuando* aún quedan dudas,… |  | SyR-013, SyR-014, SyR-015, SyR-016, SyR-076 |
 | StR-04 | *Dado* cualquier pregunta del plugin, *cuando* se muestra, *entonces* puede responderse el… |  | SyR-017 |
 | StR-05 | *Dada* una pregunta con un término técnico, *cuando* se muestra, *entonces* incluye una an… |  | SyR-019, SyR-026 |
-| StR-07 | *Dado* que el usuario cerró la sesión en la pregunta 4 de la StRS, *cuando* la reabre, *en… |  | SyR-023, SyR-024, SyR-065 |
+| StR-07 | *Dado* que el usuario cerró la sesión en la pregunta 4 de la StRS, *cuando* la reabre, *en… |  | SyR-023, SyR-024, SyR-075 |
 | StR-10 | *Dado* que el usuario dice que una función debe ser "como en X", *cuando* se genera el doc… |  | SyR-029, SyR-030, SyR-047 |
 | StR-10 | *Dado* que hace falta información externa sobre un producto de referencia, *cuando* el age… |  | SyR-029, SyR-030, SyR-047 |
 | StR-11 | *Dada* una funcionalidad del SRS, *cuando* el agente la construye, *entonces* existen prue… |  | SyR-028, SyR-034, SyR-035, SyR-036 |
 | StR-13 | *Dado* que el agente terminó de construir el producto que el usuario pidió, *cuando* el us… |  | SyR-038 |
 | StR-14 | *Dado* que el usuario respondió todo en el chat, *cuando* exporta un documento a DOCX u OD… |  | SyR-040, SyR-041, SyR-042, SyR-043 |
-| StR-15 | *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *ento… |  | SyR-004, SyR-041, SyR-044, SyR-045, SyR-046, SyR-047, SyR-048, SyR-051, SyR-052, SyR-060 |
+| StR-15 | *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *ento… |  | SyR-004, SyR-041, SyR-047, SyR-048, SyR-051, SyR-052 |
 | StR-19 | *Dado* que falla la exportación a DOCX, *cuando* el usuario pide el documento, *entonces* … |  | SyR-011, SyR-023, SyR-036, SyR-043, SyR-054, SyR-055 |
 | StR-22 | *Dado* que el usuario delega una pregunta, *cuando* el agente responde por él, *entonces* … |  | SyR-021 |
 | StR-23 | *Dado* que una prueba falla, *cuando* se informa al usuario, *entonces* recibe una explica… |  | SyR-037 |
-| StR-25 | *Dado* que el agente llega a una pregunta, *cuando* abre la interfaz y el usuario responde… |  | SyR-062 |
-| StR-26 | *Dado* que el usuario cierra la interfaz tras responder 3 de 7 preguntas, *cuando* el agen… |  | SyR-063 |
-| StR-26 | *Dado* que la interfaz no carga, *cuando* el agente lo detecta, *entonces* informa al usua… |  | SyR-063 |
-| StR-27 | *Dado* que el usuario eligió responder en el chat, *cuando* llega una pregunta, *entonces*… |  | SyR-024, SyR-064, SyR-065 |
-| StR-27 | *Dado* que el usuario está respondiendo en la interfaz, *cuando* elige seguir en el chat, … |  | SyR-024, SyR-064, SyR-065 |
-| StR-28 | *Dado* un producto con funcionalidades probadas, *cuando* el usuario abre el tablero, *ent… |  | SyR-066 |
-| StR-29 | *Dado* que el producto se terminó, *cuando* el usuario abre el informe de seguridad, *ento… |  | SyR-067, SyR-068, SyR-069 |
+| StR-25 | *Dado* que el usuario respondió una pregunta, *cuando* el agente arma otro formulario, *en… |  | SyR-075 |
+| StR-26 | *Dado* que el usuario responde 3 de 7 preguntas y deja la conversación, *cuando* vuelve, *… |  | SyR-075 |
+| StR-27 | *Dado* que llega una pregunta, *cuando* el agente la hace, *entonces* la presenta como for… |  | SyR-024, SyR-078 |
+| StR-27 | *Dado* que el usuario escribe "pásamelo a Word", *cuando* el agente lo interpreta, *entonc… |  | SyR-024, SyR-078 |
+| StR-28 | *Dado* un producto con funcionalidades probadas, *cuando* el usuario pide el tablero, *ent… |  | SyR-066 |
+| StR-29 | *Dado* que el producto se terminó, *cuando* el usuario pide el informe de seguridad, *ento… |  | SyR-067, SyR-068, SyR-069 |
 | StR-29 | *Dado* que se encontró una clave escrita en el código, *cuando* se muestra el informe, *en… |  | SyR-067, SyR-068, SyR-069 |
 | StR-30 | *Dados* un BRS y una StRS aprobados, *cuando* el agente genera la SyRS y la SRS, *entonces… |  | SyR-009, SyR-010, SyR-025, SyR-026, SyR-027 |
 | StR-30 | *Dado* que el agente terminó la SyRS y la SRS, *cuando* el usuario las revisa, *entonces* … |  | SyR-009, SyR-010, SyR-025, SyR-026, SyR-027 |
 | StR-31 | *Dado* que al equipo del usuario le falta Go, *cuando* inicia el plugin, *entonces* el age… |  | SyR-005, SyR-006 |
-| StR-33 | *Dado* que la interfaz está abierta esperando respuestas, *cuando* el usuario escribe en e… |  | SyR-070, SyR-071 |
+| StR-33 | *Dado* que el usuario pregunta "¿ya terminaste?" varias veces, *cuando* el agente responde… |  | SyR-077 |
 | StR-34 | *Dado* que el producto pasó todas sus pruebas, *cuando* el agente intenta darlo por termin… |  | SyR-072, SyR-073 |
+| StR-36 | *Dado* que el plugin está instalado, *cuando* el usuario escribe "/" , *entonces* ve un so… |  | SyR-078 |
+| StR-37 | *Dado* el proyecto "Mi Tienda de Velas", *cuando* el agente lo inicia, *entonces* crea la … |  | SyR-079 |
+| StR-38 | *Dado* que el usuario escribe "pues nada, una tiendita pa' vender velas, ¿me explico?", *c… |  | SyR-080 |
+| StR-39 | *Dado* que un documento está listo, *cuando* el agente pide la aprobación, *entonces* resu… |  | SyR-081 |
+| StR-40 | *Dado* que el plugin rechaza una acción, *cuando* el agente se lo cuenta al usuario, *ento… |  | SyR-082 |
 | StR-35 | *Dado* que el producto terminó, *cuando* el agente prepara la entrega, *entonces* el READM… |  | SyR-074 |
 | SyR-001 | El sistema se distribuye como plugin de Claude Code en la versión 1. | StR-01 | SwR-001 |
 | SyR-002 | El sistema separa un núcleo común, sin dependencia de ninguna plataforma, de una capa de e… | StR-01 | SwR-001 |
@@ -118,37 +128,34 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SyR-041 | El sistema genera sus propios diagramas en el equipo del usuario, como imágenes SVG y PNG,… | StR-14, StR-15 | SwR-047 |
 | SyR-042 | El sistema incrusta los diagramas en los documentos DOCX y ODT, y los incluye también cuan… | StR-14 | SwR-048, SwR-049 |
 | SyR-043 | Si la exportación a DOCX u ODT falla, el sistema entrega el documento en Markdown con un a… | StR-19, StR-14 | SwR-050 |
-| SyR-044 | El servidor de la interfaz escucha solo en la dirección 127.0.0.1, en un puerto asignado p… | StR-15, StR-24 | SwR-051 |
-| SyR-045 | El sistema genera un código de sesión aleatorio de al menos 128 bits en cada ejecución del… | StR-15 | SwR-052 |
-| SyR-046 | El servidor valida las cabeceras Host y Origin de cada petición y no habilita acceso entre… | StR-15 | SwR-053 |
 | SyR-047 | El sistema no abre conexiones hacia fuera del equipo, no envía telemetría y no contiene có… | StR-15, StR-10 | SwR-054 |
 | SyR-048 | El sistema lee y escribe archivos solo dentro de la carpeta del proyecto del usuario. | StR-15, StR-16 | SwR-055 |
 | SyR-049 | Antes de empezar, el sistema ofrece un comando de transparencia que muestra qué archivos c… | StR-16 | SwR-056 |
 | SyR-050 | Con cada versión, el sistema publica una huella SHA-256 de cada archivo fuente y ofrece un… | StR-16 | SwR-057 |
-| SyR-051 | En cada versión se ejecuta una prueba pública que comprueba que el sistema solo escucha en… | StR-15, StR-16 | SwR-054, SwR-058 |
+| SyR-051 | En cada versión se ejecuta una prueba pública que comprueba que el sistema no abre ningún … | StR-15, StR-16 | SwR-054, SwR-058 |
 | SyR-052 | El sistema incluye una declaración de seguridad en lenguaje llano que dice qué hace, qué a… | StR-16, StR-15 | SwR-059 |
 | SyR-053 | El sistema declara a la plataforma permisos mínimos: leer y escribir en la carpeta del pro… | StR-16, StR-17 | SwR-060 |
 | SyR-054 | Ante un error interno, el sistema conserva el progreso del usuario y ofrece una alternativ… | StR-19 | SwR-025, SwR-028, SwR-050, SwR-061 |
 | SyR-055 | El sistema incluye pruebas automatizadas para cada uno de sus requisitos de software; una … | StR-19 | SwR-062 |
 | SyR-056 | Guardar una respuesta, leer el estado y mostrar el progreso tardan 200 ms o menos en el pe… | StR-20 | SwR-063 |
-| SyR-057 | La interfaz está disponible para el usuario 2 segundos o menos después de que el agente la… | StR-20 | SwR-064 |
 | SyR-058 | La revisión automática de un documento de hasta 200 requisitos tarda 1 segundo o menos, y … | StR-20 | SwR-065 |
 | SyR-059 | El usuario completa todo el proceso sin escribir comandos de terminal ni conocer conceptos… | StR-21 | SwR-066 |
-| SyR-060 | La interfaz se compone de HTML, CSS y JavaScript propios servidos por el sistema, sin libr… | StR-24, StR-15 | SwR-067, SwR-068 |
-| SyR-061 | La interfaz permite responder cada pregunta y ver diagramas, imágenes y resultados de prue… | StR-24 | SwR-068 |
-| SyR-062 | El agente abre la interfaz por sí mismo en el navegador predeterminado del usuario y recib… | StR-25 | SwR-069 |
-| SyR-063 | Si la interfaz no carga en 10 segundos, o si el usuario la cierra sin responder todo, el s… | StR-26 | SwR-070 |
-| SyR-064 | El usuario elige entre responder en la interfaz o en el chat; cuando elige el chat, el sis… | StR-27 | SwR-071 |
-| SyR-065 | El usuario puede cambiar de canal en cualquier momento, y el sistema continúa en la siguie… | StR-27, StR-07 | SwR-072 |
-| SyR-066 | La interfaz muestra un tablero tipo semáforo que relaciona cada cosa que el usuario pidió … | StR-28, StR-12 | SwR-041, SwR-073 |
-| SyR-067 | Al terminar el producto, la interfaz muestra un informe en lenguaje llano de los riesgos d… | StR-29 | SwR-074 |
+| SyR-061 | El sistema guarda el lote completo de preguntas de una ronda, entrega las que faltan por r… | StR-24 | SwR-081 |
+| SyR-066 | El sistema entrega un tablero tipo semáforo, como texto para el chat y en los documentos e… | StR-28, StR-12 | SwR-041, SwR-073 |
+| SyR-067 | Al terminar el producto, el sistema entrega, como texto para el chat, un informe en lengua… | StR-29 | SwR-074 |
 | SyR-068 | El informe de seguridad nunca muestra el valor de una clave o contraseña encontrada; muest… | StR-29 | SwR-075 |
 | SyR-069 | El informe marca como pendiente todo lo que no se pudo revisar, nunca como cubierto. | StR-29 | SwR-076 |
-| SyR-070 | Mientras la interfaz espera respuestas, el chat sigue disponible para el usuario y el agen… | StR-33 | SwR-077 |
-| SyR-071 | Mientras la interfaz espera respuestas y nadie escribe en el chat, el agente no realiza co… | StR-33 | SwR-077 |
 | SyR-072 | El sistema no da por terminada una construcción si el proyecto no tiene un linter configur… | StR-34 | SwR-078 |
 | SyR-073 | El sistema ofrece una plantilla mínima de integración continua con caché, cancelación de e… | StR-34 | SwR-079 |
 | SyR-074 | El sistema escribe en la raíz del proyecto del usuario un README.md a partir de los requis… | StR-35 | SwR-080 |
+| SyR-075 | El sistema conserva el lote de preguntas y las respuestas ya dadas, de modo que el agente … | StR-25, StR-26, StR-07 | SwR-081 |
+| SyR-076 | El sistema no cuenta las preguntas de tamaño para el límite de preguntas de la fase, y no … | StR-03 | SwR-082 |
+| SyR-077 | Las instrucciones del agente le exigen responder una sola vez cuando el usuario pregunta p… | StR-33 | SwR-087 |
+| SyR-078 | El plugin expone al usuario un único comando, `start`; las demás capacidades quedan como i… | StR-36, StR-27 | SwR-086 |
+| SyR-079 | El sistema crea cada proyecto en una carpeta propia con el nombre del proyecto en snake_ca… | StR-37 | SwR-084, SwR-085 |
+| SyR-080 | Las instrucciones del agente le exigen reescribir en lenguaje formal el texto informal del… | StR-38 | SwR-087 |
+| SyR-081 | Los documentos no contienen campos de aprobación ni marcas "por aprobar"; el sistema indic… | StR-39 | SwR-088, SwR-089 |
+| SyR-082 | Todo rechazo del sistema incluye la acción siguiente para el agente (`fix`), y las instruc… | StR-40 | SwR-083 |
 | SwR-001 | El repositorio separa el núcleo (`internal/*`) de la capa de plataforma (`.claude-plugin/`… | SyR-001, SyR-002 |  |
 | SwR-002 | Un script de verificación (`scripts/check-source-only`) falla si el repositorio contiene a… | SyR-003 |  |
 | SwR-003 | `go.mod` declara `go 1.22` y ninguna dependencia externa, y el núcleo compila sin acceso a… | SyR-004 |  |
@@ -172,7 +179,7 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SwR-021 | Cada pregunta se presenta con la opción "decide tú"; al elegirla, el software exige que el… | SyR-021 |  |
 | SwR-022 | Cuando el usuario corrige una respuesta con origen `assumption` o `delegated`, el software… | SyR-021 |  |
 | SwR-023 | Cada pregunta puede incluir un campo `detail` que el software no muestra hasta que el usua… | SyR-020 |  |
-| SwR-024 | `status` y la interfaz muestran la fase en curso, las preguntas respondidas y las que falt… | SyR-022 |  |
+| SwR-024 | `status` muestra la fase en curso, las preguntas respondidas y las que faltan, calculadas … | SyR-022 |  |
 | SwR-025 | El software escribe el estado en un archivo temporal, lo sincroniza a disco y lo renombra … | SyR-023, SyR-054 |  |
 | SwR-026 | Al reiniciar, `status` devuelve como pregunta actual la primera sin respuesta de la fase e… | SyR-023 |  |
 | SwR-027 | El estado contiene los campos descritos en la sección 3.3, entre ellos idioma, proyecto, t… | SyR-024 |  |
@@ -199,9 +206,6 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SwR-048 | La exportación a DOCX y ODT incrusta los diagramas como imágenes PNG dentro del archivo, s… | SyR-042 |  |
 | SwR-049 | La exportación incluye los diagramas del documento independientemente del canal en el que … | SyR-042 |  |
 | SwR-050 | Si la exportación a DOCX u ODT falla, el software escribe el documento en Markdown, devuel… | SyR-043, SyR-054 |  |
-| SwR-051 | El servidor abre su escucha solo con `net.Listen("tcp", "127.0.0.1:0")`; si la dirección r… | SyR-044 |  |
-| SwR-052 | El servidor genera 32 bytes aleatorios con `crypto/rand` como código de sesión en cada eje… | SyR-045 |  |
-| SwR-053 | El servidor responde 403 si la cabecera Host no es `127.0.0.1:<puerto>` o si la cabecera O… | SyR-046 |  |
 | SwR-054 | Una prueba automática analiza los imports y las llamadas de red del código fuente y falla … | SyR-047, SyR-051 |  |
 | SwR-055 | Toda escritura y lectura de archivos resuelve la ruta a su forma absoluta y la rechaza con… | SyR-048 |  |
 | SwR-056 | `transparency` lista los archivos y carpetas que el software creará, con su ruta, antes de… | SyR-049 |  |
@@ -212,20 +216,22 @@ go run ./cmd/assistantengineer --dir docs trace --md
 | SwR-061 | El punto de entrada captura todo error interno y todo pánico, deja el estado sin cambios, … | SyR-054 |  |
 | SwR-062 | `tests.json` del propio software asigna al menos una prueba automatizada a cada requisito … | SyR-055 |  |
 | SwR-063 | Una prueba de rendimiento mide guardar una respuesta, leer el estado y calcular el progres… | SyR-056 |  |
-| SwR-064 | El servidor responde `/api/question` correctamente a 2 segundos o menos desde que `ask` lo… | SyR-057 |  |
 | SwR-065 | El analizador revisa un documento de 200 requisitos en 1 segundo o menos, y la exportación… | SyR-058 |  |
 | SwR-066 | Ningún mensaje dirigido al usuario le pide ejecutar un comando de terminal; los comandos l… | SyR-059 |  |
-| SwR-067 | Los archivos de `web/` se incluyen en el programa con `go:embed` y no contienen referencia… | SyR-060 |  |
-| SwR-068 | La interfaz muestra una pregunta por pantalla y permite responderla, y muestra los diagram… | SyR-060, SyR-061 |  |
-| SwR-069 | `ask` inicia el servidor, abre la dirección local en el navegador predeterminado y devuelv… | SyR-062 |  |
-| SwR-070 | La página envía `/api/ping` cada 5 segundos; si no llega el primer ping en 10 segundos el … | SyR-063 |  |
-| SwR-071 | `set mode chat` guarda el canal; con canal `chat`, `ask` entrega las preguntas como texto … | SyR-064 |  |
-| SwR-072 | `POST /api/mode` con valor `chat` guarda las respuestas existentes, cierra el servidor y d… | SyR-065 |  |
-| SwR-073 | `/api/board` devuelve, por cada cosa pedida, el requisito, su prueba y su estado (`pass`, … | SyR-066 |  |
-| SwR-074 | `report` y `/api/report` devuelven una lista de riesgos de seguridad y privacidad, cada un… | SyR-067 |  |
+| SwR-073 | `board --text` devuelve, por cada cosa pedida, el requisito, su prueba y su estado (`pass`… | SyR-066 |  |
+| SwR-074 | `report --text` devuelve una lista de riesgos de seguridad y privacidad, cada uno con esta… | SyR-067 |  |
 | SwR-075 | Cuando el informe detecta una clave o contraseña escrita en el código, incluye solo el arc… | SyR-068 |  |
 | SwR-076 | Todo elemento que el análisis no pudo revisar (archivo ilegible, binario o demasiado grand… | SyR-069 |  |
-| SwR-077 | El comando `ask` en modo interfaz se ejecuta como tarea en segundo plano del agente, de mo… | SyR-070, SyR-071 |  |
 | SwR-078 | `done` falla con la causa `lint-not-configured` si el proyecto no contiene el archivo de c… | SyR-072 |  |
 | SwR-079 | `template ci` devuelve un flujo de integración continua con un trabajo de pruebas y otro d… | SyR-073 |  |
 | SwR-080 | `readme` escribe `README.md` en la raíz del proyecto con título centrado escrito con espac… | SyR-074 |  |
+| SwR-081 | `queue --file` guarda el lote completo de preguntas de una ronda, rechaza ids repetidos y … | SyR-061, SyR-075 |  |
+| SwR-082 | Las preguntas con id `size-*` no cuentan para el límite de preguntas, solo se admiten en l… | SyR-076 |  |
+| SwR-083 | Todo rechazo del núcleo con código distinto de 0 incluye el campo `fix` con la acción sigu… | SyR-082 |  |
+| SwR-084 | `init --name <nombre>` crea la carpeta con el nombre en snake_case (minúsculas, sin tildes… | SyR-079 |  |
+| SwR-085 | `status` en una carpeta sin proyecto lista los proyectos de las subcarpetas inmediatas, y … | SyR-079 |  |
+| SwR-086 | `commands/` contiene solo `start.md` y todas las skills declaran `user-invocable: false`. | SyR-078 |  |
+| SwR-087 | Las instrucciones del agente incluyen la skill `formal-restatement` (reescribir en lenguaj… | SyR-080, SyR-077 |  |
+| SwR-088 | Las plantillas de los cuatro documentos no contienen sección de aprobación ni columnas "Ap… | SyR-081 |  |
+| SwR-089 | `request <fase>` indica al agente que no pida abrir el archivo y que resuma el documento e… | SyR-081 |  |
+

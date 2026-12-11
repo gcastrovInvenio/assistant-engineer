@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	SchemaVersion = 1
+	SchemaVersion = 2
 	Dir           = ".assistantengineer"
 	FileName      = "state.json"
 )
@@ -36,11 +36,9 @@ const (
 	StatusApproved         = "approved"
 )
 
-// Interaction modes (StR-27).
-const (
-	ModeUI   = "ui"
-	ModeChat = "chat"
-)
+// The only way to answer is the chat. The mode field stays in the file so that
+// old projects still load; it always reads "chat".
+const ModeChat = "chat"
 
 // Answer sources.
 const (
@@ -155,6 +153,8 @@ type State struct {
 	SizeProposed    string                 `json:"sizeProposed,omitempty"`
 	SizeReasons     []string               `json:"sizeReasons,omitempty"`
 	SizeConfirmed   bool                   `json:"sizeConfirmed"`
+	SizeConfirmedAt string                 `json:"sizeConfirmedAt,omitempty"`
+	LegacyAsked     map[string]int         `json:"legacyAsked,omitempty"` // per phase: questions already asked when an older project was migrated; the budget check never allows fewer than this
 	DurationMonths  float64                `json:"durationMonths,omitempty"`
 	Signals         Signals                `json:"signals"`
 	Phase           string                 `json:"phase"` // current document phase, "build" or "done"
@@ -180,7 +180,7 @@ func Path(project string) string { return filepath.Join(project, Dir, FileName) 
 
 // New returns a fresh state with only the first phase open.
 func New() *State {
-	s := &State{Decisions: []Decision{}, References: []Reference{}, SchemaVersion: SchemaVersion, Mode: ModeUI, Phase: "brs", Phases: map[string]*PhaseState{}, CreatedAt: Now()}
+	s := &State{Decisions: []Decision{}, References: []Reference{}, SchemaVersion: SchemaVersion, Mode: ModeChat, Phase: "brs", Phases: map[string]*PhaseState{}, CreatedAt: Now()}
 	for i, p := range DocPhases {
 		st := StatusLocked
 		if i == 0 {
@@ -227,8 +227,20 @@ func (s *State) normalise() {
 			s.Phases[p] = &PhaseState{Status: StatusLocked}
 		}
 	}
-	if s.Mode == "" {
-		s.Mode = ModeUI
+	s.Mode = ModeChat
+	if s.SchemaVersion < SchemaVersion {
+		// Older projects may have been blocked by the old counting rule (sizing questions
+		// counted against the budget). The answers are never changed: the questions already
+		// asked are tolerated, but nothing beyond them.
+		for _, ph := range []string{"brs", "strs"} {
+			if n := s.Asked(ph); n > 0 {
+				if s.LegacyAsked == nil {
+					s.LegacyAsked = map[string]int{}
+				}
+				s.LegacyAsked[ph] = n
+			}
+		}
+		s.SchemaVersion = SchemaVersion
 	}
 	if s.Decisions == nil {
 		s.Decisions = []Decision{}
@@ -337,14 +349,34 @@ func Budget(size string) int {
 	case "large":
 		return 20
 	}
-	return 20 // size unknown yet: the BRS opens with the sizing questions
+	return 0 // size unknown: only the sizing questions (size-*) may be asked, and they are free
+}
+
+// SizeQuestionIDs are the only sizing questions. They are setup, not interview
+// questions: they never count against the budget.
+var SizeQuestionIDs = []string{"size-months", "size-users", "size-architecture", "size-sensitive-data", "size-legal", "size-manual-labor"}
+
+// IsSizeQuestion tells whether a question id is one of the sizing questions (a closed list).
+func IsSizeQuestion(id string) bool {
+	for _, x := range SizeQuestionIDs {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+// EffectiveBudget is the limit the budget check applies to a phase: the budget for the
+// size, or the questions already asked when an older project was migrated, if more.
+func (s *State) EffectiveBudget(phase string) int {
+	return max(Budget(s.Size), s.LegacyAsked[phase])
 }
 
 // Asked counts the questions already asked in a phase. Assumptions are free.
 func (s *State) Asked(phase string) int {
 	n := 0
 	for _, a := range s.Answers {
-		if a.Phase == phase && a.Source != SourceAssumption && a.Type != "assumption" {
+		if a.Phase == phase && a.Source != SourceAssumption && a.Type != "assumption" && !IsSizeQuestion(a.ID) {
 			n++
 		}
 	}
@@ -473,6 +505,12 @@ func invalid(reason, f string, a ...any) error {
 func (q *Question) Validate() error {
 	if q.ID == "" || q.Text == "" {
 		return invalid("invalid-question", "question needs an id and a text")
+	}
+	if strings.HasPrefix(q.ID, "size-") && !IsSizeQuestion(q.ID) {
+		return invalid("invalid-question", "question %s: the size- prefix is reserved for the six sizing questions (%s)", q.ID, strings.Join(SizeQuestionIDs, ", "))
+	}
+	if IsSizeQuestion(q.ID) && q.Phase != "" && q.Phase != "brs" {
+		return invalid("invalid-question", "question %s: sizing questions belong to the BRS only", q.ID)
 	}
 	switch q.Type {
 	case "single", "multi":

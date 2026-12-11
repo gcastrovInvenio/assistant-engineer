@@ -48,9 +48,3 @@ Every software requirement has at least one test. The product is finished only w
 ## 6. Context for the building agent
 
 {{Decisions, assumptions, priorities and anything the building agent must know that is not in the requirements.}}
-
-## 7. Approval
-
-| Phase checklist passed | Approved by the user | Date |
-| --- | --- | --- |
-| {{yes}} | {{name, in their own words}} | {{date}} |

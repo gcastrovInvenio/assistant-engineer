@@ -1,6 +1,6 @@
 # ADR 0004: Answer questions in a local web page
 
-- Status: Accepted
+- Status: Superseded by [ADR 0015](0015-in-chat-form-instead-of-web-page.md)
 - Date: 2026-12-09
 - Related requirements: SyR-23, SyR-32, SyR-34, SyR-35
 

@@ -1,6 +1,7 @@
 ---
 name: plain-language
 description: How to talk to a non-technical user without overloading them. Use before writing any question, explanation, error message, diagram caption or summary that the user will read.
+user-invocable: false
 ---
 
 # Plain language for people who are not technical
@@ -23,7 +24,7 @@ The aim is to keep the user's working memory free (cognitive load theory): the l
 
 ## Failures and errors
 
-When a test fails or the plugin itself fails, say in plain words: what is happening, that the product is **not finished yet**, and what you will do next. Add a diagram when it helps. Never show stack traces or error codes without a translation. If the plugin fails, tell the user their progress is safe and offer the chat as an alternative.
+When a test fails or the plugin itself fails, say in plain words: what is happening, that the product is **not finished yet**, and what you will do next. Add a diagram when it helps. Never show stack traces, error codes, command names or the helper's own messages: they are for you. If something internal fails, resolve it yourself or ask the user the missing detail in plain words; if you cannot go on, say in one sentence that something internal failed, that their progress is safe and what you will do next.
 
 ## A technical question must carry two extras
 

@@ -51,7 +51,7 @@
   },
   {
    "id": "T-007-1",
-   "name": "TestI18nOverlayReachesTheInterface",
+   "name": "inspection:skills/assistantengineer/SKILL.md",
    "covers": [
     "SwR-007"
    ]
@@ -191,7 +191,7 @@
   },
   {
    "id": "T-023-2",
-   "name": "inspection:web/app.js",
+   "name": "inspection:skills/interview/SKILL.md",
    "covers": [
     "SwR-023"
    ]
@@ -428,27 +428,6 @@
    ]
   },
   {
-   "id": "T-051-1",
-   "name": "TestQuestionOneAtATimeAndRoutes",
-   "covers": [
-    "SwR-051"
-   ]
-  },
-  {
-   "id": "T-052-1",
-   "name": "TestQuestionOneAtATimeAndRoutes",
-   "covers": [
-    "SwR-052"
-   ]
-  },
-  {
-   "id": "T-053-1",
-   "name": "TestHostAndOriginChecks",
-   "covers": [
-    "SwR-053"
-   ]
-  },
-  {
    "id": "T-054-1",
    "name": "TestShippedSourceMakesNoOutgoingConnections",
    "covers": [
@@ -547,13 +526,6 @@
    ]
   },
   {
-   "id": "T-064-1",
-   "name": "TestFirstQuestionIsFast",
-   "covers": [
-    "SwR-064"
-   ]
-  },
-  {
    "id": "T-065-1",
    "name": "TestLargeDocumentsAreFast",
    "covers": [
@@ -568,48 +540,6 @@
    ]
   },
   {
-   "id": "T-067-1",
-   "name": "TestInterfaceFilesAreSelfContained",
-   "covers": [
-    "SwR-067"
-   ]
-  },
-  {
-   "id": "T-068-1",
-   "name": "TestQuestionOneAtATimeAndRoutes",
-   "covers": [
-    "SwR-068"
-   ]
-  },
-  {
-   "id": "T-069-1",
-   "name": "TestAnswerAndFinish",
-   "covers": [
-    "SwR-069"
-   ]
-  },
-  {
-   "id": "T-070-1",
-   "name": "TestDetectionTimesFollowTheSpecification",
-   "covers": [
-    "SwR-070"
-   ]
-  },
-  {
-   "id": "T-071-1",
-   "name": "TestFullLifecycle",
-   "covers": [
-    "SwR-071"
-   ]
-  },
-  {
-   "id": "T-072-1",
-   "name": "TestSwitchToChat",
-   "covers": [
-    "SwR-072"
-   ]
-  },
-  {
    "id": "T-073-1",
    "name": "TestBoardStatusesAndFinished",
    "covers": [
@@ -618,7 +548,7 @@
   },
   {
    "id": "T-073-2",
-   "name": "TestBoardAndSecurityEndpoints",
+   "name": "TestFullLifecycle",
    "covers": [
     "SwR-073"
    ]
@@ -626,13 +556,6 @@
   {
    "id": "T-074-1",
    "name": "TestWhatCannotBeCheckedIsPending",
-   "covers": [
-    "SwR-074"
-   ]
-  },
-  {
-   "id": "T-074-2",
-   "name": "TestBoardAndSecurityEndpoints",
    "covers": [
     "SwR-074"
    ]
@@ -649,20 +572,6 @@
    "name": "TestUnreadableBinaryAndHugeFilesArePendingNeverCovered",
    "covers": [
     "SwR-076"
-   ]
-  },
-  {
-   "id": "T-077-1",
-   "name": "inspection:skills/interview/SKILL.md",
-   "covers": [
-    "SwR-077"
-   ]
-  },
-  {
-   "id": "T-077-2",
-   "name": "inspection:commands/show.md",
-   "covers": [
-    "SwR-077"
    ]
   },
   {
@@ -698,6 +607,90 @@
    "name": "TestReadmeTitleAndLinksInConformance",
    "covers": [
     "SwR-080"
+   ]
+  },
+  {
+   "id": "T-081-1",
+   "name": "TestQueueAndNextRoundTrip",
+   "covers": [
+    "SwR-081"
+   ]
+  },
+  {
+   "id": "T-082-1",
+   "name": "TestSizeQuestionsDoNotCountAgainstTheBudget",
+   "covers": [
+    "SwR-082"
+   ]
+  },
+  {
+   "id": "T-082-2",
+   "name": "TestContentQuestionsNeedConfirmedSize",
+   "covers": [
+    "SwR-082"
+   ]
+  },
+  {
+   "id": "T-083-1",
+   "name": "TestRefusalsCarryFix",
+   "covers": [
+    "SwR-083"
+   ]
+  },
+  {
+   "id": "T-084-1",
+   "name": "TestFolderName",
+   "covers": [
+    "SwR-084"
+   ]
+  },
+  {
+   "id": "T-084-2",
+   "name": "TestInitCreatesSnakeCaseFolder",
+   "covers": [
+    "SwR-084"
+   ]
+  },
+  {
+   "id": "T-085-1",
+   "name": "TestStatusListsProjectsInSubfolders",
+   "covers": [
+    "SwR-085"
+   ]
+  },
+  {
+   "id": "T-086-1",
+   "name": "TestOnlyStartIsExposed",
+   "covers": [
+    "SwR-086"
+   ]
+  },
+  {
+   "id": "T-087-1",
+   "name": "TestGuidanceCarriesTheNewRules",
+   "covers": [
+    "SwR-087"
+   ]
+  },
+  {
+   "id": "T-088-1",
+   "name": "TestTemplatesHaveNoApprovalFields",
+   "covers": [
+    "SwR-088"
+   ]
+  },
+  {
+   "id": "T-088-2",
+   "name": "TestLintRejectsToBeApproved",
+   "covers": [
+    "SwR-088"
+   ]
+  },
+  {
+   "id": "T-089-1",
+   "name": "TestRequestDoesNotSendTheUserToTheFile",
+   "covers": [
+    "SwR-089"
    ]
   }
  ]

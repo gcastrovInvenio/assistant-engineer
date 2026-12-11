@@ -3,17 +3,14 @@
 ## Two halves
 
 ```diagram
-user: User | answers in a page or in the chat
+user: User | answers in the chat
 agent: Coding agent | follows the skills
 skills: Skills and commands | guidance in Markdown
 helper: Helper program | state, rules, files
-page: Local page | 127.0.0.1 only
 files: Project folder | .assistantengineer and requirements
 user -> agent: talks
 agent -> skills: reads
 agent -> helper: runs ae
-helper -> page: serves
-user -> page: answers
 helper -> files: reads and writes
 ```
 
@@ -51,7 +48,6 @@ The **guidance half** (`skills/`, `commands/`, `hooks/`) is prose that the agent
     state.json        progress (+ state.json.bak, state.lock)
     results.json      test results for the board
     security.json     reviewer attestations for the security report
-    i18n.json         interface texts in the user's language
   requirements/
     BRS.md StRS.md SyRS.md SRS.md
     diagrams/         generated SVG and PNG
@@ -78,10 +74,11 @@ A phase is `locked`, `open`, `awaiting-approval` or `approved`. Only `approve`, 
 
 ## Asking questions
 
-`ask` starts the interface server, prints the one-time link, opens the browser when it can and then blocks locally. Answers are stored as they arrive. It ends with one outcome: `complete`, `closed`, `ui_not_loaded`, `switch_to_chat` or `timeout`, each with its exit code ([ADR 0004](adr/0004-local-web-page-for-answers.md), [ADR 0005](adr/0005-background-wait-without-polling.md)). In chat mode `queue`, `next` and `answer` do the same through the conversation.
+The agent prepares the whole batch of one document, `queue` stores it, and the agent asks it as a form in the chat. `next` gives the unanswered ones and `answer set` records each reply as it arrives, so a half-finished form resumes at the next question ([ADR 0015](adr/0015-in-chat-form-instead-of-web-page.md)). The six sizing questions (ids `size-*`) are free; interview questions are accepted only after the size is confirmed.
 
 ## Conventions
 
 - Every command prints one JSON document on standard output; diagnostics go to standard error.
-- Exit codes: 0 ok, 1 failed, 2 usage, 3 closed, 4 not loaded, 5 switch to chat, 6 timeout, 7 chat mode, 10 no Go or too old, 11 build failed.
+- Exit codes: 0 ok, 1 failed, 2 usage, 3 needs authorization, 4 language not chosen, 5 condition not met, 6 internal error, 10 no Go or too old, 11 build failed.
+- Every refusal carries a `fix`: what the agent must do next. Messages are for the agent, never for the user.
 - Requirement identifiers are `BR-`, `StR-`, `SyR-`, `SwR-` followed by digits; other identifiers such as `R-07` are ignored by the parser.

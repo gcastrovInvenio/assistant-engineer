@@ -1,6 +1,7 @@
 ---
 name: requirements-quality
 description: The quality criteria for requirements and how to run a phase checklist (gate): the eight characteristics of a good requirement, verification versus validation, Given/When/Then criteria, pending markers and traceability. Use before closing any phase and whenever you write or review a requirement.
+user-invocable: false
 ---
 
 # Requirement quality and phase gates

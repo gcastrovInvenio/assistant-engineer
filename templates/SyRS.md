@@ -72,9 +72,3 @@ Each decision the user had to make, explained by its outcome and recorded with t
 ## 5. Constraints and assumptions
 
 - {{constraint or assumption carried from earlier documents}}
-
-## 6. Approval
-
-| Phase checklist passed | Approved by the user | Date |
-| --- | --- | --- |
-| {{yes}} | {{name, in their own words}} | {{date}} |

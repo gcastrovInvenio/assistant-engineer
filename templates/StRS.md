@@ -58,12 +58,6 @@ For the needs with the most risk. Written as Given / When / Then.
 
 ## 8. Assumptions
 
-| ID | Assumption | Approved by the user |
+| ID | Assumption | Confirmed in the chat |
 | --- | --- | --- |
 | A-01 | {{assumption}} | {{yes / corrected}} |
-
-## 9. Approval
-
-| Phase checklist passed | Approved by the user | Date |
-| --- | --- | --- |
-| {{yes}} | {{name, in their own words}} | {{date}} |

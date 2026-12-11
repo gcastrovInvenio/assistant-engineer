@@ -28,8 +28,7 @@ type Finding struct {
 
 // execAllowed lists the only programs the helper may start, and where.
 var execAllowed = map[string]map[string]bool{
-	"internal/ui":     {"xdg-open": true, "open": true, "rundll32": true}, // open the local page in the browser
-	"internal/doctor": {},                                                 // doctor only looks programs up, it starts none
+	"internal/doctor": {}, // doctor only looks programs up, it starts none
 }
 
 // bannedClientCalls are the net/http functions that make outgoing requests.
@@ -86,8 +85,8 @@ func ScanNetwork(root string) ([]Finding, int, error) {
 			if strings.Contains(first, ".") || (first == "assistantengineer" && false) {
 				out = append(out, Finding{File: rel, Line: fset.Position(im.Pos()).Line, Rule: "third-party-import", Message: path + " is not part of the standard library"})
 			}
-			if path == "net/http" && pkgDir != "internal/ui" {
-				out = append(out, Finding{File: rel, Line: fset.Position(im.Pos()).Line, Rule: "http-outside-ui", Message: "net/http may only be used by the local interface"})
+			if path == "net/http" {
+				out = append(out, Finding{File: rel, Line: fset.Position(im.Pos()).Line, Rule: "http-not-allowed", Message: "net/http is not allowed: the plugin has no web page and opens no port"})
 			}
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -112,7 +111,7 @@ func ScanNetwork(root string) ([]Finding, int, error) {
 			}
 			return true
 		})
-		// net.Listen must bind the loopback address literally; exec.Command must use an allowed program
+		// no listener of any kind; exec.Command must use an allowed program
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
@@ -129,9 +128,7 @@ func ScanNetwork(root string) ([]Finding, int, error) {
 			line := fset.Position(call.Pos()).Line
 			switch {
 			case aliases[id.Name] == "net" && sel.Sel.Name == "Listen":
-				if len(call.Args) != 2 || !isLit(call.Args[1], "127.0.0.1:0") {
-					out = append(out, Finding{File: rel, Line: line, Rule: "listen-not-loopback", Message: "net.Listen must use the literal address 127.0.0.1:0"})
-				}
+				out = append(out, Finding{File: rel, Line: line, Rule: "listen-not-allowed", Message: "the plugin never opens a port"})
 			case aliases[id.Name] == "os/exec":
 				allowed := execAllowed[pkgDir]
 				switch sel.Sel.Name {

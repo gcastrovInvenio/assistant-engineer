@@ -54,7 +54,7 @@ gh attestation verify SHA256SUMS --repo gcastrovInvenio/assistant-engineer
 
 ## What is in the repository at a tag
 
-Only readable source and text: `*.go`, `go.mod`, `launcher/ae`, `launcher/ae.cmd`, Markdown, JSON, `web/*`, `templates/*`, `checklists/*`, one PNG icon and `SHA256SUMS`. `TestShippedSourceHasNoBinaries` and the `verify` command refuse anything else.
+Only readable source and text: `*.go`, `go.mod`, `launcher/ae`, `launcher/ae.cmd`, Markdown, JSON, `templates/*`, `checklists/*`, one PNG icon and `SHA256SUMS`. `TestShippedSourceHasNoBinaries` and the `verify` command refuse anything else.
 
 ## Verifying a release as a user
 

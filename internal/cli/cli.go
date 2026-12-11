@@ -38,12 +38,12 @@ var commands map[string]handler
 func init() {
 	commands = map[string]handler{
 		"init": cmdInit, "status": cmdStatus, "set": cmdSet, "classify": cmdClassify, "confirm": cmdConfirm,
-		"ask": cmdAsk, "queue": cmdQueue, "next": cmdNext, "answer": cmdAnswer,
+		"queue": cmdQueue, "next": cmdNext, "answer": cmdAnswer,
 		"check": cmdCheck, "attest": cmdAttest, "request": cmdRequest, "approve": cmdApprove, "open": cmdOpen,
 		"generate": cmdGenerate, "decision": cmdDecision, "reference": cmdReference,
 		"context": cmdContext, "readme": cmdReadme, "build": cmdBuild, "done": cmdDone,
-		"board": cmdBoard, "report": cmdReport, "results": cmdResults, "show": cmdShow,
-		"lint": cmdLint, "trace": cmdTrace, "diagram": cmdDiagram, "export": cmdExport, "i18n": cmdI18n,
+		"board": cmdBoard, "report": cmdReport, "results": cmdResults,
+		"lint": cmdLint, "trace": cmdTrace, "diagram": cmdDiagram, "export": cmdExport,
 		"doctor": cmdDoctor, "transparency": cmdTransparency, "verify": cmdVerify, "checksums": cmdChecksums,
 		"template": cmdTemplate, "hook": cmdHook, "version": cmdVersion,
 	}
@@ -83,7 +83,7 @@ func (a *App) run(h handler, args []string) (code int) {
 	defer func() {
 		if r := recover(); r != nil {
 			a.emit(map[string]any{"error": "Something went wrong inside the plugin. Your progress is saved.", "reason": "internal-error",
-				"alternative": "Continue in the chat (`set mode chat`) or export Markdown (`export --format md`)."})
+				"alternative": "Your progress is saved. You can export Markdown (`export --format md`)."})
 			code = ExitInternal
 		}
 	}()
@@ -99,11 +99,14 @@ func (a *App) run(h handler, args []string) (code int) {
 			for k, v := range c.extra {
 				out[k] = v
 			}
+			if _, ok := out["fix"]; !ok {
+				out["fix"] = genericFix
+			}
 			a.emit(out)
 			return c.code
 		}
 		a.emit(map[string]any{"error": a.scrub(err.Error()), "reason": "internal-error",
-			"alternative": "Continue in the chat (`set mode chat`) or export Markdown (`export --format md`)."})
+			"alternative": "Your progress is saved. You can export Markdown (`export --format md`)."})
 		return ExitInternal
 	}
 	if s, ok := res.(plainText); ok {
@@ -126,8 +129,12 @@ func (a *App) emit(v any) {
 	_ = enc.Encode(v)
 }
 
+// genericFix is added to every refusal that has no specific next step. The text
+// of a refusal is for the agent only; the user must never see it.
+const genericFix = "This message is for you, not for the user. Resolve the cause yourself; if something is missing, ask the user for it in plain words with a form question. Never quote this message or its reason to the user."
+
 func (a *App) fail(code int, err error) int {
-	a.emit(map[string]any{"error": err.Error()})
+	a.emit(map[string]any{"error": err.Error(), "fix": genericFix})
 	return code
 }
 
@@ -185,7 +192,7 @@ Usage: assistantengineer [--dir PROJECT] [--root PLUGIN_ROOT] <command> [options
 Commands: ` + strings.Join(names, ", ") + `
 
 The skills of the plugin explain when to use each one. Nothing here connects
-to the internet; the interface listens only on 127.0.0.1.
+to the internet and opens no ports.
 `
 }
 

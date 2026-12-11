@@ -16,14 +16,11 @@
 | macOS | `launcher/ae` | **Not tested.** The code is portable and the launcher is plain POSIX `sh`, but neither CI nor the author has run it on macOS (see [open-questions.md](open-questions.md)) |
 | Windows | `launcher/ae.cmd` | Written, **not run on Windows yet**. Needs the same Go 1.22+ and the same rules |
 
-The helper compiles on Linux, macOS and Windows with the standard library only. Opening the browser uses `xdg-open`, `open` or `rundll32`; when none is available `doctor` says so and the link is shown for the user to open or they answer in the chat.
-
-## Requirements on the user's computer
+The helper compiles on Linux, macOS and Windows with the standard library only. ## Requirements on the user's computer
 
 - Go 1.22 or newer (checked by the launcher; exit 10 with a JSON message when missing or older).
 - A POSIX `sh` (Linux, macOS) or `cmd.exe` (Windows).
 - Write access to the project folder and to the cache folder.
-- A browser for the interface; otherwise the chat works.
 
 ## Word processors
 

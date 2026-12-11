@@ -13,7 +13,7 @@ func TestResumeKeepsAnswers(t *testing.T) { // StR-07
 	}
 	_, err := Update(dir, func(s *State) error {
 		s.Queue = []Question{{ID: "q1", Text: "a", Type: "short"}, {ID: "q2", Text: "b", Type: "short"}}
-		s.SetAnswer(Answer{ID: "q1", Phase: "strs", Type: "short", Value: "x", Source: SourceUser, Via: ModeUI})
+		s.SetAnswer(Answer{ID: "q1", Phase: "strs", Type: "short", Value: "x", Source: SourceUser, Via: ModeChat})
 		return nil
 	})
 	if err != nil {

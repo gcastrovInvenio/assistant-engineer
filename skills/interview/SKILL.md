@@ -1,6 +1,7 @@
 ---
 name: interview
 description: How to run the BRS and StRS question rounds: question budget, question types, assumptions, delegation, reference products ("like X"), and the JSON format of a batch. Use when preparing questions for the user.
+user-invocable: false
 ---
 
 # Interviewing for the BRS and the StRS
@@ -15,9 +16,10 @@ Only these two phases interview the user. SyRS and SRS are generated (see `deriv
 | medium | 10 |
 | large | 15 to 20 at most |
 
-- The language, the interface/chat preference, the project name and the one-sentence idea are **setup**, not questions.
-- Until the size is known (start of the BRS) the helper allows up to 20, but ask the six sizing questions first. Aim for fewer.
-- When the budget is reached and doubts remain, **do not ask more**: write them as assumptions (`type: "assumption"` items are free) and let the user approve or correct each one. The phase is never blocked by this.
+- The language, the project name and the one-sentence idea are **setup**, not questions. The six sizing questions (ids starting with `size-`) are free too.
+- Until the size is confirmed the helper accepts only the sizing questions (`size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal`, `size-manual-labor`). Interview questions come after `confirm size`.
+- When the budget is reached and doubts remain, **do not ask more**: write them as assumptions (`type: "assumption"` items are free) and put each to the user in the chat ("Is this right?") before the document is written. The phase is never blocked by this.
+- **One round per document.** Think of every question and assumption of the document first, queue them together, ask them all as one form (see the `assistantengineer` skill), and never ask again what has an answer (`answer list`).
 - Ask only what is **crucial for the architecture** or cannot be guessed. Everything else is an assumption.
 - Check `status` → `questions` for what remains.
 
@@ -70,12 +72,12 @@ Add `why` and `analogy` when the question has a technical term (and set `technic
 
 - Ids are unique across the whole project; use a phase prefix.
 - Write `text`, `label`, `why`, `analogy` in the **user's language**.
-- Keep batches to what fits one sitting; the interface shows one question at a time with progress.
-- Ask: `ask --file batch.json` (background) or `queue --file batch.json` then `next` (chat).
+- Ask as a form in the chat: `queue --file batch.json`, then present the unanswered questions (`next`) in calls of up to four and record each reply with `answer set`.
+- Free-text replies go through `formal-restatement` before you interpret them.
 
 ## Delegation
 
-The user can answer "you decide for me" on any question. The helper stores it as delegated with no value; you then choose and record `answer set --id <id> --value <json> --assumption`. It appears in the document as an assumption the user can correct. The gate fails while a delegation has no value.
+The user can answer "you decide for me" on any question. You then choose a sensible value and record it with `answer set --id <id> --value <json> --delegated`, and tell the user what you chose. It appears in the document as an assumption the user can correct. The gate fails while a delegation has no value.
 
 ## Reference products ("like X")
 

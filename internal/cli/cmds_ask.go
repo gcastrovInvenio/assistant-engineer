@@ -1,17 +1,11 @@
 package cli
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"os"
-	"os/signal"
 	"strings"
-	"time"
 
 	"assistantengineer/internal/state"
-	"assistantengineer/internal/ui"
 )
 
 type questionFile struct {
@@ -72,9 +66,6 @@ func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
 	if len(qf.Questions) == 0 {
 		return nil, nil, usage("the file has no questions")
 	}
-	if qf.Phase == "strs" && !s.SizeConfirmed {
-		return nil, nil, refuse("size-not-confirmed", "The project size is not confirmed yet. Run `classify`, explain the result to the user and run `confirm size`.")
-	}
 	seen := map[string]bool{}
 	var queue []state.Question
 	var assumed []state.Answer
@@ -88,6 +79,10 @@ func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
 			return nil, nil, usage("question id %s appears twice", q.ID)
 		}
 		seen[q.ID] = true
+		if interviewPhase(qf.Phase) && !state.IsSizeQuestion(q.ID) && !s.SizeConfirmed {
+			return nil, nil, refuse("size-not-confirmed", "The project size is not confirmed yet, so only the sizing questions (ids starting with size-) can be asked.").
+				fix("Ask the sizing questions first, run `classify`, explain the result to the user in two sentences, confirm it with one form question and run `confirm size`. Then queue the interview questions.")
+		}
 		if _, ans := s.FindAnswer(q.ID); ans != nil {
 			if ans.Phase != qf.Phase {
 				return nil, nil, usage("question id %s was already used in phase %s; ids must be unique", q.ID, ans.Phase)
@@ -95,7 +90,7 @@ func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
 			queue = append(queue, q)
 			continue
 		}
-		if q.Type != "assumption" && q.Crucial == "" && interviewPhase(qf.Phase) {
+		if q.Type != "assumption" && q.Crucial == "" && interviewPhase(qf.Phase) && !state.IsSizeQuestion(q.ID) {
 			assumed = append(assumed, assumptionFor(q, qf.Phase))
 			continue
 		}
@@ -106,7 +101,7 @@ func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
 		room := s.Remaining(qf.Phase)
 		var fit []state.Question
 		for _, q := range queue {
-			if _, ans := s.FindAnswer(q.ID); ans != nil || q.Type == "assumption" {
+			if _, ans := s.FindAnswer(q.ID); ans != nil || q.Type == "assumption" || state.IsSizeQuestion(q.ID) {
 				fit = append(fit, q)
 				continue
 			}
@@ -133,7 +128,8 @@ func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
 	info.Queued = idsOf(queue)
 	if len(info.Assumed) > 0 {
 		return s, info, refuse("limit-reached", "The question limit of %s (%d) is reached. The extra questions were saved as assumptions the user can correct; ask only the ones that were queued.", qf.Phase, state.Budget(s.Size)).
-			with("queued", info.Queued).with("savedAsAssumptions", info.Assumed)
+			with("queued", info.Queued).with("savedAsAssumptions", info.Assumed).
+			fix("Ask only the queued questions. Tell the user in plain words the doubts you kept as assumptions and confirm each one with a form question before writing the document.")
 	}
 	return s, info, nil
 }
@@ -174,104 +170,6 @@ func cmdNext(a *App, args []string) (any, int, error) {
 	}
 	return map[string]any{"done": false, "question": q, "number": total - len(s.Unanswered()) + 1, "total": total,
 		"how": "Ask it in the chat exactly once, offering the options. Then record the reply with `answer set --id " + q.ID + " --value <json>`."}, 0, nil
-}
-
-func cmdAsk(a *App, args []string) (any, int, error) {
-	fs := newFlags("ask")
-	file := fs.String("file", "", "questions JSON file")
-	resume := fs.Bool("resume", false, "ask the queued questions that are still unanswered")
-	noOpen := fs.Bool("no-open", false, "do not try to open the browser; print the link")
-	timeout := fs.Duration("timeout", 2*time.Hour, "overall limit")
-	loadTimeout := fs.Duration("load-timeout", 10*time.Second, "how long to wait for the page to open")
-	if _, err := parseFlags(fs, args); err != nil {
-		return nil, 0, err
-	}
-	s, err := state.Load(a.Project)
-	if err != nil {
-		return nil, 0, err
-	}
-	if err := requireLanguage(s); err != nil { // SwR-006
-		return nil, 0, err
-	}
-	var qf questionFile
-	if *resume {
-		qf = questionFile{Phase: s.Phase, Questions: s.Queue}
-		if len(s.Queue) > 0 {
-			qf.Phase = s.Queue[0].Phase
-		}
-	} else {
-		if *file == "" {
-			return nil, 0, usage("--file or --resume is required")
-		}
-		b, err := a.readFileOrStdin(*file)
-		if err != nil {
-			return nil, 0, err
-		}
-		if err := json.Unmarshal(b, &qf); err != nil {
-			return nil, 0, usage("questions file is not valid JSON: %v", err)
-		}
-	}
-	if s, _, err = prepare(a, &qf); err != nil {
-		return nil, 0, err
-	}
-	pending := s.Unanswered()
-	if len(pending) == 0 {
-		return map[string]any{"status": ui.Complete, "answered": idsOf(s.Queue), "remaining": []string{}, "answers": savedAnswers(s), "message": "Every queued question already has an answer."}, 0, nil
-	}
-	if s.Mode == state.ModeChat { // SwR-071: no port is opened, the questions go to the chat as text
-		return map[string]any{"status": "chat", "channel": "chat", "questions": pending, "text": chatText(pending),
-			"message": "The user answers in the chat. Ask these one at a time with `next` and record each reply with `answer set`. Run `set mode ui` only if the user asks to go back."}, 0, nil
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt) // answers are saved as they arrive, so a hard stop loses nothing
-	defer stop()
-	out, err := ui.Run(ctx, ui.Options{Project: a.Project, Mode: "ask", Phase: qf.Phase, Title: qf.Title, Labels: qf.Labels,
-		Questions: pending, Total: len(qf.Questions), NoOpen: *noOpen, Timeout: *timeout, LoadTimeout: *loadTimeout, Notice: a.Err})
-	if err != nil {
-		return nil, 0, err
-	}
-	after, _ := state.Load(a.Project)
-	res := map[string]any{"status": out.Status, "answered": out.Answered, "remaining": out.Remaining, "browserOpened": out.Opened}
-	if after != nil {
-		res["answers"] = savedAnswers(after)
-	}
-	if out.Message != "" {
-		res["message"] = out.Message
-	}
-	if out.Status == ui.Closed || out.Status == ui.NotLoaded {
-		res["options"] = []string{"ui", "chat"} // SwR-070: the user may retry the interface or answer in the chat
-	}
-	if after != nil {
-		if d := after.UnresolvedDelegations(); len(d) > 0 {
-			res["delegated"] = d
-			res["delegatedNext"] = "The user asked you to decide these. Pick a sensible value for each and record it with `answer set --delegated`; it stays visible as a delegated answer the user can correct."
-		}
-	}
-	if out.Status == ui.SwitchToChat {
-		res["message"] = "The user continues in the chat. Answers so far are saved. Ask the rest with `next`."
-	}
-	return res, ExitOK, nil
-}
-
-// savedAnswers lists what the queue already has, without internals.
-func savedAnswers(s *state.State) []map[string]any {
-	out := []map[string]any{}
-	for _, q := range s.Queue {
-		if _, x := s.FindAnswer(q.ID); x != nil {
-			out = append(out, map[string]any{"id": x.ID, "value": x.Value, "source": x.Source})
-		}
-	}
-	return out
-}
-
-func chatText(qs []state.Question) string {
-	var b strings.Builder
-	for i, q := range qs {
-		fmt.Fprintf(&b, "%d. %s\n", i+1, q.Text)
-		for _, o := range q.Options {
-			fmt.Fprintf(&b, "   - %s\n", o.Label)
-		}
-	}
-	return b.String()
 }
 
 func idsOf(qs []state.Question) []string {
@@ -349,8 +247,8 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 					raw, _ = json.Marshal(*val) // a bare word is taken as a string
 				}
 				if q != nil {
-					v, err := ui.ParseValue(q, raw)
-					if errors.Is(err, ui.ErrAnswerTooLong) {
+					v, err := state.ParseValue(q, raw)
+					if errors.Is(err, state.ErrAnswerTooLong) {
 						return refuse("answer-too-long", "A short answer can have at most %d characters.", state.MaxShortAnswer)
 					}
 					if err != nil {
@@ -375,9 +273,15 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 			if ans.Type == "assumption" && ans.Source == state.SourceUser {
 				ans.Source = state.SourceAssumption
 			}
+			// interview questions can only be answered once the size is confirmed
+			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && interviewPhase(ans.Phase) && !state.IsSizeQuestion(*id) && !s.SizeConfirmed {
+				return refuse("size-not-confirmed", "The project size is not confirmed yet, so only the sizing questions (%s) can be answered.", strings.Join(state.SizeQuestionIDs, ", ")).
+					fix("Ask the sizing questions first, run `classify`, explain the result to the user in two sentences, confirm it with one form question and run `confirm size`. Then ask the interview questions.")
+			}
 			// the budget only counts questions that are new and not assumptions
-			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && interviewPhase(ans.Phase) && s.Remaining(ans.Phase) == 0 {
-				return refuse("limit-reached", "The question limit of %s (%d) is reached. Record this as an assumption with --assumption instead of asking", ans.Phase, state.Budget(s.Size))
+			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && interviewPhase(ans.Phase) && !state.IsSizeQuestion(*id) && s.Remaining(ans.Phase) == 0 {
+				return refuse("limit-reached", "The question limit of %s (%d) is reached. Record this as an assumption with --assumption instead of asking", ans.Phase, state.Budget(s.Size)).
+					fix("Do not ask this question. Record it as an assumption with `answer set --assumption`, and confirm that assumption with the user in the chat, one form question per assumption.")
 			}
 			s.SetAnswer(ans)
 			return nil
@@ -393,5 +297,3 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 	}
 	return nil, 0, usage("usage: answer set|list|delegate")
 }
-
-var _ = strings.TrimSpace
