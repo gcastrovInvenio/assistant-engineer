@@ -93,8 +93,11 @@ Más detalles en [SECURITY.md](SECURITY.md) y [docs/security.md](docs/security.m
 
 ## Requisitos
 
+El plugin genera cuatro documentos para cada proyecto, en este orden: BRS → StRS → SyRS → SRS. El BRS (*Business Requirements Specification*) recoge por qué existe el proyecto; solo existe como plantilla aquí, porque los requisitos de este plugin parten del StRS.
+
 | Documento | Responde a |
 |---|---|
+| [BRS](templates/BRS.md) (plantilla) | ¿Por qué existe el proyecto y qué necesita el negocio? |
 | [StRS](docs/requirements/StRS.md) | ¿Qué necesita cada persona? |
 | [SyRS](docs/requirements/SyRS.md) | ¿Qué debe hacer el sistema? |
 | [SRS](docs/requirements/SRS.md) | ¿Qué debe hacer el software y cómo se prueba? |
