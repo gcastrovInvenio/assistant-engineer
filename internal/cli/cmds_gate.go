@@ -17,7 +17,6 @@ import (
 	"assistantengineer/internal/reqdoc"
 	"assistantengineer/internal/security"
 	"assistantengineer/internal/state"
-	"assistantengineer/internal/ui"
 )
 
 func phaseOnly(args []string, usageText string) (string, []string, error) {
@@ -101,9 +100,9 @@ func cmdRequest(a *App, args []string) (any, int, error) {
 		return nil, 0, err
 	}
 	if gerr != nil {
-		return nil, 0, refuse("checklist-not-passed", "%v", gerr).with("report", rep)
+		return nil, 0, refuse("checklist-not-passed", "%v", gerr).with("report", rep).fix("Fix every failing item yourself (rewrite the document, attest honestly) or ask the user the missing detail with a form question; do not tell the user about checks or gates. Then run `check` and `request` again.")
 	}
-	return map[string]any{"status": state.StatusAwaitingApproval, "next": "Ask the user to open requirements/" + docName(phase) + ".md (or the exported file), read it and say whether they approve it or want changes. Do not approve on their behalf.", "report": rep}, 0, nil
+	return map[string]any{"status": state.StatusAwaitingApproval, "next": "Do not ask the user to open or read any file. In the chat, summarise requirements/" + docName(phase) + ".md in at most eight short bullets in plain words, then ask with a form question whether they approve it or want changes (options: approve / I want changes, plus Other). Run `approve` only with the words they chose. Do not approve on their behalf.", "report": rep}, 0, nil
 }
 
 func cmdApprove(a *App, args []string) (any, int, error) {
@@ -415,6 +414,9 @@ func cmdBoard(a *App, args []string) (any, int, error) {
 	if !*text {
 		return b, 0, nil
 	}
+	if err := requireResultsAccepted(s); err != nil {
+		return nil, 0, err
+	}
 	var sb strings.Builder
 	icon := map[string]string{board.Pass: "🟢", board.Fail: "🔴", board.Pending: "🟡"}
 	if b.Finished {
@@ -463,6 +465,9 @@ func cmdReport(a *App, args []string) (any, int, error) {
 	if !*text {
 		return rep, 0, nil
 	}
+	if err := requireResultsAccepted(s); err != nil {
+		return nil, 0, err
+	}
 	icon := map[string]string{security.Covered: "🟢 covered", security.Pending: "🟡 pending", security.Issue: "🔴 needs attention", security.NotApplicable: "⚪ not applicable"}
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "%d covered · %d to fix · %d pending\n\n", rep.Covered, rep.Issues, rep.Pending)
@@ -473,6 +478,14 @@ func cmdReport(a *App, args []string) (any, int, error) {
 		}
 	}
 	return plainText(strings.TrimRight(sb.String(), "\n")), 0, nil
+}
+
+// requireResultsAccepted: the user is asked before seeing the results (SwR-044).
+func requireResultsAccepted(s *state.State) error {
+	if s != nil && s.Finished && s.ResultsAccepted == "" {
+		return needAuth("results-not-accepted", "Ask the user whether they want to see the results, then record their answer with `results accept`.")
+	}
+	return nil
 }
 
 // cmdResults handles `results accept`: the user said they want to see the results (SwR-044).
@@ -499,42 +512,6 @@ func cmdResults(a *App, args []string) (any, int, error) {
 		return nil, 0, err
 	}
 	return map[string]any{"accepted": true}, 0, nil
-}
-
-func cmdShow(a *App, args []string) (any, int, error) {
-	fs := newFlags("show")
-	noOpen := fs.Bool("no-open", false, "print the link instead of opening the browser")
-	timeout := fs.Duration("timeout", 3600e9, "overall limit")
-	pos, err := parseFlags(fs, args)
-	if err != nil {
-		return nil, 0, err
-	}
-	if len(pos) != 1 || (pos[0] != "board" && pos[0] != "report") {
-		return nil, 0, usage("usage: show board|report")
-	}
-	s, err := state.Load(a.Project)
-	if err != nil {
-		return nil, 0, err
-	}
-	if err := requireLanguage(s); err != nil {
-		return nil, 0, err
-	}
-	if s.Finished && s.ResultsAccepted == "" {
-		return nil, 0, needAuth("results-not-accepted", "Ask the user whether they want to see the results, then record their answer with `results accept`.")
-	}
-	if s.Mode == state.ModeChat {
-		return map[string]any{"status": "chat", "message": "The user chose the chat. Use `board --text` or `report --text` instead."}, 0, nil
-	}
-	labels := map[string]string{"startTab": map[string]string{"board": "board", "report": "security"}[pos[0]]}
-	out, err := ui.Run(contextBackground(), ui.Options{Project: a.Project, Mode: "show", Phase: s.Phase, Title: pos[0], Labels: labels, NoOpen: *noOpen, Timeout: *timeout, Notice: a.Err})
-	if err != nil {
-		return nil, 0, err
-	}
-	res := map[string]any{"status": out.Status, "browserOpened": out.Opened, "message": out.Message}
-	if out.Status == ui.NotLoaded {
-		res["options"] = []string{"ui", "chat"}
-	}
-	return res, 0, nil
 }
 
 // cmdDone closes the construction, only when every requirement has a passing test (SwR-042).
@@ -565,7 +542,7 @@ func cmdDone(a *App, args []string) (any, int, error) {
 	if _, err := state.Update(a.Project, func(s *state.State) error { s.Phase, s.Finished = "done", true; return nil }); err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"finished": true, "next": "Ask the user whether they want to see the results. If yes, record their answer with `results accept`, then run `show board` (or `board --text` in chat mode) and the security report (`show report`)."}, 0, nil
+	return map[string]any{"finished": true, "next": "Ask the user whether they want to see the results. If yes, record their answer with `results accept`, then run `board --text` and `report --text` and explain them in plain words."}, 0, nil
 }
 
 func cmdDoctor(a *App, args []string) (any, int, error) {

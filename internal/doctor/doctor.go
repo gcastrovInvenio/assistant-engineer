@@ -4,7 +4,6 @@ package doctor
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 
@@ -56,14 +55,6 @@ func Run(project string) *Report {
 	}
 	add(c)
 
-	opener := map[string]string{"linux": "xdg-open", "darwin": "open", "windows": "rundll32"}[runtime.GOOS]
-	_, err := exec.LookPath(opener)
-	oc := Check{ID: "browser-opener", OK: err == nil, Required: false, Detail: opener,
-		Plain: "The plugin cannot open your browser by itself here. It can show you a link to open, or you can answer in the chat."}
-	if opener == "" {
-		oc.Detail = "unknown system"
-	}
-	add(oc)
 	add(Check{ID: "export", OK: true, Required: false, Detail: "DOCX, ODT and Markdown are written by the plugin itself; nothing else is needed"})
 	return r
 }

@@ -143,7 +143,7 @@ func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-058, SwR-060
 	if err := json.Unmarshal([]byte(read(t, ".claude-plugin/marketplace.json")), &market); err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"hooks/hooks.json", "skills/assistantengineer/references/ui-labels.json"} {
+	for _, f := range []string{"hooks/hooks.json"} {
 		var v any
 		if err := json.Unmarshal([]byte(read(t, f)), &v); err != nil {
 			t.Errorf("%s: %v", f, err)
@@ -156,8 +156,8 @@ func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-058, SwR-060
 	}
 	fm := regexp.MustCompile(`(?s)^---\nname: ([a-z0-9-]+)\ndescription: (.+?)\n---\n`)
 	skills, _ := filepath.Glob(filepath.Join(root(t), "skills", "*", "SKILL.md"))
-	if len(skills) < 7 {
-		t.Errorf("expected the seven skills, found %d", len(skills))
+	if len(skills) < 8 {
+		t.Errorf("expected the eight skills, found %d", len(skills))
 	}
 	for _, s := range skills {
 		b, _ := os.ReadFile(s)
@@ -183,11 +183,12 @@ func TestManifestsAndComponentsAreWellFormed(t *testing.T) { // SwR-058, SwR-060
 func TestSkillsCarryTheGuidance(t *testing.T) {
 	want := map[string][]string{
 		"skills/plain-language/SKILL.md":       {"One idea at a time", "Their own example", "analogy"},
-		"skills/interview/SKILL.md":            {"classify", "background", "you decide for me"},
-		"skills/derive-specs/SKILL.md":         {"Do not run another interview", "described by their results", "Did you review them"},
+		"skills/interview/SKILL.md":            {"classify", "form", "you decide for me"},
+		"skills/derive-specs/SKILL.md":         {"Do not run another interview", "described by their results", "Do you approve them"},
 		"skills/requirements-quality/SKILL.md": {"Trace:", "Acceptance:"},
 		"skills/build-and-verify/SKILL.md":     {"board record", "done"},
 		"skills/diagrams/SKILL.md":             {"```diagram"},
+		"skills/formal-restatement/SKILL.md":   {"Did I understand correctly", "formal"},
 	}
 	for f, words := range want {
 		body := strings.ToLower(read(t, f))
@@ -196,23 +197,6 @@ func TestSkillsCarryTheGuidance(t *testing.T) {
 				t.Errorf("%s no longer mentions %q", f, w)
 			}
 		}
-	}
-}
-
-// SwR-067: the page uses only its own files, adapts to light and dark and works
-// with the keyboard.
-func TestInterfaceFilesAreSelfContained(t *testing.T) {
-	ext := regexp.MustCompile(`(?i)(src|href)\s*=\s*["']https?://|url\(\s*["']?https?://|@import|fetch\(\s*["']https?://`)
-	for _, f := range []string{"web/index.html", "web/style.css", "web/app.js"} {
-		if ext.MatchString(read(t, f)) {
-			t.Errorf("%s reaches for an outside address", f)
-		}
-	}
-	if !strings.Contains(read(t, "web/style.css"), "prefers-color-scheme") {
-		t.Error("the style sheet must adapt to light and dark")
-	}
-	if js := read(t, "web/app.js"); !strings.Contains(js, "keydown") {
-		t.Error("the page must work with the keyboard")
 	}
 }
 
@@ -460,5 +444,36 @@ func TestReadmeTitleAndLinksInConformance(t *testing.T) { // SwR-080
 	}
 	if strings.Contains(out, "requirements/SRS.md") {
 		t.Error("it links to a file that was not listed as existing")
+	}
+}
+
+// SwR-086: the user sees one command; every skill is hidden from the menu.
+func TestOnlyStartIsExposed(t *testing.T) { // SwR-086
+	cmds, _ := filepath.Glob(filepath.Join(root(t), "commands", "*.md"))
+	if len(cmds) != 1 || filepath.Base(cmds[0]) != "start.md" {
+		t.Errorf("commands/ must contain only start.md, found %v", cmds)
+	}
+	skills, _ := filepath.Glob(filepath.Join(root(t), "skills", "*", "SKILL.md"))
+	for _, s := range skills {
+		b, _ := os.ReadFile(s)
+		head := strings.SplitN(string(b), "\n---\n", 2)[0]
+		if !strings.Contains(head, "user-invocable: false") {
+			t.Errorf("%s must declare user-invocable: false", s)
+		}
+	}
+}
+
+// SwR-087: the rules that came out of the first real use are written in the skills.
+func TestGuidanceCarriesTheNewRules(t *testing.T) { // SwR-087
+	main := strings.ToLower(read(t, "skills/assistantengineer/SKILL.md"))
+	for _, w := range []string{"say status once", "never repeat a status message", "the user does not read the documents", "formal-restatement", "askuserquestion", "snake_case", "the helper's output is for you only", "never ask again something already answered"} {
+		if !strings.Contains(main, w) {
+			t.Errorf("the main skill no longer says %q", w)
+		}
+	}
+	for _, f := range []string{"README.md", "docs/user-guide.md"} {
+		if !strings.Contains(read(t, f), "/goal") {
+			t.Errorf("%s must explain /goal", f)
+		}
 	}
 }

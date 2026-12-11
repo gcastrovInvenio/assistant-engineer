@@ -26,7 +26,7 @@ func rules(f []Finding) string {
 
 func TestScanNetworkFlagsOutgoingCalls(t *testing.T) { // StR-15
 	root := t.TempDir()
-	write(t, root, "internal/ui/a.go", `package ui
+	write(t, root, "internal/other/a.go", `package other
 import ("net"; "net/http"; "os/exec")
 func f() { http.Get("https://example.com"); net.Dial("tcp", "1.2.3.4:80"); net.Listen("tcp", ":8080"); exec.Command("curl", "x") }
 `)
@@ -43,23 +43,31 @@ var _ = lib.X
 		t.Fatal(err)
 	}
 	got := rules(f)
-	for _, want := range []string{"http-client", "net-outgoing", "listen-not-loopback", "exec-program", "http-outside-ui", "third-party-import"} {
+	for _, want := range []string{"http-client", "net-outgoing", "listen-not-allowed", "exec-not-allowed", "http-not-allowed", "third-party-import"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("rule %s not triggered; got %s", want, got)
 		}
 	}
 }
 
-func TestScanNetworkAcceptsLoopbackServer(t *testing.T) {
+func TestScanNetworkRefusesEvenALoopbackListener(t *testing.T) {
 	root := t.TempDir()
-	write(t, root, "internal/ui/ok.go", `package ui
-import ("net"; "net/http"; "os/exec")
-var _ = http.StatusOK
-func f() { net.Listen("tcp", "127.0.0.1:0"); exec.Command("xdg-open", "x") }
+	write(t, root, "internal/other/ok.go", `package other
+import "net"
+func f() { net.Listen("tcp", "127.0.0.1:0") }
 `)
-	if f, _, _ := ScanNetwork(root); len(f) != 0 {
-		t.Fatalf("unexpected findings: %+v", f)
+	if !strings.Contains(rules(mustScan(t, root)), "listen-not-allowed") {
+		t.Fatal("a loopback listener must be refused too: the plugin has no web page")
 	}
+}
+
+func mustScan(t *testing.T, root string) []Finding {
+	t.Helper()
+	f, _, err := ScanNetwork(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
 }
 
 func TestShippedSourceMakesNoOutgoingConnections(t *testing.T) { // StR-15, StR-17: the real code base

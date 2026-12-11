@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -217,49 +215,6 @@ func cmdExport(a *App, args []string) (any, int, error) {
 	return res, 0, nil
 }
 
-func cmdI18n(a *App, args []string) (any, int, error) {
-	if len(args) == 0 {
-		return nil, 0, usage("usage: i18n set --file labels.json | i18n get")
-	}
-	p := filepath.Join(a.Project, state.Dir, "i18n.json")
-	switch args[0] {
-	case "get":
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return map[string]any{}, 0, nil
-		}
-		var v any
-		_ = json.Unmarshal(b, &v)
-		return v, 0, nil
-	case "set":
-		fs := newFlags("i18n set")
-		file := fs.String("file", "-", "JSON with {\"labels\":{...},\"security\":{...}}")
-		if _, err := parseFlags(fs, args[1:]); err != nil {
-			return nil, 0, err
-		}
-		b, err := a.readFileOrStdin(*file)
-		if err != nil {
-			return nil, 0, err
-		}
-		var v struct {
-			Labels   map[string]string         `json:"labels"`
-			Security map[string]map[string]any `json:"security"`
-		}
-		if err := json.Unmarshal(b, &v); err != nil {
-			return nil, 0, usage("not valid JSON: %v", err)
-		}
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return nil, 0, err
-		}
-		out, _ := json.MarshalIndent(v, "", "  ")
-		if err := os.WriteFile(p, out, 0o644); err != nil {
-			return nil, 0, err
-		}
-		return map[string]any{"saved": p, "labels": len(v.Labels), "security": len(v.Security)}, 0, nil
-	}
-	return nil, 0, usage("usage: i18n set|get")
-}
-
 func cmdTransparency(a *App, args []string) (any, int, error) {
 	return map[string]any{
 		"writes": []map[string]string{
@@ -267,15 +222,14 @@ func cmdTransparency(a *App, args []string) (any, int, error) {
 			{"path": ".assistantengineer/results.json", "why": "test results used by the board"},
 			{"path": "requirements/tests.json", "why": "which tests prove each requirement of your product"},
 			{"path": ".assistantengineer/security.json", "why": "the reviewer's notes for the security report"},
-			{"path": ".assistantengineer/i18n.json", "why": "the interface texts in your language"},
 			{"path": "requirements/BRS.md, StRS.md, SyRS.md, SRS.md", "why": "the four requirement documents"},
 			{"path": "requirements/diagrams/", "why": "diagram images (SVG and PNG)"},
 			{"path": "requirements/export/", "why": "DOCX, ODT or Markdown copies of the documents"},
 			{"path": ".assistantengineer/bin/<fingerprint>/", "why": "the helper program, compiled on your computer from the plugin's source the first time it runs in this project"},
 		},
 		"reads":    "only files inside the project folder (the security report reads your source files to look for secrets and never prints them)",
-		"network":  "none. The helper never connects to any server. While you answer in the browser it listens on 127.0.0.1 (this computer only) on a random port and rejects every request without the session code.",
-		"programs": "the compiler `go` (to build the helper, no downloads) and, to open your browser, xdg-open / open / rundll32",
+		"network":  "none. The helper never connects to any server and never opens a port.",
+		"programs": "the compiler `go` (to build the helper, no downloads)",
 		"limit":    "The plugin cannot control what your coding agent sends to its own model provider (the model provider of the agent stays outside its control).",
 		"verify":   "the agent can check the network rules and the file fingerprints for you whenever you ask",
 	}, 0, nil
@@ -380,16 +334,18 @@ func cmdHook(a *App, args []string) (any, int, error) {
 	if len(args) == 0 || args[0] != "session-start" {
 		return nil, 0, usage("usage: hook session-start")
 	}
-	s, err := state.Load(a.Project)
-	if err != nil {
+	found := state.FindProjects(a.Project)
+	if len(found) == 0 {
 		return nil, 0, nil // not a project of ours: say nothing
 	}
-	msg := fmt.Sprintf("assistantengineer: this folder has a requirements project in progress (phase %s, %d question(s) waiting). Offer to resume with /assistantengineer:start. Reply to the user in their language (%s).", s.Phase, len(s.Unanswered()), orDash(s.Language))
+	s, err := state.Load(found[0].Dir)
+	if err != nil {
+		return nil, 0, nil
+	}
+	msg := fmt.Sprintf("assistantengineer: there is a requirements project in progress in %s (phase %s, %d question(s) waiting). Offer to resume it with /assistantengineer:start. Reply to the user in their language (%s). This note is for you; do not quote it.", found[0].Dir, s.Phase, len(s.Unanswered()), orDash(s.Language))
 	return map[string]any{"hookSpecificOutput": map[string]any{"hookEventName": "SessionStart", "additionalContext": msg}}, 0, nil
 }
 
 func cmdVersion(a *App, args []string) (any, int, error) {
 	return map[string]any{"version": Version}, 0, nil
 }
-
-func contextBackground() context.Context { return context.Background() }

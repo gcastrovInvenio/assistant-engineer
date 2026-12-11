@@ -28,8 +28,8 @@ func TestTransparencyListsWhatIsWritten(t *testing.T) { // SwR-056
 			t.Errorf("transparency lacks %q", k)
 		}
 	}
-	if !strings.Contains(m["network"].(string), "127.0.0.1") {
-		t.Error("the loopback listener must be disclosed")
+	if !strings.Contains(m["network"].(string), "never opens a port") {
+		t.Error("the absence of any listener must be stated")
 	}
 	if !strings.Contains(m["limit"].(string), "model provider") {
 		t.Error("the limit about the model provider must be stated")
@@ -60,7 +60,7 @@ func TestDoctorReportsEnvironment(t *testing.T) { // SwR-004
 			t.Errorf("a failing check needs a plain-language explanation: %v", c)
 		}
 	}
-	for _, id := range []string{"go", "project-folder-writable", "browser-opener"} {
+	for _, id := range []string{"go", "project-folder-writable"} {
 		if !ids[id] {
 			t.Errorf("doctor lacks check %s", id)
 		}

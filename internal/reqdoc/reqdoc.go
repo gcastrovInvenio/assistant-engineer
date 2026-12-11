@@ -102,6 +102,7 @@ var pendingWords = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)(a|à) (définir|determiner|préciser)`),
 	regexp.MustCompile(`(?i)\ba (definir|resolver|determinar|decidir)\b`),
 	regexp.MustCompile(`(?i)noch (festzulegen|zu klären|offen)`),
+	regexp.MustCompile(`(?i)\b(por aprobar|pendiente de aprobaci[oó]n|to be approved|awaiting approval|pending approval|en attente d'approbation)\b`), // approval lives in the chat, never in the document
 	regexp.MustCompile(`\?\?\?`),
 	regexp.MustCompile(`\[\s*\?\s*\]`),
 }

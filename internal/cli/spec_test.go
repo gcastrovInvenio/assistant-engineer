@@ -24,6 +24,16 @@ func project(t *testing.T) string {
 	return dir
 }
 
+// sizedProject is a project whose size is confirmed (medium), so interview
+// questions can be queued.
+func sizedProject(t *testing.T) string {
+	t.Helper()
+	dir := project(t)
+	must(t, dir, "classify", "--months", "4")
+	must(t, dir, "confirm", "size")
+	return dir
+}
+
 func queueFile(t *testing.T, dir, name, body string) string {
 	t.Helper()
 	write(t, dir, name, body)
@@ -69,7 +79,7 @@ func TestDoctorInstallNeedsApproval(t *testing.T) { // SwR-004, SwR-005
 func TestLanguageComesFirst(t *testing.T) { // SwR-006
 	dir := t.TempDir()
 	must(t, dir, "init")
-	for _, cmd := range [][]string{{"ask", "--resume"}, {"next"}, {"generate", "syrs"}, {"context"}, {"build"}, {"show", "board"}, {"report"}, {"board", "summary"}} {
+	for _, cmd := range [][]string{{"next"}, {"generate", "syrs"}, {"context"}, {"build"}, {"report"}, {"board", "summary"}} {
 		if code, m, _ := run(t, dir, cmd...); code != ExitLanguage || reason(m) != "language-not-chosen" {
 			t.Errorf("%v before `set language` must exit 4, got %d %v", cmd, code, m)
 		}
@@ -176,7 +186,7 @@ func TestStRSNeedsConfirmedSize(t *testing.T) { // SwR-015
 	dir := project(t)
 	must(t, dir, "classify", "--months", "2")
 	f := queueFile(t, dir, "q.json", questionsJSON(1, "strs"))
-	code, m, _ := run(t, dir, "ask", "--file", f)
+	code, m, _ := run(t, dir, "queue", "--file", f)
 	if code != ExitCondition || reason(m) != "size-not-confirmed" {
 		t.Fatalf("ask in the StRS with an unconfirmed size: %d %v", code, m)
 	}
@@ -188,7 +198,6 @@ func TestStRSNeedsConfirmedSize(t *testing.T) { // SwR-015
 
 func TestLimitReachedKeepsDoubtsAsAssumptions(t *testing.T) { // SwR-016, SwR-017
 	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
 	must(t, dir, "classify", "--months", "2")
 	must(t, dir, "confirm", "size")
 	approvePhase(t, dir, "brs", brsDoc)
@@ -218,9 +227,7 @@ func TestLimitReachedKeepsDoubtsAsAssumptions(t *testing.T) { // SwR-016, SwR-01
 }
 
 func TestShortAnswerAtMost200Characters(t *testing.T) { // SwR-018
-	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
-	must(t, dir, "set", "mode", "chat")
+	dir := sizedProject(t)
 	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "bad.json", `{"phase":"brs","questions":[{"id":"e","text":"Essay","crucial":"x","type":"essay"}]}`)); code != ExitCondition || reason(m) != "invalid-question-type" {
 		t.Fatalf("any other type is refused: %d %v", code, m)
 	}
@@ -235,8 +242,7 @@ func TestShortAnswerAtMost200Characters(t *testing.T) { // SwR-018
 }
 
 func TestProposalWithoutCrucialMarkBecomesAssumption(t *testing.T) { // SwR-020
-	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
+	dir := sizedProject(t)
 	code, _, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"p","text":"Use a blue logo?","type":"short","proposal":"blue"}]}`))
 	if code != 0 {
 		t.Fatalf("code %d", code)
@@ -248,8 +254,7 @@ func TestProposalWithoutCrucialMarkBecomesAssumption(t *testing.T) { // SwR-020
 }
 
 func TestDelegatedAnswersAndCorrections(t *testing.T) { // SwR-021, SwR-022
-	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
+	dir := sizedProject(t)
 	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(2, "brs")))
 	must(t, dir, "answer", "delegate", "--id", "brs-q1")
 	must(t, dir, "answer", "set", "--id", "brs-q1", "--value", `"a"`, "--delegated")
@@ -266,7 +271,6 @@ func TestDelegatedAnswersAndCorrections(t *testing.T) { // SwR-021, SwR-022
 
 func TestProgressInAMediumProject(t *testing.T) { // SwR-024
 	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
 	must(t, dir, "classify", "--months", "4")
 	must(t, dir, "confirm", "size")
 	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(6, "brs")))
@@ -279,8 +283,7 @@ func TestProgressInAMediumProject(t *testing.T) { // SwR-024
 }
 
 func TestResumeAtTheCurrentQuestion(t *testing.T) { // SwR-026
-	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
+	dir := sizedProject(t)
 	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(5, "brs")))
 	for i := 1; i <= 3; i++ {
 		must(t, dir, "answer", "set", "--id", fmt.Sprintf("brs-q%d", i), "--value", `"a"`)
@@ -305,8 +308,8 @@ func TestStateSchemaHasTheDocumentedFields(t *testing.T) { // SwR-027
 			t.Errorf("state.json lacks %q", k)
 		}
 	}
-	if m["schemaVersion"].(float64) != 1 {
-		t.Error("schemaVersion is 1")
+	if m["schemaVersion"].(float64) != 2 {
+		t.Error("schemaVersion is 2")
 	}
 	if _, has := m["size"]; has {
 		t.Error("size is empty until confirmed")
@@ -380,8 +383,7 @@ func TestReferenceNeedsPermission(t *testing.T) { // SwR-034
 }
 
 func TestPersonalDataIsFlaggedAndWarned(t *testing.T) { // SwR-036
-	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
+	dir := sizedProject(t)
 	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"pd","text":"Do you keep customer data?","crucial":"x","type":"short"}]}`))
 	must(t, dir, "answer", "set", "--id", "pd", "--value", `"sí, guardo correos de clientes"`)
 	st := must(t, dir, "status")
@@ -515,7 +517,6 @@ func TestFourDiagramTypes(t *testing.T) { // SwR-047
 
 func TestExportKeepsDiagramsWhateverTheChannel(t *testing.T) { // SwR-049
 	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
 	write(t, dir, "requirements/SRS.md", srsDoc+"\n```diagram\na: Customer | pays\nb: Shop\na -> b: order\n```\n")
 	must(t, dir, "export", "srs", "--format", "odt")
 	b, _ := os.ReadFile(filepath.Join(dir, "requirements/export/SRS.odt"))
@@ -613,8 +614,7 @@ func TestInternalErrorsAndPanicsExitWithSix(t *testing.T) { // SwR-061
 }
 
 func TestStatePerformance(t *testing.T) { // SwR-063
-	dir := project(t)
-	must(t, dir, "set", "mode", "chat")
+	dir := sizedProject(t)
 	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs")))
 	const n = 1000
 	var ds []time.Duration

@@ -47,9 +47,13 @@ func needAuth(reason, format string, a ...any) *coded {
 	return &coded{code: ExitAuth, reason: reason, msg: fmt.Sprintf(format, a...)}
 }
 
+// fix tells the agent what to do next. It is never meant for the user.
+func (e *coded) fix(text string) *coded { return e.with("fix", text) }
+
 func needLanguage() *coded {
 	return &coded{code: ExitLanguage, reason: "language-not-chosen",
-		msg: "The user has not chosen a language yet. Ask which language they want, then run `set language <code>`."}
+		msg:   "The user has not chosen a language yet. Ask which language they want, then run `set language <code>`.",
+		extra: map[string]any{"fix": "Ask the user which language they want with a form question, then run `init --language <code>` or `set language <code>`."}}
 }
 
 func asCoded(err error) (*coded, bool) {

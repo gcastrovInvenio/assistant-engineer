@@ -2,8 +2,9 @@ package cli
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"assistantengineer/internal/sizing"
@@ -12,10 +13,14 @@ import (
 
 func cmdInit(a *App, args []string) (any, int, error) {
 	fs := newFlags("init")
-	name := fs.String("project", "", "project name")
+	name := fs.String("project", "", "project name (written in this folder)")
+	folderName := fs.String("name", "", "project name: the project is created in its own snake_case folder inside this one")
 	lang := fs.String("language", "", "language the user chose")
 	if _, err := parseFlags(fs, args); err != nil {
 		return nil, 0, err
+	}
+	if *folderName != "" {
+		return initInFolder(a, *folderName, *lang)
 	}
 	s, err := state.Init(a.Project)
 	if err != nil {
@@ -33,6 +38,45 @@ func cmdInit(a *App, args []string) (any, int, error) {
 	return map[string]any{"created": state.Path(a.Project), "phase": s.Phase}, 0, nil
 }
 
+// initInFolder creates the project in <current folder>/<snake_case name>. A folder
+// that already holds another project gets a numeric suffix; the same project is reused (SwR-084).
+func initInFolder(a *App, name, lang string) (any, int, error) {
+	base := state.FolderName(name)
+	folder := base
+	for n := 2; ; n++ {
+		dir := filepath.Join(a.Project, folder)
+		s, err := state.Load(dir)
+		if err != nil { // no project there: free to use
+			break
+		}
+		if s.Project == name {
+			break
+		}
+		folder = fmt.Sprintf("%s_%d", base, n)
+	}
+	dir := filepath.Join(a.Project, folder)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, 0, err
+	}
+	if _, err := state.Load(dir); err != nil {
+		if _, err := state.Init(dir); err != nil {
+			return nil, 0, err
+		}
+	}
+	s, err := state.Update(dir, func(s *state.State) error {
+		s.Project = name
+		if lang != "" {
+			s.Language = lang
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"projectDir": dir, "folder": folder, "phase": s.Phase,
+		"next": "From now on pass `--dir " + dir + "` to every command. Tell the user in one sentence that the project lives in the folder " + folder + "."}, 0, nil
+}
+
 type phaseView struct {
 	Status     string `json:"status"`
 	GatePassed bool   `json:"gatePassed"`
@@ -47,7 +91,11 @@ func cmdStatus(a *App, args []string) (any, int, error) {
 	}
 	s, err := state.Load(a.Project)
 	if err != nil {
-		return map[string]any{"initialised": false, "nextActions": []string{"Run `init`, then ask the user which language to use (always the first question of a session)."}}, 0, nil
+		res := map[string]any{"initialised": false, "nextActions": []string{"Ask the user which language to use, then run `init --language <code> --name \"<project name>\"`. If `projects` lists earlier projects, offer to resume one (use `--dir <dir>`) or start a new one."}}
+		if found := state.FindProjects(a.Project); len(found) > 0 {
+			res["projects"] = found
+		}
+		return res, 0, nil
 	}
 	phases := map[string]phaseView{}
 	for _, p := range state.DocPhases {
@@ -140,11 +188,7 @@ func NextActions(project string, s *state.State) []string {
 		add("Choose a value for the delegated question(s) %v and record it with `answer set --assumption`; the user must see it as an assumption.", ids)
 	}
 	if un := s.Unanswered(); len(un) > 0 {
-		if s.Mode == state.ModeChat {
-			add("Ask the next queued question in the chat (`next`) and record the reply with `answer set`.")
-		} else {
-			add("Resume the interface with `ask --resume` (run it in the background so the chat stays free).")
-		}
+		add("Ask the next queued questions in the chat as a form and record each reply with `answer set`.")
 	}
 	if s.Phase == "brs" && s.SizeProposed == "" {
 		add("Ask the sizing questions, then run `classify --months N --signals ...` and show the user the result and the reasons.")
@@ -164,7 +208,7 @@ func NextActions(project string, s *state.State) []string {
 	case "build":
 		add("All four documents are approved. Follow the build-and-verify skill: build, test, `board record`, then offer to show the board.")
 	case "done":
-		add("The product is finished. Ask whether they want to see the results (`results accept`), then `show board` and `show report`.")
+		add("The product is finished. Ask whether they want to see the results (`results accept`), then `board --text` and `report --text`.")
 	}
 	return out
 }
@@ -189,11 +233,6 @@ func cmdSet(a *App, args []string) (any, int, error) {
 			s.Project = val
 		case "idea":
 			s.Idea = val
-		case "mode":
-			if val != state.ModeUI && val != state.ModeChat {
-				return errors.New("mode must be ui or chat")
-			}
-			s.Mode = val
 		case "pending-marker": // extra expression in the user's language that means "to be decided"
 			s.ExtraPending = append(s.ExtraPending, val)
 		default:

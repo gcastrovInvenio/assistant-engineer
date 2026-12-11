@@ -103,11 +103,7 @@ func TestFullLifecycle(t *testing.T) {
 	os.WriteFile(f7, []byte(questionsJSON(7, "brs")), 0o644)
 	must(t, dir, "queue", "--file", f7)
 
-	// chat mode: no interface is opened
-	must(t, dir, "set", "mode", "chat")
-	if code, m, _ := run(t, dir, "ask", "--resume"); code != 0 || m["status"] != "chat" {
-		t.Fatalf("ask in chat mode answers with text: %d %v", code, m)
-	}
+	// the questions go to the chat
 	n := must(t, dir, "next")
 	if n["done"] != false || n["question"].(map[string]any)["id"] != "brs-q1" {
 		t.Fatalf("%v", n)
@@ -196,8 +192,8 @@ func TestFullLifecycle(t *testing.T) {
 	if st := must(t, dir, "status"); len(st["pendingActions"].([]any)) != 1 || st["pendingActions"].([]any)[0] != "offer-results" {
 		t.Fatalf("after done the pending action is offer-results: %v", st["pendingActions"])
 	}
-	if code, _, _ := run(t, dir, "show", "board", "--no-open"); code != ExitAuth {
-		t.Fatalf("show before results accept needs the user's yes, got %d", code)
+	if code, _, _ := run(t, dir, "board", "--text"); code != ExitAuth {
+		t.Fatalf("board before results accept needs the user's yes, got %d", code)
 	}
 	must(t, dir, "results", "accept", "--quote", "sí, quiero verlos")
 
@@ -226,7 +222,6 @@ func TestUnknownCommandAndHelp(t *testing.T) {
 func TestTechnicalQuestionNeedsAnalogy(t *testing.T) { // StR-05
 	dir := t.TempDir()
 	must(t, dir, "init")
-	must(t, dir, "set", "mode", "chat")
 	bad := `{"phase":"brs","questions":[{"id":"x","text":"Do you need an API?","type":"single","technical":true,"crucial":"api","options":[{"value":"y","label":"Yes"},{"value":"n","label":"No"}]}]}`
 	f := filepath.Join(dir, "q.json")
 	os.WriteFile(f, []byte(bad), 0o644)

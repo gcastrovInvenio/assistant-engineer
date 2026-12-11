@@ -131,3 +131,12 @@ func TestOtherIdentifiersAreNotRequirements(t *testing.T) {
 		t.Fatalf("%+v", d.Reqs)
 	}
 }
+
+func TestLintRejectsToBeApproved(t *testing.T) { // SwR-088
+	for _, w := range []string{"Por aprobar", "pending approval", "to be approved", "Pendiente de aprobación"} {
+		d, _ := Parse(strings.NewReader("- **BR-01** (Must) The owner needs candles. Status: "+w+"\n"), "x", "brs", nil)
+		if Errors(d.Issues) == 0 {
+			t.Errorf("%q must block the document", w)
+		}
+	}
+}
