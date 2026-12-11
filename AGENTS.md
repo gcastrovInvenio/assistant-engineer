@@ -4,7 +4,7 @@ Instructions for coding agents (and people) working **on** this repository. They
 
 ## What this project is
 
-`assistantengineer` is a Claude Code plugin that interviews a non-technical person and produces four reviewed, traceable requirements documents (BRS, StRS, SyRS, SRS) before any code is written. It has two halves:
+`assistantengineer` is a Claude Code plugin (also packaged for Codex, see [ADR 0016](docs/adr/0016-codex-packaging.md)) that interviews a non-technical person and produces four reviewed, traceable requirements documents (BRS, StRS, SyRS, SRS) before any code is written. It has two halves:
 
 - **Guidance**: Markdown in `skills/` and `commands/`, plus `hooks/`. It tells the agent how to talk and what to run.
 - **Helper**: a Go program in `cmd/` and `internal/` that owns the state and enforces the rules. It prints JSON on standard output. `launcher/ae` compiles and runs it.
@@ -47,6 +47,7 @@ sh launcher/ae doctor  # what the launcher sees on this computer
 | `internal/conformance` | tests about the project itself |
 | `templates/` | the four document templates |
 | `skills/`, `commands/`, `hooks/` | guidance for the agent |
+| `.claude-plugin/`, `.codex-plugin/`, `.agents/` | packaging for Claude Code and for Codex (same version in all; a test keeps them equal) |
 | `docs/` | documentation, ADRs, requirements |
 
 ## How to change things

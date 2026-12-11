@@ -20,5 +20,5 @@ Things that are not decided or not verified. Remove an item when it is resolved 
 
 9. **Languages of the pending-marker list.** English, Spanish, French and German phrases (and a Portuguese "a definir") are recognised. Other languages rely on the judgement items of the checklists.
 10. **Diagram fonts.** The built-in bitmap font draws Latin letters with accents only. Other scripts are reported, not drawn.
-11. **Hosts other than Claude Code.** A wrapper is not written; see [platforms.md](platforms.md).
+11. **Hosts other than Claude Code.** Codex is packaged from its documentation but untried ([ADR 0016](adr/0016-codex-packaging.md), [platforms.md](platforms.md)); OpenCode and Antigravity are not written. The manual walk-through of item 7 should be repeated in Codex.
 12. **Signing.** Releases are fingerprinted (`SHA256SUMS`) but not cryptographically signed. Add signed tags when the maintainer has a key.

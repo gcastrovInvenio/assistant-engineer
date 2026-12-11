@@ -4,7 +4,7 @@ For people who direct a software project without being technical. Nothing here n
 
 ## Before you start
 
-- Open Claude Code in the folder where your projects live. The plugin creates a folder for the new project inside it, named after the project in `snake_case` (for example `mi_tienda_de_velas`).
+- Open your coding agent (Claude Code or Codex) in the folder where your projects live. The plugin creates a folder for the new project inside it, named after the project in `snake_case` (for example `mi_tienda_de_velas`).
 - Install the plugin (see the [README](../README.md)). It needs the free tool **Go** once, to build its helper on your computer. If it is missing, the plugin explains why and asks before installing anything.
 - Want to know what the plugin does to your computer? Ask the assistant in your own words ("what files do you write?").
 
@@ -30,7 +30,7 @@ Write `/assistantengineer:start`. Everything else you ask for in your own words 
 
 ## If you stop
 
-Your answers are saved as you give them in `.assistantengineer/` inside your project. Open Claude Code in the folder that contains your project and run `/assistantengineer:start`: it finds the project and resumes at the next unanswered question.
+Your answers are saved as you give them in `.assistantengineer/` inside your project. Open your agent in the folder that contains your project and run `/assistantengineer:start` (in Codex, invoke the `assistantengineer` skill, for example `$assistantengineer`): it finds the project and resumes at the next unanswered question.
 
 ## Your documents
 
