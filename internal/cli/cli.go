@@ -192,7 +192,7 @@ Usage: assistantengineer [--dir PROJECT] [--root PLUGIN_ROOT] <command> [options
 Commands: ` + strings.Join(names, ", ") + `
 
 The skills of the plugin explain when to use each one. Nothing here connects
-to the internet; the interface listens only on 127.0.0.1.
+to the internet and opens no ports.
 `
 }
 

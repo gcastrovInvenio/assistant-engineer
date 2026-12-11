@@ -140,14 +140,11 @@ func auto(id, project string, s *state.State, set *reqdoc.Set, phase string, iss
 		}
 		return pass()
 	case "question-budget":
-		if s.LegacyBudget {
-			return pass()
-		}
 		if s.Size == "" {
 			return fail("size unknown")
 		}
-		if s.Asked(phase) > state.Budget(s.Size) {
-			return fail("%d questions asked, budget is %d", s.Asked(phase), state.Budget(s.Size))
+		if s.Asked(phase) > s.EffectiveBudget(phase) {
+			return fail("%d questions asked, budget is %d", s.Asked(phase), s.EffectiveBudget(phase))
 		}
 		return pass()
 	case "delegations-resolved":

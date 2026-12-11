@@ -153,7 +153,8 @@ type State struct {
 	SizeProposed    string                 `json:"sizeProposed,omitempty"`
 	SizeReasons     []string               `json:"sizeReasons,omitempty"`
 	SizeConfirmed   bool                   `json:"sizeConfirmed"`
-	LegacyBudget    bool                   `json:"legacyBudget,omitempty"` // project created before the sizing questions stopped counting; its budget check is waived
+	SizeConfirmedAt string                 `json:"sizeConfirmedAt,omitempty"`
+	LegacyAsked     map[string]int         `json:"legacyAsked,omitempty"` // per phase: questions already asked when an older project was migrated; the budget check never allows fewer than this
 	DurationMonths  float64                `json:"durationMonths,omitempty"`
 	Signals         Signals                `json:"signals"`
 	Phase           string                 `json:"phase"` // current document phase, "build" or "done"
@@ -228,7 +229,17 @@ func (s *State) normalise() {
 	}
 	s.Mode = ModeChat
 	if s.SchemaVersion < SchemaVersion {
-		s.LegacyBudget = true
+		// Older projects may have been blocked by the old counting rule (sizing questions
+		// counted against the budget). The answers are never changed: the questions already
+		// asked are tolerated, but nothing beyond them.
+		for _, ph := range []string{"brs", "strs"} {
+			if n := s.Asked(ph); n > 0 {
+				if s.LegacyAsked == nil {
+					s.LegacyAsked = map[string]int{}
+				}
+				s.LegacyAsked[ph] = n
+			}
+		}
 		s.SchemaVersion = SchemaVersion
 	}
 	if s.Decisions == nil {
@@ -341,9 +352,25 @@ func Budget(size string) int {
 	return 0 // size unknown: only the sizing questions (size-*) may be asked, and they are free
 }
 
-// IsSizeQuestion tells whether a question id is one of the sizing questions.
-// They are setup, not interview questions: they never count against the budget.
-func IsSizeQuestion(id string) bool { return strings.HasPrefix(id, "size-") }
+// SizeQuestionIDs are the only sizing questions. They are setup, not interview
+// questions: they never count against the budget.
+var SizeQuestionIDs = []string{"size-months", "size-users", "size-architecture", "size-sensitive-data", "size-legal", "size-manual-labor"}
+
+// IsSizeQuestion tells whether a question id is one of the sizing questions (a closed list).
+func IsSizeQuestion(id string) bool {
+	for _, x := range SizeQuestionIDs {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+// EffectiveBudget is the limit the budget check applies to a phase: the budget for the
+// size, or the questions already asked when an older project was migrated, if more.
+func (s *State) EffectiveBudget(phase string) int {
+	return max(Budget(s.Size), s.LegacyAsked[phase])
+}
 
 // Asked counts the questions already asked in a phase. Assumptions are free.
 func (s *State) Asked(phase string) int {
@@ -479,8 +506,11 @@ func (q *Question) Validate() error {
 	if q.ID == "" || q.Text == "" {
 		return invalid("invalid-question", "question needs an id and a text")
 	}
+	if strings.HasPrefix(q.ID, "size-") && !IsSizeQuestion(q.ID) {
+		return invalid("invalid-question", "question %s: the size- prefix is reserved for the six sizing questions (%s)", q.ID, strings.Join(SizeQuestionIDs, ", "))
+	}
 	if IsSizeQuestion(q.ID) && q.Phase != "" && q.Phase != "brs" {
-		return invalid("invalid-question", "question %s: ids starting with size- are only for the sizing questions of the BRS", q.ID)
+		return invalid("invalid-question", "question %s: sizing questions belong to the BRS only", q.ID)
 	}
 	switch q.Type {
 	case "single", "multi":

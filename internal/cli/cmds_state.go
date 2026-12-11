@@ -330,6 +330,7 @@ func cmdConfirm(a *App, args []string) (any, int, error) {
 			s.Size = *override
 		}
 		s.SizeConfirmed = true
+		s.SizeConfirmedAt = state.Now()
 		return nil
 	})
 	if err != nil {

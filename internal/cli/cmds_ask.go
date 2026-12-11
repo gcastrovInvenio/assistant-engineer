@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"assistantengineer/internal/state"
 )
@@ -272,9 +273,15 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 			if ans.Type == "assumption" && ans.Source == state.SourceUser {
 				ans.Source = state.SourceAssumption
 			}
+			// interview questions can only be answered once the size is confirmed
+			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && interviewPhase(ans.Phase) && !state.IsSizeQuestion(*id) && !s.SizeConfirmed {
+				return refuse("size-not-confirmed", "The project size is not confirmed yet, so only the sizing questions (%s) can be answered.", strings.Join(state.SizeQuestionIDs, ", ")).
+					fix("Ask the sizing questions first, run `classify`, explain the result to the user in two sentences, confirm it with one form question and run `confirm size`. Then ask the interview questions.")
+			}
 			// the budget only counts questions that are new and not assumptions
 			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && interviewPhase(ans.Phase) && !state.IsSizeQuestion(*id) && s.Remaining(ans.Phase) == 0 {
-				return refuse("limit-reached", "The question limit of %s (%d) is reached. Record this as an assumption with --assumption instead of asking", ans.Phase, state.Budget(s.Size))
+				return refuse("limit-reached", "The question limit of %s (%d) is reached. Record this as an assumption with --assumption instead of asking", ans.Phase, state.Budget(s.Size)).
+					fix("Do not ask this question. Record it as an assumption with `answer set --assumption`, and confirm that assumption with the user in the chat, one form question per assumption.")
 			}
 			s.SetAnswer(ans)
 			return nil

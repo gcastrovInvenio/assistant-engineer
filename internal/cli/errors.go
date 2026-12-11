@@ -16,7 +16,7 @@ const (
 	ExitAuth      = 3 // needs the user's authorization first
 	ExitLanguage  = 4 // the user has not chosen a language yet
 	ExitCondition = 5 // a condition is not met (locked phase, product not finished, documents not approved...)
-	ExitInternal  = 6 // internal error: nothing changed, offer the chat or Markdown
+	ExitInternal  = 6 // internal error: nothing changed; tell the user one calm sentence and carry on
 )
 
 // coded is an error that carries its exit code and a machine-readable reason.

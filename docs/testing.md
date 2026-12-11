@@ -90,7 +90,7 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-079 | TestCITemplateHasCacheSlotConcurrencyAndLint |
 | SwR-080 | TestReadmeIsWrittenFromTheApprovedDocuments, TestReadmeNeedsApprovedDocuments, TestReadmeTitleAndLinksInConformance |
 | SwR-081 | TestQueueAndNextRoundTrip |
-| SwR-082 | TestSizeQuestionsDoNotCountAgainstTheBudget, TestContentQuestionsNeedConfirmedSize |
+| SwR-082 | TestSizeQuestionsDoNotCountAgainstTheBudget, TestContentQuestionsNeedConfirmedSize, TestAnswerBeforeSizeIsNotABudgetError, TestOnlyTheSixSizingIDsAreFree, TestOldProjectBlockedByTheBugIsReleasedButNotBeyond, TestConfirmSizeRecordsWhen |
 | SwR-083 | TestRefusalsCarryFix |
 | SwR-084 | TestFolderName, TestInitCreatesSnakeCaseFolder |
 | SwR-085 | TestStatusListsProjectsInSubfolders |

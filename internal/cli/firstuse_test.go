@@ -81,7 +81,7 @@ func TestContentQuestionsNeedConfirmedSize(t *testing.T) { // SwR-082
 	if code, _, raw := run(t, dir, "queue", "--file", queueFile(t, dir, "size.json", sizeQuestions())); code != 0 {
 		t.Fatalf("the sizing questions are always allowed: %s", raw)
 	}
-	bad := `{"phase":"strs","questions":[{"id":"size-late","text":"Late?","type":"short"}]}`
+	bad := `{"phase":"strs","questions":[{"id":"size-months","text":"Late?","type":"short"}]}`
 	must(t, dir, "classify", "--months", "2")
 	must(t, dir, "confirm", "size")
 	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "bad.json", bad)); code != ExitCondition || reason(m) != "invalid-question" {
@@ -172,5 +172,103 @@ func TestTemplatesHaveNoApprovalFields(t *testing.T) { // SwR-088
 				t.Errorf("template %s still contains %q: approval lives in the chat", n, bad)
 			}
 		}
+	}
+}
+
+func TestAnswerBeforeSizeIsNotABudgetError(t *testing.T) { // SwR-082
+	dir := project(t)
+	code, m, _ := run(t, dir, "answer", "set", "--id", "brs-goal", "--phase", "brs", "--value", `"a"`)
+	if code != ExitCondition || reason(m) != "size-not-confirmed" {
+		t.Fatalf("answering a content question before the size is confirmed: %d %v", code, m)
+	}
+	if fix, _ := m["fix"].(string); !strings.Contains(fix, "confirm size") {
+		t.Fatalf("the fix must say how to confirm the size: %v", m)
+	}
+}
+
+func TestOnlyTheSixSizingIDsAreFree(t *testing.T) { // SwR-082
+	dir := sizedProject(t)
+	bad := `{"phase":"brs","questions":[{"id":"size-features","text":"How many?","crucial":"c","type":"short"}]}`
+	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "bad.json", bad)); code != ExitCondition || reason(m) != "invalid-question" {
+		t.Fatalf("an unknown size- id is refused: %d %v", code, m)
+	}
+	s, err := state.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= state.Budget(s.Size); i++ {
+		must(t, dir, "answer", "set", "--id", fmt.Sprintf("brs-q%d", i), "--value", `"a"`)
+	}
+	if code, m, _ := run(t, dir, "answer", "set", "--id", "size-features", "--phase", "brs", "--value", `"a"`); code != ExitCondition || reason(m) != "limit-reached" {
+		t.Fatalf("a size-features answer counts against the budget: %d %v", code, m)
+	}
+}
+
+func v1Project(t *testing.T, nContent int) (string, *state.State) {
+	t.Helper()
+	dir := project(t)
+	s, err := state.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SchemaVersion, s.Size, s.SizeConfirmed = 1, "small", true
+	for _, id := range state.SizeQuestionIDs {
+		s.Answers = append(s.Answers, state.Answer{ID: id, Phase: "brs", Type: "short", Value: "a", Source: state.SourceUser})
+	}
+	for i := 0; i < nContent; i++ {
+		s.Answers = append(s.Answers, state.Answer{ID: fmt.Sprintf("brs-q%d", i), Phase: "brs", Type: "short", Value: "a", Source: state.SourceUser})
+	}
+	if err := state.Save(dir, s); err != nil {
+		t.Fatal(err)
+	}
+	s, err = state.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, s
+}
+
+func budgetItem(t *testing.T, dir string, s *state.State) string {
+	t.Helper()
+	rep, err := gate.Check(dir, s, "brs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range rep.Items {
+		if it.ID == "question-budget" {
+			return it.Status
+		}
+	}
+	t.Fatal("no question-budget item")
+	return ""
+}
+
+func TestOldProjectBlockedByTheBugIsReleasedButNotBeyond(t *testing.T) { // SwR-082
+	dir, s := v1Project(t, 9) // the bug: sizing answers counted, 9 > 7
+	if got := budgetItem(t, dir, s); got != "pass" {
+		t.Fatalf("a v1 project with 9 answers must pass: %s", got)
+	}
+	if s.SchemaVersion != state.SchemaVersion || s.LegacyAsked["brs"] != 9 {
+		t.Fatalf("the migration records what was already asked: %+v", s.LegacyAsked)
+	}
+	s.Answers = append(s.Answers, state.Answer{ID: "brs-new", Phase: "brs", Type: "short", Value: "a", Source: state.SourceUser})
+	if got := budgetItem(t, dir, s); got == "pass" {
+		t.Fatal("a tenth question goes beyond what the migration tolerates and must fail")
+	}
+	fresh := state.New()
+	fresh.Size, fresh.SizeConfirmed = "small", true
+	for i := 0; i < 9; i++ {
+		fresh.Answers = append(fresh.Answers, state.Answer{ID: fmt.Sprintf("q%d", i), Phase: "brs", Type: "short", Source: state.SourceUser})
+	}
+	if got := budgetItem(t, dir, fresh); got == "pass" {
+		t.Fatal("a new project with 9 questions must fail the budget")
+	}
+}
+
+func TestConfirmSizeRecordsWhen(t *testing.T) { // SwR-082
+	dir := sizedProject(t)
+	s, err := state.Load(dir)
+	if err != nil || s.SizeConfirmedAt == "" {
+		t.Fatalf("confirm size must record sizeConfirmedAt: %v %+v", err, s)
 	}
 }
