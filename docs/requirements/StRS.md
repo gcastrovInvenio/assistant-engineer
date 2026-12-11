@@ -1,6 +1,6 @@
 # Especificación de Requisitos de los Interesados (StRS): assistantengineer
 
-8 de diciembre de 2026 · Guillermo · Versión 0.2
+11 de diciembre de 2026 · Guillermo · Versión 0.3
 
 El plugin debe permitir que una persona no técnica convierta una idea en requisitos verificables, con pocas preguntas cortas, sin tecnicismos y sin que ningún dato salga de su equipo por causa del plugin.
 
@@ -14,11 +14,21 @@ El plugin debe permitir que una persona no técnica convierta una idea en requis
 
 **Cambios respecto al diseño v2.** Las plataformas pasan a ser Claude Code, Antigravity, Codex y OpenCode (antes solo Claude Code y OpenCode). Se añaden el tamaño mediano de proyecto y el número de preguntas por fase. Solo el BRS y la StRS se construyen con preguntas al usuario; la SyRS y la SRS las genera el agente. Los diagramas los genera el propio plugin en lugar de Mermaid.
 
+**Cambios respecto a la v0.2 (primera prueba de uso, 11 de diciembre de 2026).**
+
+- Se retira la interfaz web: las preguntas se hacen como formulario dentro del chat, una ronda por documento (StR-24 a StR-27, StR-33). El plugin ya no abre ningún puerto (StR-15).
+- Solo `/assistantengineer:start` es visible para el usuario (StR-36).
+- El proyecto vive en su propia carpeta, con el nombre del proyecto en snake_case (StR-37).
+- El agente reformula en lenguaje formal lo que el usuario escribe de manera informal y confirma con "¿Entendí bien?" (StR-38).
+- El usuario no lee los documentos: supuestos y aprobaciones se tratan en el chat y los documentos no llevan campos de aprobación (StR-39).
+- El usuario nunca ve mensajes internos del plugin (StR-40).
+- Las preguntas de tamaño no cuentan para el límite de preguntas (StR-03).
+
 **Cambios respecto a la v0.1.**
 
 - Nombre del plugin: assistantengineer (R-07).
 - StR-14: los diagramas los genera el plugin y existen también cuando el usuario responde en el chat.
-- StR-15: la garantía se expresa como "nada sale del equipo", porque la interfaz usa un servidor local.
+- StR-15: la garantía se expresa como "nada sale del equipo" (desde la v0.3 el plugin tampoco abre ningún puerto).
 - StR-27 y StR-29 amplían su alcance; nuevos StR-31, StR-32 y StR-33.
 - R-01 se reescribe (solo código fuente; compilación en el equipo); nuevas R-07 y R-08.
 - Nuevos criterios de validación para el límite de preguntas, el modo chat y el informe de seguridad.
@@ -44,7 +54,7 @@ El plugin debe permitir que una persona no técnica convierta una idea en requis
 2. Elige su idioma.
 3. Describe su idea en pocas palabras y responde las preguntas del BRS.
 4. El plugin clasifica el proyecto (pequeño, mediano o grande) y fija el número de preguntas por fase.
-5. En el BRS y la StRS, el usuario responde preguntas cortas, en la interfaz o en el chat, y puede cambiar de una a otra cuando quiera; el plugin propone el resto como suposiciones y el usuario las aprueba o corrige.
+5. En el BRS y la StRS, el usuario responde preguntas cortas con un formulario en el chat; el plugin propone el resto como suposiciones y el usuario las aprueba o corrige.
 6. Si el usuario dice que una función debe ser "como en X", el agente pide permiso para buscar información sobre X y documenta cómo funciona allí y cómo se adapta al proyecto.
 7. El BRS y la StRS pasan su lista de comprobación y la aprobación del usuario antes de abrir la fase siguiente. Después, el agente genera la SyRS y la SRS, y cada una pasa su lista de comprobación. Al terminar, el usuario revisa los documentos y el agente le pregunta si los revisó y si desea aprobarlos.
 8. Con los documentos aprobados, el usuario pide al agente que construya el producto; el agente lo construye y ejecuta las pruebas.
@@ -97,17 +107,22 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
 - **StR-21 (Debe):** El usuario necesita algo distinto a lo que ya existe: pensado primero para no técnicos, sin exigir conocimiento técnico. (Abandono: repetición)
 - **StR-31 (Debe):** Si a su equipo le falta algo para usar el plugin (R-08), el usuario necesita que el agente se lo explique sin tecnicismos y le ofrezca instalarlo, solo con su permiso. (Decisión del autor)
 
-### 4.6 Interfaz visual
+### 4.6 Preguntas en el chat
 
-- **StR-24 (Debe):** El usuario necesita una interfaz visual moderna, minimalista y simple donde responder cada pregunta y ver todo lo gráfico (diagramas, imágenes, resultados de pruebas). Funciona en su equipo y no envía datos fuera (StR-15). (Diferenciación)
-- **StR-25 (Debe):** El usuario necesita que el agente abra esa interfaz por sí mismo y recoja las respuestas al terminar, sin que el usuario copie nada al chat. (Diferenciación)
-- **StR-26 (Debe):** Si la interfaz no carga o el usuario la cierra sin responder todo, el usuario necesita que el agente lo detecte, conserve las respuestas dadas y le ofrezca continuar en la interfaz o en el chat. (Abandono: fallos)
-- **StR-27 (Debe):** El usuario necesita poder elegir si responde en la interfaz o en el chat, y cambiar de una a otra en cualquier momento sin perder respuestas. (Decisión del autor)
-- **StR-28 (Debe):** El usuario necesita ver en la interfaz un tablero tipo semáforo que relacione cada cosa que pidió con su prueba y su estado: cumple, no cumple o pendiente. (Validación por resultados)
-- **StR-29 (Debe):** Al terminar, el usuario necesita ver en la interfaz un informe en lenguaje llano de qué riesgos de seguridad y privacidad se cubrieron en su producto y cuáles quedan pendientes. El informe nunca muestra el valor de una clave o contraseña encontrada, y lo que no se pudo revisar aparece como pendiente, no como cubierto. (Abandono: seguridad)
-- **StR-33 (Debe):** Mientras la interfaz espera sus respuestas, el usuario necesita poder seguir usando el chat, y que esa espera no gaste uso del agente. (Decisión del autor)
+- **StR-24 (Debe):** El usuario necesita responder cada pregunta con un formulario sencillo dentro del chat (opciones para elegir, con "Otro" para escribir), que se arme completo antes de empezar para no repetir preguntas. Funciona en su equipo y no envía datos fuera (StR-15). (Decisión del autor, 11 de diciembre de 2026)
+- **StR-25 (Debe):** El usuario necesita que el agente recoja las respuestas del formulario sin que él copie nada, y que no le vuelva a preguntar ni a pedir confirmación de algo que ya respondió. (Decisión del autor)
+- **StR-26 (Debe):** Si el usuario deja el formulario a medias, necesita que el agente conserve las respuestas dadas y retome en la pregunta siguiente. (Abandono: fallos)
+- **StR-27 (Debe):** El usuario necesita responder todo en el chat, en una ronda de preguntas por documento (negocio y luego interesados), y poder pedir con sus propias palabras otras acciones (estado, exportar, informe) sin recordar comandos. (Decisión del autor)
+- **StR-28 (Debe):** El usuario necesita ver en el chat un tablero tipo semáforo que relacione cada cosa que pidió con su prueba y su estado: cumple, no cumple o pendiente. (Validación por resultados)
+- **StR-29 (Debe):** Al terminar, el usuario necesita ver en el chat un informe en lenguaje llano de qué riesgos de seguridad y privacidad se cubrieron en su producto y cuáles quedan pendientes. El informe nunca muestra el valor de una clave o contraseña encontrada, y lo que no se pudo revisar aparece como pendiente, no como cubierto. (Abandono: seguridad)
+- **StR-33 (Debe):** El usuario necesita que el agente no repita el mismo mensaje de estado: si pregunta si terminó, recibe una única respuesta y, si falta algo de su parte, una única pregunta. (Primera prueba de uso)
 - **StR-34 (Debe):** El usuario necesita que el producto que se construye pase una revisión automática de calidad del código (linting) o que su rechazo quede registrado como decisión suya. (Issue #3)
 - **StR-35 (Debe):** El usuario necesita que su proyecto termine con un README.md que explique qué es, para quién es, cómo ejecutarlo y dónde están los requisitos, sin inventar nada. (Issue #5)
+- **StR-36 (Debe):** El usuario necesita un único comando visible, `/assistantengineer:start`; todo lo demás lo pide con sus palabras y el agente lo hace por dentro. (Primera prueba de uso)
+- **StR-37 (Debe):** El usuario necesita que el proyecto se cree en una carpeta propia cuyo nombre sea el del proyecto en snake_case, y que el agente le diga dónde quedó. (Primera prueba de uso)
+- **StR-38 (Debe):** El usuario necesita que, cuando escribe de manera informal (muletillas, modismos), el agente reescriba lo entendido en lenguaje formal y termine con "¿Entendí bien?", repitiendo hasta que no quiera más cambios, antes de usarlo. (Primera prueba de uso)
+- **StR-39 (Debe):** El usuario necesita no tener que leer los documentos: el agente le dice los supuestos, le resume cada documento y le pregunta explícitamente si lo aprueba; los documentos no llevan campos de aprobación ni marcas como "por aprobar". (Primera prueba de uso; INTENT)
+- **StR-40 (Debe):** El usuario necesita no ver nunca mensajes internos del plugin (errores, códigos, nombres de comandos); cuando falta algo, el agente vuelve a preguntarle en lenguaje llano y lo resuelve. (Primera prueba de uso)
 
 ## 5. Restricciones
 
@@ -125,6 +140,7 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
 Criterios para los requisitos con más riesgo de rechazo. Los demás se validan por inspección del documento generado.
 
 - **StR-03:** *Dado* un proyecto clasificado como pequeño, *cuando* termina la fase, *entonces* el usuario respondió 7 preguntas o menos.
+- **StR-03 (tamaño):** *Dado* un proyecto pequeño, *cuando* el usuario responde las 6 preguntas de tamaño y 7 del BRS, *entonces* la fase pasa la revisión del límite de preguntas.
 - **StR-03 (límite):** *Dado* que la fase alcanzó el número de preguntas de su tamaño, *cuando* aún quedan dudas, *entonces* se presentan como suposiciones y la fase no se bloquea.
 - **StR-04:** *Dado* cualquier pregunta del plugin, *cuando* se muestra, *entonces* puede responderse eligiendo opciones o con una respuesta corta.
 - **StR-05:** *Dada* una pregunta con un término técnico, *cuando* se muestra, *entonces* incluye una analogía y por qué importa la decisión.
@@ -134,23 +150,27 @@ Criterios para los requisitos con más riesgo de rechazo. Los demás se validan 
 - **StR-11:** *Dada* una funcionalidad del SRS, *cuando* el agente la construye, *entonces* existen pruebas que la cubren y la funcionalidad no se marca como terminada hasta que pasen.
 - **StR-13:** *Dado* que el agente terminó de construir el producto que el usuario pidió, *cuando* el usuario acepta verlo, *entonces* el agente lo ejecuta y se lo muestra.
 - **StR-14 (chat):** *Dado* que el usuario respondió todo en el chat, *cuando* exporta un documento a DOCX u ODT, *entonces* el documento incluye sus diagramas.
-- **StR-15:** *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *entonces* solo escucha en 127.0.0.1, no abre conexiones fuera del equipo y rechaza las peticiones que no traen el código de la sesión.
+- **StR-15:** *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *entonces* no abre ningún puerto ni conexiones fuera del equipo.
 - **StR-19:** *Dado* que falla la exportación a DOCX, *cuando* el usuario pide el documento, *entonces* recibe Markdown y un aviso, sin perder respuestas.
 - **StR-22:** *Dado* que el usuario delega una pregunta, *cuando* el agente responde por él, *entonces* la respuesta aparece como suposición que el usuario puede corregir.
 - **StR-23:** *Dado* que una prueba falla, *cuando* se informa al usuario, *entonces* recibe una explicación sin tecnicismos de qué ocurre y de que el producto aún no está terminado.
-- **StR-25:** *Dado* que el agente llega a una pregunta, *cuando* abre la interfaz y el usuario responde, *entonces* el agente recibe las respuestas sin que el usuario las copie.
-- **StR-26 (cierre):** *Dado* que el usuario cierra la interfaz tras responder 3 de 7 preguntas, *cuando* el agente lo detecta, *entonces* conserva las 3 respuestas y ofrece continuar.
-- **StR-26 (error):** *Dado* que la interfaz no carga, *cuando* el agente lo detecta, *entonces* informa al usuario en lenguaje llano y ofrece responder en el chat.
-- **StR-27:** *Dado* que el usuario eligió responder en el chat, *cuando* llega una pregunta, *entonces* el agente la hace en el chat sin abrir la interfaz.
-- **StR-27 (cambio):** *Dado* que el usuario está respondiendo en la interfaz, *cuando* elige seguir en el chat, *entonces* el agente continúa en la siguiente pregunta sin perder respuestas.
-- **StR-28:** *Dado* un producto con funcionalidades probadas, *cuando* el usuario abre el tablero, *entonces* cada cosa que pidió aparece con el estado de su prueba.
-- **StR-29:** *Dado* que el producto se terminó, *cuando* el usuario abre el informe de seguridad, *entonces* ve cada riesgo cubierto y pendiente explicado sin tecnicismos.
+- **StR-25:** *Dado* que el usuario respondió una pregunta, *cuando* el agente arma otro formulario, *entonces* no la vuelve a preguntar ni pide confirmarla.
+- **StR-26:** *Dado* que el usuario responde 3 de 7 preguntas y deja la conversación, *cuando* vuelve, *entonces* el agente conserva las 3 respuestas y continúa en la cuarta.
+- **StR-27:** *Dado* que llega una pregunta, *cuando* el agente la hace, *entonces* la presenta como formulario en el chat y no abre ninguna página.
+- **StR-27 (palabras propias):** *Dado* que el usuario escribe "pásamelo a Word", *cuando* el agente lo interpreta, *entonces* exporta a DOCX sin que el usuario escriba un comando.
+- **StR-28:** *Dado* un producto con funcionalidades probadas, *cuando* el usuario pide el tablero, *entonces* cada cosa que pidió aparece con el estado de su prueba.
+- **StR-29:** *Dado* que el producto se terminó, *cuando* el usuario pide el informe de seguridad, *entonces* ve cada riesgo cubierto y pendiente explicado sin tecnicismos.
 - **StR-29 (claves):** *Dado* que se encontró una clave escrita en el código, *cuando* se muestra el informe, *entonces* aparecen el archivo y la línea, nunca el valor.
 - **StR-30:** *Dados* un BRS y una StRS aprobados, *cuando* el agente genera la SyRS y la SRS, *entonces* solo pregunta cuando falta una decisión, y describe cada opción por su resultado, sin tecnicismos.
 - **StR-30 (aprobación):** *Dado* que el agente terminó la SyRS y la SRS, *cuando* el usuario las revisa, *entonces* el agente le pregunta si las revisó y si desea aprobarlas o pedir cambios.
 - **StR-31:** *Dado* que al equipo del usuario le falta Go, *cuando* inicia el plugin, *entonces* el agente explica en lenguaje llano qué falta y pide permiso antes de instalar nada.
-- **StR-33:** *Dado* que la interfaz está abierta esperando respuestas, *cuando* el usuario escribe en el chat, *entonces* el agente le responde; y mientras nadie escribe ni termina, el agente no hace consultas.
+- **StR-33:** *Dado* que el usuario pregunta "¿ya terminaste?" varias veces, *cuando* el agente responde, *entonces* da una sola respuesta de estado y una sola pregunta pendiente, sin repetir mensajes.
 - **StR-34:** *Dado* que el producto pasó todas sus pruebas, *cuando* el agente intenta darlo por terminado, *entonces* existe un linter configurado o la negativa del usuario está registrada.
+- **StR-36:** *Dado* que el plugin está instalado, *cuando* el usuario escribe "/" , *entonces* ve un solo comando del plugin: `/assistantengineer:start`.
+- **StR-37:** *Dado* el proyecto "Mi Tienda de Velas", *cuando* el agente lo inicia, *entonces* crea la carpeta `mi_tienda_de_velas` y se lo dice al usuario.
+- **StR-38:** *Dado* que el usuario escribe "pues nada, una tiendita pa' vender velas, ¿me explico?", *cuando* el agente lo lee, *entonces* lo reescribe en lenguaje formal, pregunta "¿Entendí bien?" y solo lo usa cuando el usuario dice que sí.
+- **StR-39:** *Dado* que un documento está listo, *cuando* el agente pide la aprobación, *entonces* resume el documento en el chat, pregunta si lo aprueba y el documento no contiene campos de aprobación.
+- **StR-40:** *Dado* que el plugin rechaza una acción, *cuando* el agente se lo cuenta al usuario, *entonces* no cita errores internos: lo resuelve o le hace una pregunta en lenguaje llano.
 - **StR-35:** *Dado* que el producto terminó, *cuando* el agente prepara la entrega, *entonces* el README.md existe, tiene el título centrado y sus enlaces apuntan a archivos que existen.
 
 ## 7. Propuestas pendientes de decisión
@@ -161,8 +181,8 @@ La confianza se gana con pruebas que cualquiera pueda revisar, no con promesas. 
 
 1. **Código abierto y legible.** Repositorio público, licencia libre y nada ofuscado ni minificado.
 2. **Declaración de seguridad en lenguaje llano.** Una página corta que diga qué hace el plugin, qué archivos escribe y qué no puede controlar (R-06). La honestidad sobre el límite genera más confianza que prometer "100 % privado".
-3. **Comprobación pública sin conexiones externas.** En cada versión, una prueba visible que confirme que el plugin solo escucha en el propio equipo y no se conecta fuera de él.
-4. **Permisos mínimos declarados.** Pedir al agente solo leer y escribir en la carpeta del proyecto y abrir solo la página local de la interfaz.
+3. **Comprobación pública sin conexiones externas.** En cada versión, una prueba visible que confirme que el plugin no abre ningún puerto y no se conecta fuera del equipo.
+4. **Permisos mínimos declarados.** Pedir al agente solo leer y escribir en la carpeta del proyecto y no abrir ningún puerto.
 5. **Versiones verificables.** Una huella de cada archivo fuente publicada con cada versión, para que nadie pueda alterar el plugin sin que se note.
 6. **Comando de transparencia.** Una orden que muestre al usuario, antes de empezar, qué archivos creará y dónde.
 7. **Revisión externa.** Más adelante, pedir a un tercero de seguridad que revise el plugin y publicar su informe.
@@ -180,7 +200,7 @@ Los encuestados piden seguridad y algo nuevo. El diseño para no técnicos ya di
 3. **"¿Por qué?" en cada decisión.** El usuario pregunta por qué se tomó cualquier decisión y recibe la necesidad de la que viene, con un diagrama si ayuda.
 4. **Paquete para la empresa.** Una página que el usuario entrega a quien revisa su producto: requisitos, pruebas y resultados.
 
-**Decisión:** el rasgo distintivo es una interfaz visual propia para responder y ver resultados (StR-24 a StR-27). La versión 1 incluye en ella el tablero (StR-28) y el informe de seguridad (StR-29).
+**Decisión:** el rasgo distintivo es un formulario dentro del chat para responder y ver resultados (StR-24 a StR-27). La versión 1 incluye el tablero (StR-28) y el informe de seguridad (StR-29) en el chat. (Cambio de la v0.3: antes era una página web local.)
 
 ### 7.4 Diagramas (StR-14, StR-23)
 

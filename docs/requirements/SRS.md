@@ -1,14 +1,14 @@
 # Especificación de Requisitos de Software (SRS): assistantengineer
 
-9 de diciembre de 2026 · Guillermo · Versión 0.1 (reconstruida)
+11 de diciembre de 2026 · Guillermo · Versión 0.2
 
-El software debe guardar el progreso del usuario, revisar la calidad de los documentos, generar diagramas y exportaciones, y servir una interfaz local protegida, sin abrir ninguna conexión hacia fuera del equipo.
+El software debe guardar el progreso del usuario, revisar la calidad de los documentos, generar diagramas y exportaciones, y entregar las preguntas como formulario en el chat, sin abrir ningún puerto ni conexión hacia fuera del equipo.
 
 ## 1. Introducción
 
 **Propósito.** Este documento especifica lo que debe hacer el software de assistantengineer, con detalle suficiente para construirlo y probarlo. Cada requisito se deriva de un requisito del sistema (SyRS v0.1) y lleva sus criterios de aceptación.
 
-**Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), la página de la interfaz (`web/`) y los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
+**Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
 
 **Nota sobre esta versión.** Documento reconstruido el 9 de diciembre de 2026 a partir de la SyRS v0.1, el StRS v0.2 y el código existente. Los valores de la sección 6 fueron propuestos en la reconstrucción y confirmados por el autor el 9 de diciembre de 2026.
 
@@ -20,8 +20,6 @@ El software debe guardar el progreso del usuario, revisar la calidad de los docu
 | Fase | Una de BRS, StRS, SyRS, SRS. |
 | Lista de comprobación | Conjunto de puntos que una fase debe cumplir; cada punto es automático o lo atestigua el agente. |
 | Suposición | Respuesta no dada por el usuario (propuesta o delegada), siempre visible y corregible. |
-| Canal | Forma de responder: interfaz o chat. |
-| Código de sesión | Valor aleatorio generado en cada ejecución del servidor, necesario en cada petición. |
 | Estado | Contenido de `.assistantengineer/state.json`. |
 | Equipo de referencia | Equipo de 2 núcleos y 4 GB de memoria usado para medir tiempos. |
 
@@ -34,10 +32,11 @@ Todos los comandos escriben su resultado en JSON por la salida estándar. Códig
 | Comando | Función |
 | --- | --- |
 | `doctor [--install --approved]` | Comprueba Go 1.22 o superior; instala solo con `--approved`. |
-| `set <language\|project\|idea\|mode> <valor>` | Guarda un dato del estado. |
+| `init --language <código> [--name <nombre>]` | Crea el proyecto en su carpeta (snake_case). |
+| `set <language\|project\|idea> <valor>` | Guarda un dato del estado. |
 | `classify --months N --signals a,b` / `confirm size [--override tamaño]` | Calcula y confirma el tamaño. |
 | `status` | Fase, preguntas respondidas y restantes, pregunta actual, avisos. |
-| `ask` | Presenta las preguntas pendientes en el canal elegido. |
+| `queue --file` / `next` / `answer set` | Guarda el lote de preguntas de la ronda, entrega la siguiente y registra la respuesta. |
 | `check <fase>` / `attest <fase> <punto> pass\|fail` | Ejecuta la lista de comprobación. |
 | `approve <fase>` | Aprueba una fase y abre la siguiente. |
 | `open <fase>` | Intenta abrir una fase. |
@@ -49,25 +48,13 @@ Todos los comandos escriben su resultado en JSON por la salida estándar. Códig
 | `export --format docx\|odt\|md` | Exporta los documentos. |
 | `transparency` / `verify` | Archivos que se crearán y verificación de huellas. |
 
-### 3.2 Interfaz local (HTTP en 127.0.0.1)
+### 3.2 Interfaz local (retirada en la v0.2)
 
-| Ruta | Método | Función |
-| --- | --- | --- |
-| `/` | GET | Página de la interfaz. |
-| `/api/question` | GET | Pregunta actual y progreso. |
-| `/api/answer` | POST | Guarda una respuesta. |
-| `/api/mode` | POST | Cambia de canal. |
-| `/api/ping` | POST | Señal de que la página sigue abierta. |
-| `/api/finish` | POST | El usuario terminó. |
-| `/api/board` | GET | Tablero tipo semáforo. |
-| `/api/report` | GET | Informe de seguridad. |
-| `/api/diagram/<nombre>.svg` | GET | Diagrama. |
-
-Toda petición debe traer el código de sesión. Errores: 403 (código o cabecera inválidos), 400 (cuerpo inválido, con el campo y la causa), 404 (ruta inexistente), 500 (error interno sin detalles del equipo).
+El software ya no sirve ninguna página web ni abre ningún puerto: las preguntas se hacen como formulario en el chat.
 
 ### 3.3 Estructura del estado
 
-`state.json` contiene: `schemaVersion`, `language`, `project`, `idea`, `size` (nulo hasta confirmarse), `mode` (`ui` o `chat`), `phases` (por fase: `status` con valores `locked`, `open`, `awaiting_approval`, `approved`; `attestations`; `gatePassed`; `approvalAskedAt`; `approvedAt`; `approvalQuote`), `answers` (por pregunta: `value`, `source` con valores `user`, `delegated`, `assumption`, `answeredAt`), `decisions`, `references` y `personalData`. Se escribe de forma atómica con copia de respaldo `state.json.bak`.
+`state.json` contiene: `schemaVersion`, `language`, `project`, `idea`, `size` (nulo hasta confirmarse), `mode` (siempre `chat`), `phases` (por fase: `status` con valores `locked`, `open`, `awaiting_approval`, `approved`; `attestations`; `gatePassed`; `approvalAskedAt`; `approvedAt`; `approvalQuote`), `answers` (por pregunta: `value`, `source` con valores `user`, `delegated`, `assumption`, `answeredAt`), `decisions`, `references` y `personalData`. Se escribe de forma atómica con copia de respaldo `state.json.bak`.
 
 ### 3.4 Formato de los documentos de requisitos
 
@@ -173,7 +160,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-018
   - Acceptance:
     - Dada una propuesta sin marca `crucial`, cuando se registra, entonces queda guardada como suposición y no se presenta como pregunta.
-- **SwR-021** (Debe) Cada pregunta se presenta con la opción "decide tú"; al elegirla, el software exige que el agente indique el valor elegido y lo guarda con origen `delegated`, visible en `status` y en la interfaz.
+- **SwR-021** (Debe) Cada pregunta se presenta con la opción "decide tú"; al elegirla, el software exige que el agente indique el valor elegido y lo guarda con origen `delegated`, visible en `status`.
   - Trace: SyR-021
   - Acceptance:
     - Dado que el usuario delega una pregunta, cuando el agente registra su valor, entonces la respuesta aparece con origen `delegated`.
@@ -185,7 +172,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-020
   - Acceptance:
     - Dada una pregunta con `detail`, cuando se muestra, entonces el detalle no aparece hasta que el usuario pulsa "más detalle".
-- **SwR-024** (Debería) `status` y la interfaz muestran la fase en curso, las preguntas respondidas y las que faltan, calculadas con el límite de su tamaño.
+- **SwR-024** (Debería) `status` muestra la fase en curso, las preguntas respondidas y las que faltan, calculadas con el límite de su tamaño.
   - Trace: SyR-022
   - Acceptance:
     - Dado un proyecto mediano con 4 preguntas respondidas, cuando se consulta `status`, entonces muestra 4 respondidas y 6 restantes.
@@ -309,19 +296,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
 
 ### 4.10 Seguridad y confianza
 
-- **SwR-051** (Debe) El servidor abre su escucha solo con `net.Listen("tcp", "127.0.0.1:0")`; si la dirección resultante no es de loopback, el servidor no arranca.
-  - Trace: SyR-044
-  - Acceptance:
-    - Dado el servidor en ejecución, cuando se inspecciona su dirección de escucha, entonces es 127.0.0.1 con un puerto asignado por el sistema operativo.
-- **SwR-052** (Debe) El servidor genera 32 bytes aleatorios con `crypto/rand` como código de sesión en cada ejecución, lo compara en tiempo constante y responde 403 a toda petición sin el código correcto.
-  - Trace: SyR-045
-  - Acceptance:
-    - Dada una petición sin código de sesión, cuando llega al servidor, entonces recibe 403 y no se guarda nada.
-- **SwR-053** (Debe) El servidor responde 403 si la cabecera Host no es `127.0.0.1:<puerto>` o si la cabecera Origin existe y no es `http://127.0.0.1:<puerto>`, y no envía cabeceras `Access-Control-*`.
-  - Trace: SyR-046
-  - Acceptance:
-    - Dada una petición con Origin `https://ejemplo.test`, cuando llega al servidor, entonces recibe 403.
-- **SwR-054** (Debe) Una prueba automática analiza los imports y las llamadas de red del código fuente y falla si encuentra una conexión saliente a una dirección que no sea de loopback o cualquier envío de telemetría.
+- **SwR-054** (Debe) Una prueba automática analiza los imports y las llamadas de red del código fuente y falla si encuentra cualquier conexión saliente, cualquier escucha de puertos o cualquier envío de telemetría.
   - Trace: SyR-047, SyR-051
   - Acceptance:
     - Dado el código fuente de una versión, cuando se ejecuta la prueba `TestNoOutbound`, entonces pasa; y si se añade una llamada `http.Get` a una dirección externa, entonces falla.
@@ -345,7 +320,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-052
   - Acceptance:
     - Dado el repositorio, cuando se abre `SECURITY.md`, entonces contiene las tres secciones y menciona que el proveedor de modelo del agente queda fuera de su control.
-- **SwR-060** (Debe) El manifiesto del plugin declara solo permisos de lectura y escritura sobre la carpeta del proyecto y de apertura de la dirección local de la interfaz.
+- **SwR-060** (Debe) El manifiesto del plugin declara solo permisos de lectura y escritura sobre la carpeta del proyecto y ninguna otra, sin abrir puertos.
   - Trace: SyR-053
   - Acceptance:
     - Dado el manifiesto, cuando se revisa, entonces no declara ningún otro permiso.
@@ -364,10 +339,6 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-056
   - Acceptance:
     - Dadas 1000 repeticiones de guardar una respuesta, cuando se calcula el percentil 95, entonces es de 200 ms o menos.
-- **SwR-064** (Debe) El servidor responde `/api/question` correctamente a 2 segundos o menos desde que `ask` lo inicia, en el equipo de referencia.
-  - Trace: SyR-057
-  - Acceptance:
-    - Dado el equipo de referencia, cuando se ejecuta `ask`, entonces la primera pregunta es servida en 2 segundos o menos.
 - **SwR-065** (Debe) El analizador revisa un documento de 200 requisitos en 1 segundo o menos, y la exportación de un documento de 100 páginas termina en 10 segundos o menos, en el equipo de referencia.
   - Trace: SyR-058
   - Acceptance:
@@ -378,41 +349,16 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Acceptance:
     - Dado el conjunto de mensajes del usuario del software, cuando se analizan, entonces ninguno contiene una instrucción de terminal dirigida al usuario.
 
-### 4.12 Interfaz
+### 4.12 Preguntas, tablero e informe en el chat
 
-- **SwR-067** (Debe) Los archivos de `web/` se incluyen en el programa con `go:embed` y no contienen referencias `http://` o `https://` a recursos externos ni librerías de terceros.
-  - Trace: SyR-060
-  - Acceptance:
-    - Dados los archivos de `web/`, cuando se analizan, entonces no contienen direcciones externas.
-- **SwR-068** (Debe) La interfaz muestra una pregunta por pantalla y permite responderla, y muestra los diagramas, las imágenes y los resultados de pruebas del proyecto.
-  - Trace: SyR-060, SyR-061
-  - Acceptance:
-    - Dado un proyecto con 3 preguntas, cuando se abre la interfaz, entonces muestra solo la primera y, tras responder, la segunda.
-- **SwR-069** (Debe) `ask` inicia el servidor, abre la dirección local en el navegador predeterminado y devuelve al agente las respuestas cuando el usuario pulsa "terminar", sin que el usuario copie nada.
-  - Trace: SyR-062
-  - Acceptance:
-    - Dado que el usuario responde 5 preguntas en la interfaz, cuando pulsa terminar, entonces `ask` devuelve las 5 respuestas al agente.
-- **SwR-070** (Debe) La página envía `/api/ping` cada 5 segundos; si no llega el primer ping en 10 segundos el estado es `not-loaded`, y si pasan 15 segundos sin ping después de uno anterior el estado es `closed`; en ambos casos `ask` devuelve las respuestas ya guardadas y las opciones `ui` y `chat`.
-  - Trace: SyR-063
-  - Acceptance:
-    - Dado que el usuario cierra la página tras responder 3 de 7 preguntas, cuando pasan 15 segundos, entonces `ask` devuelve estado `closed` con 3 respuestas guardadas.
-    - Dado que la página no carga, cuando pasan 10 segundos, entonces `ask` devuelve `not-loaded` y ofrece responder en el chat.
-- **SwR-071** (Debe) `set mode chat` guarda el canal; con canal `chat`, `ask` entrega las preguntas como texto para el chat y no inicia el servidor.
-  - Trace: SyR-064
-  - Acceptance:
-    - Dado el canal `chat`, cuando se ejecuta `ask`, entonces no se abre ningún puerto y se devuelve la pregunta como texto.
-- **SwR-072** (Debe) `POST /api/mode` con valor `chat` guarda las respuestas existentes, cierra el servidor y devuelve la siguiente pregunta sin respuesta; el cambio contrario es posible con `set mode ui`.
-  - Trace: SyR-065
-  - Acceptance:
-    - Dado el usuario en la interfaz con 2 respuestas, cuando elige el chat, entonces las 2 se conservan y el agente continúa en la pregunta 3.
-- **SwR-073** (Debe) `/api/board` devuelve, por cada cosa pedida, el requisito, su prueba y su estado (`pass`, `fail` o `pending`), y la interfaz muestra cada estado con color y con texto.
+- **SwR-073** (Debe) `board --text` devuelve, por cada cosa pedida, el requisito, su prueba y su estado (`pass`, `fail` o `pending`) con color y con texto; si el producto terminó y el usuario aún no aceptó verlo, exige primero su respuesta (`results accept`).
   - Trace: SyR-066
   - Acceptance:
-    - Dado un producto con funcionalidades probadas, cuando se abre el tablero, entonces cada cosa pedida aparece con el estado de su prueba.
-- **SwR-074** (Debe) `report` y `/api/report` devuelven una lista de riesgos de seguridad y privacidad, cada uno con estado `covered` o `pending` y una explicación sin tecnicismos.
+    - Dado un producto con funcionalidades probadas, cuando se pide el tablero, entonces cada cosa pedida aparece con el estado de su prueba.
+- **SwR-074** (Debe) `report --text` devuelve una lista de riesgos de seguridad y privacidad, cada uno con estado `covered` o `pending` y una explicación sin tecnicismos.
   - Trace: SyR-067
   - Acceptance:
-    - Dado un producto terminado, cuando se abre el informe, entonces cada riesgo aparece como cubierto o pendiente con su explicación.
+    - Dado un producto terminado, cuando se pide el informe, entonces cada riesgo aparece como cubierto o pendiente con su explicación.
 - **SwR-075** (Debe) Cuando el informe detecta una clave o contraseña escrita en el código, incluye solo el archivo y la línea; el valor no aparece en el informe, en el estado, en los registros ni en las respuestas del servidor.
   - Trace: SyR-068
   - Acceptance:
@@ -421,11 +367,6 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-069
   - Acceptance:
     - Dado un archivo ilegible, cuando se genera el informe, entonces el riesgo asociado aparece como `pending`.
-- **SwR-077** (Debe) El comando `ask` en modo interfaz se ejecuta como tarea en segundo plano del agente, de modo que el chat siga disponible, y devuelve su resultado una sola vez al terminar; las instrucciones del agente prohíben consultar su estado de forma periódica.
-  - Trace: SyR-070, SyR-071
-  - Acceptance:
-    - Dado que la interfaz espera respuestas, cuando el usuario escribe en el chat, entonces el agente le responde.
-    - Dado que la interfaz espera y nadie escribe, cuando pasan 5 minutos, entonces el agente no ha hecho ninguna consulta.
 
 ### 4.13 Calidad del código y README del producto
 
@@ -444,6 +385,48 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
     - Dado un proyecto llamado `neurodivergent-ultimate_agent` con los cuatro documentos aprobados, cuando se ejecuta `readme`, entonces el título es "Neurodivergent Ultimate Agent" y todos los enlaces apuntan a archivos que existen.
     - Dado un `README.md` existente, cuando se ejecuta `readme` sin `--overwrite`, entonces falla con `readme-exists` y el archivo no cambia.
 
+### 4.14 Primera prueba de uso (v0.2)
+
+- **SwR-081** (Debe) `queue --file` guarda el lote completo de preguntas de una ronda, rechaza ids repetidos y entrega con `next` las preguntas sin respuesta; las respuestas se registran con `answer set` y `answer list` permite no repetir preguntas ya respondidas.
+  - Trace: SyR-061, SyR-075
+  - Acceptance:
+    - Dado un lote de 7 preguntas con 3 respondidas, cuando se ejecuta `next`, entonces devuelve la cuarta y `answer list` muestra las 3 respuestas.
+- **SwR-082** (Debe) Las preguntas con id `size-*` no cuentan para el límite de preguntas, solo se admiten en la fase `brs`, y cualquier otra pregunta de `brs` o `strs` se rechaza con `size-not-confirmed` mientras el tamaño no esté confirmado.
+  - Trace: SyR-076
+  - Acceptance:
+    - Dadas 6 preguntas de tamaño y 7 de contenido en un proyecto pequeño, cuando se revisa `question-budget`, entonces pasa.
+    - Dada una pregunta de contenido del BRS sin tamaño confirmado, cuando se encola, entonces se rechaza con `size-not-confirmed`.
+- **SwR-083** (Debe) Todo rechazo del núcleo con código distinto de 0 incluye el campo `fix` con la acción siguiente para el agente.
+  - Trace: SyR-082
+  - Acceptance:
+    - Dada una pregunta de contenido sin tamaño confirmado, cuando se rechaza, entonces la respuesta incluye `fix`.
+- **SwR-084** (Debe) `init --name <nombre>` crea la carpeta con el nombre en snake_case (minúsculas, sin tildes, caracteres no alfanuméricos como `_`, hasta 50 caracteres, `project` si queda vacío), escribe allí el estado y devuelve `projectDir`; si la carpeta pertenece a otro proyecto usa un sufijo `_2`, `_3`.
+  - Trace: SyR-079
+  - Acceptance:
+    - Dado el nombre "Mi Tienda de Velas", cuando se ejecuta `init --name`, entonces se crea `mi_tienda_de_velas` y se devuelve su ruta.
+    - Dado el nombre "Café & Pan 2.0", cuando se ejecuta `init --name`, entonces la carpeta es `cafe_pan_2_0`.
+- **SwR-085** (Debe) `status` en una carpeta sin proyecto lista los proyectos de las subcarpetas inmediatas, y el aviso de inicio de sesión también los encuentra.
+  - Trace: SyR-079
+  - Acceptance:
+    - Dada una carpeta con un proyecto en `mi_tienda_de_velas`, cuando se ejecuta `status`, entonces `projects` lo incluye con su fase.
+- **SwR-086** (Debe) `commands/` contiene solo `start.md` y todas las skills declaran `user-invocable: false`.
+  - Trace: SyR-078
+  - Acceptance:
+    - Dado el plugin, cuando se listan sus comandos, entonces solo existe `start`.
+- **SwR-087** (Debe) Las instrucciones del agente incluyen la skill `formal-restatement` (reescribir en lenguaje formal y terminar con "¿Entendí bien?", en bucle) y la regla de responder una sola vez cuando el usuario pregunta por el estado.
+  - Trace: SyR-080, SyR-077
+  - Acceptance:
+    - Dadas las skills, cuando se revisan, entonces existe `formal-restatement` y la skill principal contiene ambas reglas.
+- **SwR-088** (Debe) Las plantillas de los cuatro documentos no contienen sección de aprobación ni columnas "Approved by the user", y el revisor de documentos marca como pendiente toda marca "por aprobar" o equivalente.
+  - Trace: SyR-081
+  - Acceptance:
+    - Dadas las plantillas, cuando se analizan, entonces ninguna contiene "Approval".
+    - Dado un documento con "Por aprobar", cuando se ejecuta `lint`, entonces falla.
+- **SwR-089** (Debe) `request <fase>` indica al agente que no pida abrir el archivo y que resuma el documento en el chat y pregunte la aprobación.
+  - Trace: SyR-081
+  - Acceptance:
+    - Dada una fase con la revisión superada, cuando se ejecuta `request`, entonces `next` no pide abrir el archivo y menciona el resumen en el chat.
+
 ## 5. Plan de pruebas
 
 Cada requisito tiene al menos una prueba automatizada (T) o una inspección documentada (I). El archivo `tests.json` del código reproduce esta tabla.
@@ -455,8 +438,8 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 | SwR-003 | Compilación sin red con Go 1.22 | T |
 | SwR-004 | `doctor` sin Go y con versión antigua | T |
 | SwR-005 | `doctor --install` sin `--approved` | T |
-| SwR-006 | `ask` antes de elegir idioma | T |
-| SwR-007 | Revisión del idioma de carpetas internas | I |
+| SwR-006 | `next` antes de elegir idioma | T |
+| SwR-007 | Revisión del idioma de carpetas internas | T |
 | SwR-008 | Estado inicial de las fases | T |
 | SwR-009 | `open` sobre fase bloqueada | T |
 | SwR-010 | `check` con atestación fallida | T |
@@ -500,9 +483,6 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 | SwR-048 | DOCX sin referencias externas | T |
 | SwR-049 | ODT tras responder en el chat | T |
 | SwR-050 | Fallo forzado de DOCX | T |
-| SwR-051 | Dirección de escucha | T |
-| SwR-052 | Petición sin código de sesión | T |
-| SwR-053 | Petición con Origin ajeno | T |
 | SwR-054 | `TestNoOutbound` | T |
 | SwR-055 | Escritura en `../fuera.txt` | T |
 | SwR-056 | `transparency` sin crear archivos | T |
@@ -513,37 +493,35 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 | SwR-061 | Error forzado en `export` | T |
 | SwR-062 | Integración continua con requisito sin prueba | T |
 | SwR-063 | Rendimiento de guardado y lectura | T |
-| SwR-064 | Arranque de la interfaz | T |
 | SwR-065 | Rendimiento de análisis y exportación | T |
 | SwR-066 | Análisis de mensajes al usuario | T |
-| SwR-067 | Análisis de `web/` | T |
-| SwR-068 | Una pregunta por pantalla | T |
-| SwR-069 | Respuestas devueltas al terminar | T |
-| SwR-070 | Cierre y carga fallida de la interfaz | T |
-| SwR-071 | `ask` en canal chat | T |
-| SwR-072 | Cambio de canal con respuestas | T |
 | SwR-073 | Tablero con tres estados | T |
 | SwR-074 | Informe de seguridad | T |
 | SwR-075 | Clave plantada sin valor en las salidas | T |
 | SwR-076 | Archivo ilegible como pendiente | T |
-| SwR-077 | Chat disponible y sin consultas periódicas | I |
 | SwR-078 | `done` sin linter y con negativa registrada | T |
 | SwR-079 | Plantilla de CI | T |
 | SwR-080 | README generado, enlaces y título | T |
+| SwR-081 | Lote de preguntas y respuestas | T |
+| SwR-082 | Preguntas de tamaño fuera del límite | T |
+| SwR-083 | Rechazos con `fix` | T |
+| SwR-084 | Carpeta snake_case | T |
+| SwR-085 | Proyectos en subcarpetas | T |
+| SwR-086 | Un solo comando visible | T |
+| SwR-087 | Reformulación formal y respuesta única | T |
+| SwR-088 | Plantillas sin aprobación | T |
+| SwR-089 | `request` sin abrir el archivo | T |
 
 ## 6. Valores propuestos por la reconstrucción (confirmados)
 
 | Valor | Requisito | Propuesta |
 | --- | --- | --- |
-| Ping de la página y tiempos de detección | SwR-070 | Cada 5 s; 10 s sin primer ping; 15 s sin ping |
 | Líneas de código demasiado largas | SwR-002 | Más de 500 caracteres |
-| Bytes del código de sesión | SwR-052 | 32 bytes (256 bits) |
 | Códigos de salida | Sección 3.1 | 0, 2, 3, 4, 5, 6 |
-| Espera sin consultas del agente | SwR-077 | 5 minutos de comprobación |
 
 ## 7. Contexto para el agente que construye
 
-- Orden de construcción sugerido: estado y fases (4.3 a 4.5), analizador de documentos (4.6 y 4.7), pruebas y tablero (4.8), exportación y diagramas (4.9), seguridad e interfaz (4.10 y 4.12).
+- Orden de construcción sugerido: estado y fases (4.3 a 4.5), analizador de documentos (4.6 y 4.7), pruebas y tablero (4.8), exportación y diagramas (4.9), seguridad y formulario en el chat (4.10 y 4.12).
 - Las suposiciones y decisiones del proyecto están en el StRS v0.2 (§7) y en la SyRS v0.1 (§3 y §6).
 - Prioridad: todos los requisitos son **Debe**, salvo SwR-024, SwR-033 y SwR-045 (**Debería**).
-- El código existente en `plugin_source_code/internal/` ya cubre parte de estos requisitos (`state`, `reqdoc`, `sizing`, `board`, `export`, `diagram`, `security`, `ui`, `gate`, `doctor`, `audit`); la construcción debe contrastarse con este documento y no al revés.
+- El código existente en `plugin_source_code/internal/` ya cubre parte de estos requisitos (`state`, `reqdoc`, `sizing`, `board`, `export`, `diagram`, `security`, `gate`, `doctor`, `audit`); la construcción debe contrastarse con este documento y no al revés.

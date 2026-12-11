@@ -19,9 +19,7 @@ El sistema debe convertir una idea en requisitos verificables mediante pocas pre
 ```mermaid
 flowchart LR
     U[Usuario] -->|chat| A[Agente anfitrión]
-    U -->|navegador| UI[Interfaz local]
     A -->|comandos| C[Núcleo assistantengineer]
-    UI -->|HTTP en 127.0.0.1| C
     C -->|lee y escribe| P[(Carpeta del proyecto)]
 ```
 
@@ -29,7 +27,6 @@ flowchart LR
 | --- | --- |
 | Núcleo | Programa en Go, compilado en el equipo del usuario, que guarda el estado, revisa documentos, genera diagramas y exporta. |
 | Capa de plataforma | Archivos de empaquetado (comandos, skills, hooks) específicos de cada agente. Versión 1: Claude Code. |
-| Interfaz local | Página web propia servida por el núcleo, solo accesible desde el mismo equipo. |
 | Carpeta del proyecto | Único lugar donde el sistema lee y escribe: `requirements/` (documentos) y `.assistantengineer/` (estado). |
 
 ## 3. Decisiones de diseño
@@ -38,9 +35,9 @@ flowchart LR
 | --- | --- | --- |
 | Lenguaje Go, versión mínima 1.22, solo biblioteca estándar | Compilado, sin herramientas de C, sin descargar código al compilar | StRS R-01, R-08, §7.2 |
 | Estado en un archivo local `.assistantengineer/state.json`, escritura atómica con copia de respaldo | Pausar y retomar sin perder respuestas; sin base de datos | Diseño v2 §7, StR-07 |
-| Interfaz como servidor HTTP en 127.0.0.1 con código de sesión | Rasgo distintivo y sin datos fuera del equipo | StR-15, StR-24 |
+| Formulario de preguntas dentro del chat, sin servidor ni puerto | Evita esperas del agente y no abre nada en el equipo | StR-15, StR-24 |
 | Diagramas propios en SVG, sin Mermaid ni servicios externos | Funcionan sin conexión y sin dependencias | StRS §7.4 |
-| Dos canales de respuesta (interfaz y chat) sobre el mismo estado | El usuario elige y cambia sin perder respuestas | StR-27 |
+| Un solo canal de respuesta (el chat) sobre el estado en disco | Retomar sin perder respuestas | StR-27 |
 | Documentos de requisitos en Markdown dentro de `requirements/`, con identificadores y líneas `Trace:` / `Acceptance:` | Permite revisión mecánica de calidad y trazabilidad | Diseño v2 §9 |
 
 ## 4. Requisitos del sistema
@@ -162,12 +159,6 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
 
 ### 4.10 Confianza y seguridad
 
-- **SyR-044** (Debe) El servidor de la interfaz escucha solo en la dirección 127.0.0.1, en un puerto asignado por el sistema operativo, y nunca en una dirección accesible desde otros equipos.
-  - Trace: StR-15, StR-24
-- **SyR-045** (Debe) El sistema genera un código de sesión aleatorio de al menos 128 bits en cada ejecución del servidor y rechaza toda petición que no lo traiga.
-  - Trace: StR-15
-- **SyR-046** (Debe) El servidor valida las cabeceras Host y Origin de cada petición y no habilita acceso entre sitios, de modo que ninguna página web ajena pueda leer las respuestas del usuario.
-  - Trace: StR-15
 - **SyR-047** (Debe) El sistema no abre conexiones hacia fuera del equipo, no envía telemetría y no contiene código que lo haga; la búsqueda de información externa sobre un producto de referencia la realiza el agente anfitrión con permiso del usuario.
   - Trace: StR-15, StR-10
 - **SyR-048** (Debe) El sistema lee y escribe archivos solo dentro de la carpeta del proyecto del usuario.
@@ -176,60 +167,63 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
   - Trace: StR-16
 - **SyR-050** (Debe) Con cada versión, el sistema publica una huella SHA-256 de cada archivo fuente y ofrece un comando que compara los archivos instalados con esas huellas.
   - Trace: StR-16
-- **SyR-051** (Debe) En cada versión se ejecuta una prueba pública que comprueba que el sistema solo escucha en 127.0.0.1, no abre conexiones externas y rechaza peticiones sin código de sesión.
+- **SyR-051** (Debe) En cada versión se ejecuta una prueba pública que comprueba que el sistema no abre ningún puerto ni conexiones externas.
   - Trace: StR-15, StR-16
 - **SyR-052** (Debe) El sistema incluye una declaración de seguridad en lenguaje llano que dice qué hace, qué archivos escribe y qué no puede controlar (lo que el agente anfitrión envía a su proveedor de modelo).
   - Trace: StR-16, StR-15
-- **SyR-053** (Debe) El sistema declara a la plataforma permisos mínimos: leer y escribir en la carpeta del proyecto y abrir solo la página local de la interfaz.
+- **SyR-053** (Debe) El sistema declara a la plataforma permisos mínimos: leer y escribir en la carpeta del proyecto, sin abrir puertos.
   - Trace: StR-16, StR-17
 
 ### 4.11 Calidad de funcionamiento
 
-- **SyR-054** (Debe) Ante un error interno, el sistema conserva el progreso del usuario y ofrece una alternativa (continuar en el chat o recibir Markdown).
+- **SyR-054** (Debe) Ante un error interno, el sistema conserva el progreso del usuario y ofrece una alternativa (recibir Markdown).
   - Trace: StR-19
 - **SyR-055** (Debe) El sistema incluye pruebas automatizadas para cada uno de sus requisitos de software; una funcionalidad sin una prueba que pase cuenta como fallo.
   - Trace: StR-19
 - **SyR-056** (Debe) Guardar una respuesta, leer el estado y mostrar el progreso tardan 200 ms o menos en el percentil 95, en un equipo de referencia de 2 núcleos y 4 GB de memoria.
-  - Trace: StR-20
-- **SyR-057** (Debe) La interfaz está disponible para el usuario 2 segundos o menos después de que el agente la abre, en el equipo de referencia.
   - Trace: StR-20
 - **SyR-058** (Debe) La revisión automática de un documento de hasta 200 requisitos tarda 1 segundo o menos, y la exportación de un documento de hasta 100 páginas tarda 10 segundos o menos, en el equipo de referencia.
   - Trace: StR-20
 - **SyR-059** (Debe) El usuario completa todo el proceso sin escribir comandos de terminal ni conocer conceptos de desarrollo.
   - Trace: StR-21
 
-### 4.12 Interfaz visual
+### 4.12 Preguntas, tablero e informe en el chat
 
-- **SyR-060** (Debe) La interfaz se compone de HTML, CSS y JavaScript propios servidos por el sistema, sin librerías de terceros ni recursos cargados desde fuera del equipo, y muestra una pregunta por pantalla.
-  - Trace: StR-24, StR-15
-- **SyR-061** (Debe) La interfaz permite responder cada pregunta y ver diagramas, imágenes y resultados de pruebas.
+- **SyR-061** (Debe) El sistema guarda el lote completo de preguntas de una ronda, entrega las que faltan por responder y registra cada respuesta, de modo que el agente las presente como formulario en el chat.
   - Trace: StR-24
-- **SyR-062** (Debe) El agente abre la interfaz por sí mismo en el navegador predeterminado del usuario y recibe las respuestas cuando el usuario termina, sin que el usuario copie nada al chat.
-  - Trace: StR-25
-- **SyR-063** (Debe) Si la interfaz no carga en 10 segundos, o si el usuario la cierra sin responder todo, el sistema lo detecta, conserva las respuestas ya dadas e informa al agente para que ofrezca continuar en la interfaz o en el chat.
-  - Trace: StR-26
-- **SyR-064** (Debe) El usuario elige entre responder en la interfaz o en el chat; cuando elige el chat, el sistema no abre la interfaz.
-  - Trace: StR-27
-- **SyR-065** (Debe) El usuario puede cambiar de canal en cualquier momento, y el sistema continúa en la siguiente pregunta sin perder respuestas.
-  - Trace: StR-27, StR-07
-- **SyR-066** (Debe) La interfaz muestra un tablero tipo semáforo que relaciona cada cosa que el usuario pidió con su prueba y su estado: cumple, no cumple o pendiente.
+- **SyR-066** (Debe) El sistema entrega un tablero tipo semáforo, como texto para el chat y en los documentos exportados, que relaciona cada cosa que el usuario pidió con su prueba y su estado: cumple, no cumple o pendiente.
   - Trace: StR-28, StR-12
-- **SyR-067** (Debe) Al terminar el producto, la interfaz muestra un informe en lenguaje llano de los riesgos de seguridad y privacidad cubiertos y pendientes.
+- **SyR-067** (Debe) Al terminar el producto, el sistema entrega, como texto para el chat, un informe en lenguaje llano de los riesgos de seguridad y privacidad cubiertos y pendientes.
   - Trace: StR-29
 - **SyR-068** (Debe) El informe de seguridad nunca muestra el valor de una clave o contraseña encontrada; muestra solo el archivo y la línea.
   - Trace: StR-29
 - **SyR-069** (Debe) El informe marca como pendiente todo lo que no se pudo revisar, nunca como cubierto.
   - Trace: StR-29
-- **SyR-070** (Debe) Mientras la interfaz espera respuestas, el chat sigue disponible para el usuario y el agente le responde.
-  - Trace: StR-33
-- **SyR-071** (Debe) Mientras la interfaz espera respuestas y nadie escribe en el chat, el agente no realiza consultas periódicas: el sistema le avisa una sola vez cuando el usuario termina o cierra la interfaz.
-  - Trace: StR-33
 - **SyR-072** (Debe) El sistema no da por terminada una construcción si el proyecto no tiene un linter configurado, salvo que el usuario lo haya rechazado y esa decisión conste.
   - Trace: StR-34
 - **SyR-073** (Debería) El sistema ofrece una plantilla mínima de integración continua con caché, cancelación de ejecuciones anteriores y revisión solo de los cambios nuevos, independiente de la herramienta de linting elegida.
   - Trace: StR-34
 - **SyR-074** (Debe) El sistema escribe en la raíz del proyecto del usuario un README.md a partir de los requisitos aprobados y de los resultados de las pruebas, sin sobrescribir uno existente sin permiso.
   - Trace: StR-35
+
+### 4.13 Primera prueba de uso (v0.2)
+
+- **SyR-075** (Debe) El sistema conserva el lote de preguntas y las respuestas ya dadas, de modo que el agente nunca pregunte de nuevo algo respondido y pueda retomar un formulario a medias en la pregunta siguiente.
+  - Trace: StR-25, StR-26, StR-07
+- **SyR-076** (Debe) El sistema no cuenta las preguntas de tamaño para el límite de preguntas de la fase, y no admite preguntas de contenido del BRS ni de la StRS hasta que el tamaño esté confirmado.
+  - Trace: StR-03
+- **SyR-077** (Debe) Las instrucciones del agente le exigen responder una sola vez cuando el usuario pregunta por el estado y terminar con una única pregunta pendiente.
+  - Trace: StR-33
+- **SyR-078** (Debe) El plugin expone al usuario un único comando, `start`; las demás capacidades quedan como instrucciones internas del agente que el usuario pide con sus palabras.
+  - Trace: StR-36, StR-27
+- **SyR-079** (Debe) El sistema crea cada proyecto en una carpeta propia con el nombre del proyecto en snake_case y permite encontrar los proyectos existentes en las subcarpetas inmediatas.
+  - Trace: StR-37
+- **SyR-080** (Debe) Las instrucciones del agente le exigen reescribir en lenguaje formal el texto informal del usuario, terminar con "¿Entendí bien?" y repetir hasta que el usuario no pida más cambios.
+  - Trace: StR-38
+- **SyR-081** (Debe) Los documentos no contienen campos de aprobación ni marcas "por aprobar"; el sistema indica al agente que resuma el documento en el chat y pregunte la aprobación, y que confirme los supuestos en el chat antes de escribir el documento.
+  - Trace: StR-39
+- **SyR-082** (Debe) Todo rechazo del sistema incluye la acción siguiente para el agente (`fix`), y las instrucciones le prohíben mostrar al usuario mensajes internos.
+  - Trace: StR-40
 
 ## 5. Fuera de alcance de la versión 1
 
@@ -244,12 +238,10 @@ Estos valores no figuran en el StRS y se eligieron para poder verificar los requ
 | Valor | Requisito | Propuesta |
 | --- | --- | --- |
 | Longitud máxima de respuesta corta | SyR-017 | 200 caracteres |
-| Tamaño del código de sesión | SyR-045 | 128 bits |
 | Equipo de referencia | SyR-056 a SyR-058 | 2 núcleos, 4 GB de memoria |
-| Tiempos de respuesta | SyR-056 a SyR-058 | 200 ms, 2 s, 1 s, 10 s |
-| Tiempo para detectar que la interfaz no cargó | SyR-063 | 10 s |
+| Tiempos de respuesta | SyR-056, SyR-058 | 200 ms, 1 s, 10 s |
 | Huella de archivos | SyR-050 | SHA-256 |
 
 ## 7. Trazabilidad con el StRS
 
-Todos los requisitos de los interesados (StR-01 a StR-33) están cubiertos por al menos un requisito del sistema. Las restricciones R-01 a R-08 se cumplen así: R-01 (SyR-003, SyR-004), R-02 (SyR-008), R-03 y R-05 (SyR-031, SyR-052), R-06 (SyR-047, SyR-052), R-08 (SyR-004, SyR-005). R-04 (uso libre) y R-07 (nombre sin número de norma) son restricciones de publicación y de nombres que no generan requisitos funcionales.
+Todos los requisitos de los interesados (StR-01 a StR-40) están cubiertos por al menos un requisito del sistema. Las restricciones R-01 a R-08 se cumplen así: R-01 (SyR-003, SyR-004), R-02 (SyR-008), R-03 y R-05 (SyR-031, SyR-052), R-06 (SyR-047, SyR-052), R-08 (SyR-004, SyR-005). R-04 (uso libre) y R-07 (nombre sin número de norma) son restricciones de publicación y de nombres que no generan requisitos funcionales.
