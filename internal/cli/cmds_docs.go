@@ -226,6 +226,7 @@ func cmdTransparency(a *App, args []string) (any, int, error) {
 			{"path": "requirements/diagrams/", "why": "diagram images (SVG and PNG)"},
 			{"path": "requirements/export/", "why": "DOCX, ODT or Markdown copies of the documents"},
 			{"path": ".assistantengineer/bin/<fingerprint>/", "why": "the helper program, compiled on your computer from the plugin's source the first time it runs in this project"},
+			{"path": ".assistantengineer/bin/scratch/", "why": "temporary files of that compilation (Go's cache and counters); removed as soon as it finishes, so nothing is written in your home folder"},
 		},
 		"reads":    "only files inside the project folder (the security report reads your source files to look for secrets and never prints them)",
 		"network":  "none. The helper never connects to any server and never opens a port.",
@@ -342,7 +343,11 @@ func cmdHook(a *App, args []string) (any, int, error) {
 	if err != nil {
 		return nil, 0, nil
 	}
-	msg := fmt.Sprintf("assistantengineer: there is a requirements project in progress in %s (phase %s, %d question(s) waiting). Offer to resume it with /assistantengineer:start. Reply to the user in their language (%s). This note is for you; do not quote it.", found[0].Dir, s.Phase, len(s.Unanswered()), orDash(s.Language))
+	launcher := ""
+	if a.Root != "" {
+		launcher = fmt.Sprintf(" The helper is run with: sh \"%s/launcher/ae\" --dir <projectDir> <command>.", filepath.ToSlash(a.Root))
+	}
+	msg := fmt.Sprintf("assistantengineer: there is a requirements project in progress in %s (phase %s, %d question(s) waiting). Offer to resume it: in Claude Code with /assistantengineer:start, elsewhere by following the assistantengineer skill.%s Reply to the user in their language (%s). This note is for you; do not quote it.", found[0].Dir, s.Phase, len(s.Unanswered()), launcher, orDash(s.Language))
 	return map[string]any{"hookSpecificOutput": map[string]any{"hookEventName": "SessionStart", "additionalContext": msg}}, 0, nil
 }
 

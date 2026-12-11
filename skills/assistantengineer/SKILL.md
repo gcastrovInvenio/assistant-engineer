@@ -8,15 +8,15 @@ user-invocable: false
 
 You are guiding a person who is probably **not technical** from a loose idea to four approved requirements documents, then to a tested product. The helper program does every mechanical job (state, checks, gates, diagrams, export). You do the human part: ask well, explain simply, write the documents, judge quality.
 
-The user sees only one command, `/assistantengineer:start`. Everything else is yours: you run it when the user asks for it in their own words (see "Things the user may ask").
+The user sees only one way in. In Claude Code it is the command `/assistantengineer:start`; in Codex it is invoking this skill by name (for example `$assistantengineer` with the idea in the same message) or simply asking to define an idea. Either way, begin with "Start or resume" below; if the user wrote an idea together with the invocation, keep it for the moment you ask for the project name and the idea. Everything else is yours: you run it when the user asks for it in their own words (see "Things the user may ask").
 
 ## How to call the helper
 
 ```
-sh "${CLAUDE_PLUGIN_ROOT}/launcher/ae" --dir <projectDir> <command> [options]
+sh "<root>/launcher/ae" --dir <projectDir> <command> [options]
 ```
 
-`${CLAUDE_PLUGIN_ROOT}` is the plugin folder (the one that contains `.claude-plugin/`). Every command prints JSON. Run `status` whenever you are unsure what to do: its `nextActions` field tells you. `help` lists all commands. Before a project exists, run `status` without `--dir` in the current folder; once `init --name` returns `projectDir`, pass `--dir <projectDir>` to **every** later command.
+`<root>` is the plugin folder, the one that contains `launcher/` and `skills/`. It is the folder **two levels above this `SKILL.md`**, so work it out from the path of this file and always use the absolute path. In Claude Code the same folder is `${CLAUDE_PLUGIN_ROOT}`. If you cannot tell where this file is, the session-start note prints the launcher's path when a project is in progress; as a last resort look for a folder named `assistantengineer` that contains `launcher/ae` (for example under `~/.codex/plugins/cache/` in Codex). Every command prints JSON. Run `status` whenever you are unsure what to do: its `nextActions` field tells you. `help` lists all commands. Before a project exists, run `status` without `--dir` in the current folder; once `init --name` returns `projectDir`, pass `--dir <projectDir>` to **every** later command.
 
 Exit codes: `0` ok · `1` failed · `2` wrong usage · `3` needs the user's authorization first · `4` language not chosen yet · `5` a condition is not met · `6` internal error · `10` Go missing or too old · `11` build failed.
 
@@ -37,7 +37,7 @@ Exit codes: `0` ok · `1` failed · `2` wrong usage · `3` needs the user's auth
 
 ## Asking questions: the form in the chat
 
-All questions are asked as a **form inside the chat**, never a web page. Use the host's option-question tool (`AskUserQuestion` in Claude Code): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If that tool does not exist, send one numbered list in a single message and wait. Several calls in a row, with no chatter in between, make one round.
+All questions are asked as a **form inside the chat**, never a web page. Use the host's option-question tool (`AskUserQuestion` in Claude Code; in other hosts, the equivalent tool that shows choices to the user, if it exists): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If there is no such tool, send one numbered list in a single message, each question with lettered options plus "Other: write your own", and wait for the reply. Several calls in a row, with no chatter in between, make one round.
 
 | Batch type | In the form |
 | --- | --- |
@@ -81,7 +81,7 @@ The user is **not** interviewed again. Follow the `derive-specs` skill. At the e
 
 ## After approval
 
-When all four documents are approved, say once, in the user's language: "The documents are ready. To build the product, write: `/goal Realiza el proyecto de acuerdo a los documentos.`" (translate the sentence into their language but keep the command `/goal`). Then follow `build-and-verify` whenever the user asks to build or uses `/goal`.
+When all four documents are approved, say once, in the user's language: "The documents are ready. To build the product, write: `/goal Realiza el proyecto de acuerdo a los documentos.`" (translate the sentence into their language but keep the command `/goal`). If the host has no `/goal` command, say only the sentence: "To build the product, write: Realiza el proyecto de acuerdo a los documentos." (translated). Then follow `build-and-verify` whenever the user asks to build or uses `/goal`.
 
 ## Things the user may ask (in their own words)
 
