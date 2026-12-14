@@ -42,7 +42,7 @@ func Serve(in io.Reader, out io.Writer, dir string) error {
 		b, _ := json.Marshal(v)
 		mu.Lock()
 		defer mu.Unlock()
-		fmt.Fprintf(out, "%s\n", b)
+		_, _ = fmt.Fprintf(out, "%s\n", b)
 	}
 	stop := make(chan struct{})
 	defer close(stop)

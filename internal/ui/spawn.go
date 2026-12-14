@@ -61,7 +61,7 @@ func spawn(project string) error {
 	if err != nil {
 		return err
 	}
-	go p.Wait() // reap the short-lived shell
+	go func() { _, _ = p.Wait() }() // reap the short-lived shell
 	return nil
 }
 
@@ -103,6 +103,6 @@ func openBrowser(url string) {
 	}
 	defer devnull.Close()
 	if p, err := os.StartProcess(path, append([]string{name}, args...), &os.ProcAttr{Files: []*os.File{devnull, devnull, devnull}}); err == nil {
-		go p.Wait()
+		go func() { _, _ = p.Wait() }()
 	}
 }

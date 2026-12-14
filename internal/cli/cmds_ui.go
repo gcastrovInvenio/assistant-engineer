@@ -35,7 +35,7 @@ func hookStop(a *App) (any, int, error) {
 			if r.Status == questions.Answered {
 				return map[string]any{"decision": "block", "reason": fmt.Sprintf("The user sent round %d on the question page. Run `answers --round %d` to read the answers (they are already saved), then continue.", r.N, r.N)}, 0, nil
 			}
-			if !(r.Status == questions.Published && r.Shown) {
+			if r.Status != questions.Published || !r.Shown {
 				return nil, 0, nil // nothing is waiting for the user
 			}
 		} else {

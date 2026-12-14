@@ -7,7 +7,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"time"
 
 	"assistantengineer/internal/state"
 )
@@ -64,8 +63,6 @@ type Repair struct {
 func Path(project string) string {
 	return filepath.Join(project, state.Dir, FileName)
 }
-
-func now() string { return time.Now().UTC().Format(time.RFC3339) }
 
 func sum(b []byte) string {
 	h := sha256.Sum256(b)
@@ -231,13 +228,13 @@ func write(project string, st *Store, s *state.State, rep *Repair) error {
 	}
 	name := tmp.Name()
 	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		os.Remove(name)
+		_ = tmp.Close()
+		_ = os.Remove(name)
 		return err
 	}
 	if err := tmp.Sync(); err != nil {
-		tmp.Close()
-		os.Remove(name)
+		_ = tmp.Close()
+		_ = os.Remove(name)
 		return err
 	}
 	if err := tmp.Close(); err != nil {

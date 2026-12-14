@@ -142,7 +142,7 @@ func (s *Server) Run() error {
 				return
 			case <-t.C:
 				if s.shouldStop() {
-					s.srv.Close()
+					_ = s.srv.Close()
 					return
 				}
 				_ = s.writeInfo()
@@ -157,7 +157,7 @@ func (s *Server) Run() error {
 	return err
 }
 
-func (s *Server) Close() { s.srv.Close() }
+func (s *Server) Close() { _ = s.srv.Close() }
 
 func (s *Server) touch() {
 	s.mu.Lock()
@@ -262,7 +262,8 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 			s.rotate()
 			_ = s.writeInfo()
 		}
-		http.SetCookie(w, &http.Cookie{Name: "ae", Value: sess, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 7200})
+		// Secure cannot be set: the page is plain http on 127.0.0.1.
+		http.SetCookie(w, &http.Cookie{Name: "ae", Value: sess, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 7200}) //nolint:gosec // loopback http cannot use Secure
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
@@ -272,7 +273,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 	}
 	s.touch()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprint(w, form.Shell(Texts(s.project)))
+	_, _ = fmt.Fprint(w, form.Shell(Texts(s.project)))
 }
 
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
@@ -292,7 +293,7 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 			b = append([]byte("window.AE_THEME = \""+t+"\";\n"), b...)
 		}
 	}
-	w.Write(b)
+	_, _ = w.Write(b)
 }
 
 type result struct {
