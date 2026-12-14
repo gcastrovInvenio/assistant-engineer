@@ -22,3 +22,4 @@ Things that are not decided or not verified. Remove an item when it is resolved 
 10. **Diagram fonts.** The built-in bitmap font draws Latin letters with accents only. Other scripts are reported, not drawn.
 11. **Hosts other than Claude Code.** Codex is packaged from its documentation but untried ([ADR 0016](adr/0016-codex-packaging.md), [platforms.md](platforms.md)); OpenCode and Antigravity are not written. The manual walk-through of item 7 should be repeated in Codex.
 12. **Signing.** Releases are fingerprinted (`SHA256SUMS`) but not cryptographically signed. Add signed tags when the maintainer has a key.
+6. **Question page in Codex and on other systems.** The Codex Stop hook, the integrated browser, a local port inside the Codex sandbox, the detached page process on Windows and macOS, and the Claude Code channel were written from documentation and never run on those systems (see `docs/platforms.md`). The plan to review them is in the author's report folder.

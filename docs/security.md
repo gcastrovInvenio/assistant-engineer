@@ -6,7 +6,7 @@ The short version for users is in [SECURITY.md](../SECURITY.md). This page is th
 
 | Asset | Threat | Control |
 |---|---|---|
-| The user's project files and answers | Another program or a web page on the same computer reaches them through the plugin | The plugin opens no port and serves no page; it only reads and writes files in the project folder |
+| The user's project files and answers | Another program or a web page on the same computer reaches them through the plugin | The only port is the question page: `127.0.0.1` only, a system-chosen port, a one-time link turned into an `HttpOnly` `SameSite=Strict` cookie, `Host` and `Origin` checks, a custom header on every write, a CSP, a fixed list of routes and an idle stop after two hours; it never reads outside the project folder |
 | The user's computer | Code in the plugin downloads or runs something | Source only, standard library only, no outgoing connections, scanned by `internal/audit` on every test run |
 | The user's trust | A changed copy of the plugin | `SHA256SUMS` published with each release, compared by `verify` |
 | Secrets in the user's code | The security report leaks them | Reported by file, line and kind, never by value |
@@ -14,7 +14,7 @@ The short version for users is in [SECURITY.md](../SECURITY.md). This page is th
 
 ## No network, by construction and by test
 
-`internal/audit` parses the Go source and reports any use of `net/http` clients, `net.Dial`, `os/exec` (the helper starts no program at all; the launcher compiles it), and any listener at all. `TestShippedSourceMakesNoOutgoingConnections` runs it on the real source, so a change that adds a connection fails the tests and CI.
+`internal/audit` parses the Go source and reports any use of `net/http` clients, `net.Dial`, `os/exec` and any listener. The one exception is `internal/ui`, the question page: it may import `net/http`, listen on `127.0.0.1` with a system-chosen port (the literal call `net.Listen("tcp", "127.0.0.1:0")` and no other) and start its own server process; `os.StartProcess` is refused everywhere else. `TestShippedSourceMakesNoOutgoingConnections` runs it on the real source, so a change that adds a connection fails the tests and CI.
 
 The helper starts no program. `transparency` lists what the launcher uses (the Go compiler).
 

@@ -72,7 +72,7 @@ En la carpeta donde quieres crear el proyecto, escribe:
 /assistantengineer:start
 ```
 
-El asistente te hace las preguntas por el chat, con opciones para elegir, y crea una carpeta con el nombre de tu proyecto en `snake_case` (por ejemplo `mi_tienda_de_velas`). No necesitas leer los documentos: te dice los supuestos, te resume cada documento y te pregunta si lo apruebas.
+El asistente te da un enlace a una página en tu navegador con todas las preguntas de la ronda (si la página no puede abrirse, te las hace en el chat), con opciones para elegir, y crea una carpeta con el nombre de tu proyecto en `snake_case` (por ejemplo `mi_tienda_de_velas`). No necesitas leer los documentos: te dice los supuestos, te resume cada documento y te pregunta si lo apruebas.
 
 Cuando los cuatro documentos estén aprobados, pide la construcción del producto con:
 
@@ -94,7 +94,7 @@ make check
 
 ## Seguridad y privacidad
 
-- No abre ninguna conexión hacia fuera del equipo ni ningún puerto: las preguntas se hacen en el chat.
+- No abre ninguna conexión hacia fuera del equipo. El único puerto es el de la página de preguntas: solo en tu propio equipo (`127.0.0.1`), solo mientras hay preguntas abiertas y con un enlace de un solo uso; se cierra sola tras dos horas sin uso.
 - Se distribuye solo como código fuente, con la biblioteca estándar de Go; el asistente lo comprueba cuando se lo pides.
 - El informe de seguridad señala dónde hay un secreto, nunca su valor.
 - No puede controlar lo que el agente de programación envía a su propio proveedor de modelos.

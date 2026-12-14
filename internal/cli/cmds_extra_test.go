@@ -28,7 +28,7 @@ func TestTransparencyListsWhatIsWritten(t *testing.T) { // SwR-056
 			t.Errorf("transparency lacks %q", k)
 		}
 	}
-	if !strings.Contains(m["network"].(string), "never opens a port") {
+	if !strings.Contains(m["network"].(string), "127.0.0.1") {
 		t.Error("the absence of any listener must be stated")
 	}
 	if !strings.Contains(m["limit"].(string), "model provider") {

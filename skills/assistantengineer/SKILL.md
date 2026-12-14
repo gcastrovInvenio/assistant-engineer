@@ -37,7 +37,7 @@ Exit codes: `0` ok · `1` failed · `2` wrong usage · `3` needs the user's auth
 
 ## Asking questions: the form in the chat
 
-All questions are asked as a **form inside the chat**, never a web page. Use the host's option-question tool (`AskUserQuestion` in Claude Code; in other hosts, the equivalent tool that shows choices to the user, if it exists): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If there is no such tool, send one numbered list in a single message, each question with lettered options plus "Other: write your own", and wait for the reply. Several calls in a row, with no chatter in between, make one round.
+Questions go to the **question page** (`questions add --publish`, see the phase loop). Only when the page is unavailable, after three refused rounds or when the user asks, ask them as a **form inside the chat**. Use the host's option-question tool (`AskUserQuestion` in Claude Code; in other hosts, the equivalent tool that shows choices to the user, if it exists): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If there is no such tool, send one numbered list in a single message, each question with lettered options plus "Other: write your own", and wait for the reply. Several calls in a row, with no chatter in between, make one round.
 
 | Batch type | In the form |
 | --- | --- |
@@ -91,7 +91,7 @@ When all four documents are approved, say once, in the user's language: "The doc
 | the documents in Word, ODT or Markdown | `export <phase\|all> --format docx\|odt\|md` (default docx; ask in one short question if unsure) | say where the files are; if the result has a `notice` (fell back to Markdown), say in plain words that nothing was lost |
 | the board of what they asked for | `board --text` | explain the traffic lights; pending means "not checked", never "fine" |
 | the security and privacy report | `report --text` | plain words; never show a secret's value |
-| to know what the plugin writes or reads | `transparency` | short list: files it writes, what it reads, that it never uses the network or opens a port, which programs it starts, and the one thing it cannot control (what the coding agent sends to its own model provider) |
+| to know what the plugin writes or reads | `transparency` | short list: files it writes, what it reads, that nothing leaves the computer and that the only port is the local question page, which programs it starts, and the one thing it cannot control (what the coding agent sends to its own model provider) |
 | to check the plugin | `verify` | whether the source makes any outgoing connection (it must not), whether a compiled program is hidden (none must be), whether files match the published fingerprints; if `fingerprints.checked` is false say this copy has none to compare; if anything failed say which file and recommend not using the plugin until it is understood |
 | to build the product | `build-and-verify` skill | see that skill |
 

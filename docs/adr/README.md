@@ -20,3 +20,4 @@ Each record explains one decision: the context, what was decided and what follow
 | 0014 | [Keep the project state in one JSON file](0014-state-in-one-json-file.md) | Accepted |
 | 0015 | [Ask questions as a form in the chat, not in a web page](0015-in-chat-form-instead-of-web-page.md) | Accepted |
 | 0016 | [One repository, two packaging layers (Claude Code and Codex)](0016-codex-packaging.md) | Accepted |
+| 0017 | [A local question page, with questions managed by commands](0017-local-question-page-with-command-managed-store.md) | Accepted |

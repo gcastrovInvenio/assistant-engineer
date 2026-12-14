@@ -12,6 +12,8 @@ El sistema debe convertir una idea en requisitos verificables mediante pocas pre
 
 **Origen.** StRS "assistantengineer" v0.3 (11 de diciembre de 2026), StRS v0.2 (8 de diciembre de 2026) y documento de diseño v2.
 
+**Página local de preguntas (14 de diciembre de 2026).** Se añaden SyR-086 a SyR-091 (página local, órdenes de preguntas, seguridad del puerto, protección del almacén, aviso al agente y textos en el idioma del usuario). Se reescriben SyR-051 y SyR-053, que decían que el plugin no abre ningún puerto: ahora solo abre el de la página, en 127.0.0.1. El diseño completo y las decisiones están en el ADR 0017.
+
 **Soporte para Codex (12 de diciembre de 2026).** Se añaden SyR-083 a SyR-085 para distribuir el plugin también en Codex sin tocar el núcleo (SyR-002). Se redactaron a partir de la documentación de Codex, sin pruebas en un Codex instalado.
 
 **Cambios respecto a la v0.1 (primera prueba de uso, 11 de diciembre de 2026).** Se retira la interfaz web local y con ella los requisitos **SyR-044, SyR-045, SyR-046, SyR-057, SyR-060, SyR-062, SyR-063, SyR-064, SyR-065, SyR-070 y SyR-071**. Se eliminaron del documento para que los comprobadores de trazabilidad no los traten como pendientes de prueba; sus ids no se reutilizan y esta lista es el registro de su retirada. Se reescriben SyR-053, SyR-061, SyR-066 y SyR-067 (permisos y tablero/informe en el chat) y se añade la sección 4.13.
@@ -39,7 +41,7 @@ flowchart LR
 | --- | --- | --- |
 | Lenguaje Go, versión mínima 1.22, solo biblioteca estándar | Compilado, sin herramientas de C, sin descargar código al compilar | StRS R-01, R-08, §7.2 |
 | Estado en un archivo local `.assistantengineer/state.json`, escritura atómica con copia de respaldo | Pausar y retomar sin perder respuestas; sin base de datos | Diseño v2 §7, StR-07 |
-| Formulario de preguntas dentro del chat, sin servidor ni puerto | Evita esperas del agente y no abre nada en el equipo | StR-15, StR-24 |
+| Formulario de preguntas en una página local (o en el chat si la página no está disponible) | El usuario responde cómodo y el agente no espera; el puerto es local y protegido | StR-15, StR-24, StR-41 |
 | Diagramas propios en SVG, sin Mermaid ni servicios externos | Funcionan sin conexión y sin dependencias | StRS §7.4 |
 | Un solo canal de respuesta (el chat) sobre el estado en disco | Retomar sin perder respuestas | StR-27 |
 | Documentos de requisitos en Markdown dentro de `requirements/`, con identificadores y líneas `Trace:` / `Acceptance:` | Permite revisión mecánica de calidad y trazabilidad | Diseño v2 §9 |
@@ -171,11 +173,11 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
   - Trace: StR-16
 - **SyR-050** (Debe) Con cada versión, el sistema publica una huella SHA-256 de cada archivo fuente y ofrece un comando que compara los archivos instalados con esas huellas.
   - Trace: StR-16
-- **SyR-051** (Debe) En cada versión se ejecuta una prueba pública que comprueba que el sistema no abre ningún puerto ni conexiones externas.
+- **SyR-051** (Debe) En cada versión se ejecuta una prueba pública que comprueba que el sistema no hace conexiones externas y que solo el paquete de la página de preguntas abre un puerto, en 127.0.0.1.
   - Trace: StR-15, StR-16
 - **SyR-052** (Debe) El sistema incluye una declaración de seguridad en lenguaje llano que dice qué hace, qué archivos escribe y qué no puede controlar (lo que el agente anfitrión envía a su proveedor de modelo).
   - Trace: StR-16, StR-15
-- **SyR-053** (Debe) El sistema declara a la plataforma permisos mínimos: leer y escribir en la carpeta del proyecto, sin abrir puertos.
+- **SyR-053** (Debe) El sistema declara a la plataforma permisos mínimos: leer y escribir en la carpeta del proyecto; el único puerto es el de la página local de preguntas.
   - Trace: StR-16, StR-17
 
 ### 4.11 Calidad de funcionamiento
@@ -234,6 +236,18 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
   - Trace: StR-01
 - **SyR-085** (Debe) La compilación del programa auxiliar solo escribe dentro de la carpeta del proyecto (`.assistantengineer/`), de modo que funciona con el aislamiento por defecto de Codex, que solo permite escribir en el espacio de trabajo y no tiene red.
   - Trace: StR-01, StR-15
+- **SyR-086** (Debe) El sistema muestra cada ronda de preguntas en una página local con una plantilla para cada tipo de pregunta, un contador de respuestas, modo claro y oscuro, una animación de carga entre rondas y un envío único de toda la ronda.
+  - Trace: StR-41
+- **SyR-087** (Debe) El sistema crea, consulta, corrige, archiva y publica las preguntas con órdenes que validan cada ronda antes de guardarla y devuelven todos los problemas a la vez; tras tres intentos fallidos el agente sigue en el chat, y las rondas de aclaración no cuentan para el límite de preguntas.
+  - Trace: StR-41, StR-40
+- **SyR-088** (Debe) La página escucha solo en 127.0.0.1 y en un puerto elegido por el sistema, solo la abre quien tenga un enlace de un solo uso, rechaza otros sitios y programas, solo sirve una lista fija de rutas y se apaga sola tras dos horas sin actividad.
+  - Trace: StR-42, StR-15
+- **SyR-089** (Debe) El sistema guarda las preguntas de forma atómica, conserva la última copia buena y una huella en el estado, y repara sin bloquear al agente un archivo dañado, apartando solo lo inválido.
+  - Trace: StR-42
+- **SyR-090** (Debe) El sistema avisa al agente cuando el usuario envía una ronda, con un aviso de texto fijo (un gancho de fin de turno y, en Claude Code, además un canal), sin copiar nunca una respuesta en el aviso, y registra las respuestas en un formato compacto.
+  - Trace: StR-41, StR-42
+- **SyR-091** (Debe) Los textos de la página están en inglés dentro del plugin; el agente los traduce una vez por proyecto con una orden que valida las claves y los marcadores, y la elección de modo claro u oscuro se guarda en el proyecto.
+  - Trace: StR-41, StR-40
 
 ## 5. Fuera de alcance de la versión 1
 

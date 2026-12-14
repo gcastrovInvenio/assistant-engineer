@@ -17,6 +17,7 @@ El plugin debe permitir que una persona no técnica convierta una idea en requis
 **Cambios respecto a la v0.2 (primera prueba de uso, 11 de diciembre de 2026).**
 
 - Se retira la interfaz web: las preguntas se hacen como formulario dentro del chat, una ronda por documento (StR-24 a StR-27, StR-33). El plugin ya no abre ningún puerto (StR-15).
+- **Página local de preguntas (14 de diciembre de 2026).** Se añaden StR-41 y StR-42: las preguntas vuelven a mostrarse en una página local, con medidas de seguridad. Por eso StR-15 pasa a decir que el plugin solo abre un puerto en el propio equipo (127.0.0.1) mientras hay preguntas abiertas. Decisión del autor registrada en el ADR 0017.
 - Solo `/assistantengineer:start` es visible para el usuario (StR-36).
 - El proyecto vive en su propia carpeta, con el nombre del proyecto en snake_case (StR-37).
 - El agente reformula en lenguaje formal lo que el usuario escribe de manera informal y confirma con "¿Entendí bien?" (StR-38).
@@ -28,7 +29,7 @@ El plugin debe permitir que una persona no técnica convierta una idea en requis
 
 - Nombre del plugin: assistantengineer (R-07).
 - StR-14: los diagramas los genera el plugin y existen también cuando el usuario responde en el chat.
-- StR-15: la garantía se expresa como "nada sale del equipo" (desde la v0.3 el plugin tampoco abre ningún puerto).
+- StR-15: la garantía se expresa como "nada sale del equipo" (desde la v0.3 el plugin no abría ningún puerto; desde el 14 de diciembre de 2026 solo abre uno local, ver StR-41 y el ADR 0017).
 - StR-27 y StR-29 amplían su alcance; nuevos StR-31, StR-32 y StR-33.
 - R-01 se reescribe (solo código fuente; compilación en el equipo); nuevas R-07 y R-08.
 - Nuevos criterios de validación para el límite de preguntas, el modo chat y el informe de seguridad.
@@ -123,6 +124,8 @@ Prioridad: **Debe** (sin esto no hay versión 1) o **Debería** (importante, pue
 - **StR-38 (Debe):** El usuario necesita que, cuando escribe de manera informal (muletillas, modismos), el agente reescriba lo entendido en lenguaje formal y termine con "¿Entendí bien?", repitiendo hasta que no quiera más cambios, antes de usarlo. (Primera prueba de uso)
 - **StR-39 (Debe):** El usuario necesita no tener que leer los documentos: el agente le dice los supuestos, le resume cada documento y le pregunta explícitamente si lo aprueba; los documentos no llevan campos de aprobación ni marcas como "por aprobar". (Primera prueba de uso; INTENT)
 - **StR-40 (Debe):** El usuario necesita no ver nunca mensajes internos del plugin (errores, códigos, nombres de comandos); cuando falta algo, el agente vuelve a preguntarle en lenguaje llano y lo resuelve. (Primera prueba de uso)
+- **StR-41 (Debe):** El usuario necesita responder todas las preguntas de una ronda juntas, en una página limpia de su navegador (con un formato cómodo para cada tipo de pregunta, contador de avance y modo claro u oscuro), sin escribir comandos y sin que el agente se quede esperando ni gastando contexto mientras responde. (Diseño con el autor, 14 de diciembre de 2026)
+- **StR-42 (Debe):** El usuario necesita que esa página sea segura y no pierda su trabajo: que solo se pueda abrir desde su propio equipo, que ningún otro programa o sitio web pueda leer o cambiar sus respuestas y que sus respuestas se conserven aunque un archivo se dañe. (Diseño con el autor, 14 de diciembre de 2026)
 
 ## 5. Restricciones
 
@@ -150,7 +153,7 @@ Criterios para los requisitos con más riesgo de rechazo. Los demás se validan 
 - **StR-11:** *Dada* una funcionalidad del SRS, *cuando* el agente la construye, *entonces* existen pruebas que la cubren y la funcionalidad no se marca como terminada hasta que pasen.
 - **StR-13:** *Dado* que el agente terminó de construir el producto que el usuario pidió, *cuando* el usuario acepta verlo, *entonces* el agente lo ejecuta y se lo muestra.
 - **StR-14 (chat):** *Dado* que el usuario respondió todo en el chat, *cuando* exporta un documento a DOCX u ODT, *entonces* el documento incluye sus diagramas.
-- **StR-15:** *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *entonces* no abre ningún puerto ni conexiones fuera del equipo.
+- **StR-15:** *Dada* una versión publicada del plugin, *cuando* se analiza su código y se ejecuta, *entonces* no hace ninguna conexión hacia fuera del equipo y el único puerto que abre es el de la página de preguntas, en 127.0.0.1.
 - **StR-19:** *Dado* que falla la exportación a DOCX, *cuando* el usuario pide el documento, *entonces* recibe Markdown y un aviso, sin perder respuestas.
 - **StR-22:** *Dado* que el usuario delega una pregunta, *cuando* el agente responde por él, *entonces* la respuesta aparece como suposición que el usuario puede corregir.
 - **StR-23:** *Dado* que una prueba falla, *cuando* se informa al usuario, *entonces* recibe una explicación sin tecnicismos de qué ocurre y de que el producto aún no está terminado.
@@ -170,6 +173,8 @@ Criterios para los requisitos con más riesgo de rechazo. Los demás se validan 
 - **StR-37:** *Dado* el proyecto "Mi Tienda de Velas", *cuando* el agente lo inicia, *entonces* crea la carpeta `mi_tienda_de_velas` y se lo dice al usuario.
 - **StR-38:** *Dado* que el usuario escribe "pues nada, una tiendita pa' vender velas, ¿me explico?", *cuando* el agente lo lee, *entonces* lo reescribe en lenguaje formal, pregunta "¿Entendí bien?" y solo lo usa cuando el usuario dice que sí.
 - **StR-39:** *Dado* que un documento está listo, *cuando* el agente pide la aprobación, *entonces* resume el documento en el chat, pregunta si lo aprueba y el documento no contiene campos de aprobación.
+- **StR-41:** *Dado* que el agente tiene una ronda de preguntas, *cuando* la publica, *entonces* el usuario recibe un enlace a una página local con todas las preguntas, las responde, pulsa enviar y el agente retoma el trabajo sin que el usuario escriba nada.
+- **StR-42:** *Dado* que la página está abierta, *cuando* otro sitio web o programa intenta leerla o cambiar una respuesta, *entonces* es rechazado; y *dado* un archivo de preguntas dañado, *cuando* el agente sigue trabajando, *entonces* las respuestas ya guardadas no se pierden.
 - **StR-40:** *Dado* que el plugin rechaza una acción, *cuando* el agente se lo cuenta al usuario, *entonces* no cita errores internos: lo resuelve o le hace una pregunta en lenguaje llano.
 - **StR-35:** *Dado* que el producto terminó, *cuando* el agente prepara la entrega, *entonces* el README.md existe, tiene el título centrado y sus enlaces apuntan a archivos que existen.
 
@@ -181,8 +186,8 @@ La confianza se gana con pruebas que cualquiera pueda revisar, no con promesas. 
 
 1. **Código abierto y legible.** Repositorio público, licencia libre y nada ofuscado ni minificado.
 2. **Declaración de seguridad en lenguaje llano.** Una página corta que diga qué hace el plugin, qué archivos escribe y qué no puede controlar (R-06). La honestidad sobre el límite genera más confianza que prometer "100 % privado".
-3. **Comprobación pública sin conexiones externas.** En cada versión, una prueba visible que confirme que el plugin no abre ningún puerto y no se conecta fuera del equipo.
-4. **Permisos mínimos declarados.** Pedir al agente solo leer y escribir en la carpeta del proyecto y no abrir ningún puerto.
+3. **Comprobación pública sin conexiones externas.** En cada versión, una prueba visible que confirme que el plugin no se conecta fuera del equipo y que solo el paquete de la página abre un puerto, en 127.0.0.1.
+4. **Permisos mínimos declarados.** Pedir al agente solo leer y escribir en la carpeta del proyecto; el único puerto es el de la página local de preguntas.
 5. **Versiones verificables.** Una huella de cada archivo fuente publicada con cada versión, para que nadie pueda alterar el plugin sin que se note.
 6. **Comando de transparencia.** Una orden que muestre al usuario, antes de empezar, qué archivos creará y dónde.
 7. **Revisión externa.** Más adelante, pedir a un tercero de seguridad que revise el plugin y publicar su informe.

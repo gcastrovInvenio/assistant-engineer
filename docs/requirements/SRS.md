@@ -2,13 +2,15 @@
 
 11 de diciembre de 2026 · Guillermo · Versión 0.2
 
-El software debe guardar el progreso del usuario, revisar la calidad de los documentos, generar diagramas y exportaciones, y entregar las preguntas como formulario en el chat, sin abrir ningún puerto ni conexión hacia fuera del equipo.
+El software debe guardar el progreso del usuario, revisar la calidad de los documentos, generar diagramas y exportaciones, y entregar las preguntas en una página local (o como formulario en el chat si la página no está disponible), sin conexión hacia fuera del equipo y con un único puerto local, en 127.0.0.1, abierto solo mientras hay preguntas.
 
 ## 1. Introducción
 
 **Propósito.** Este documento especifica lo que debe hacer el software de assistantengineer, con detalle suficiente para construirlo y probarlo. Cada requisito se deriva de un requisito del sistema (SyRS v0.2) y lleva sus criterios de aceptación.
 
 **Alcance.** El software es el núcleo en Go (`cmd/assistantengineer` e `internal/*`), los archivos de empaquetado para Claude Code (`.claude-plugin/`, `commands/`, `skills/`, `hooks/`) y para Codex (`.codex-plugin/`, `.agents/`, `hooks/codex-hooks.json`). Los documentos de requisitos del usuario viven en `requirements/` y su estado en `.assistantengineer/state.json`.
+
+**Página local de preguntas (14 de diciembre de 2026).** Se añaden SwR-094 a SwR-108. Se reescriben SwR-054, SwR-060 y SwR-081: el plugin ya no usa `queue --file` (formato JSON retirado) y solo el paquete `internal/ui` puede abrir un puerto, en 127.0.0.1. Decisiones D1 a D19 del plan y ADR 0017.
 
 **Soporte para Codex (12 de diciembre de 2026).** Se añaden SwR-090 a SwR-093 (empaquetado de Codex, guía neutral, compilación dentro del proyecto y aviso de inicio). El alcance incluye ahora `.codex-plugin/`, `.agents/` y `hooks/codex-hooks.json`.
 
@@ -40,7 +42,10 @@ Todos los comandos escriben su resultado en JSON por la salida estándar. Códig
 | `set <language\|project\|idea> <valor>` | Guarda un dato del estado. |
 | `classify --months N --signals a,b` / `confirm size [--override tamaño]` | Calcula y confirma el tamaño. |
 | `status` | Fase, preguntas respondidas y restantes, pregunta actual, avisos. |
-| `queue --file` / `next` / `answer set` | Guarda el lote de preguntas de la ronda, entrega la siguiente y registra la respuesta. |
+| `questions add\|list\|show\|update\|archive\|publish\|done\|repair` / `answers` | Crea y publica una ronda en formato compacto, la consulta, la corrige, la archiva, marca que no hay más y devuelve las respuestas de una ronda. |
+| `next` / `answer set` | Entrega la siguiente pregunta en el chat y registra la respuesta (respaldo cuando la página no está disponible). |
+| `ui serve` / `ui texts get\|set` | Sirve la página de preguntas (lo lanza `questions publish`) y guarda la traducción de sus textos. |
+| `hook stop` / `mcp` | Esperan la ronda del usuario y avisan al agente con un texto fijo. |
 | `check <fase>` / `attest <fase> <punto> pass\|fail` | Ejecuta la lista de comprobación. |
 | `approve <fase>` | Aprueba una fase y abre la siguiente. |
 | `open <fase>` | Intenta abrir una fase. |
@@ -54,7 +59,7 @@ Todos los comandos escriben su resultado en JSON por la salida estándar. Códig
 
 ### 3.2 Interfaz local (retirada en la v0.2)
 
-El software ya no sirve ninguna página web ni abre ningún puerto: las preguntas se hacen como formulario en el chat.
+El único puerto que abre el software es el de la página de preguntas: escucha en 127.0.0.1 con un puerto que elige el sistema, solo mientras hay preguntas abiertas, y lo sirve únicamente el paquete `internal/ui`. Si la página no se puede iniciar, las preguntas se hacen como formulario en el chat.
 
 ### 3.3 Estructura del estado
 
@@ -300,7 +305,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
 
 ### 4.10 Seguridad y confianza
 
-- **SwR-054** (Debe) Una prueba automática analiza los imports y las llamadas de red del código fuente y falla si encuentra cualquier conexión saliente, cualquier escucha de puertos o cualquier envío de telemetría.
+- **SwR-054** (Debe) Una prueba automática analiza los imports y las llamadas de red del código fuente y falla si encuentra cualquier conexión saliente, cualquier escucha de puertos fuera de `internal/ui` (o en una dirección distinta de 127.0.0.1 con puerto del sistema) o cualquier envío de telemetría.
   - Trace: SyR-047, SyR-051
   - Acceptance:
     - Dado el código fuente de una versión, cuando se ejecuta la prueba `TestNoOutbound`, entonces pasa; y si se añade una llamada `http.Get` a una dirección externa, entonces falla.
@@ -324,7 +329,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Trace: SyR-052
   - Acceptance:
     - Dado el repositorio, cuando se abre `SECURITY.md`, entonces contiene las tres secciones y menciona que el proveedor de modelo del agente queda fuera de su control.
-- **SwR-060** (Debe) El manifiesto del plugin declara solo permisos de lectura y escritura sobre la carpeta del proyecto y ninguna otra, sin abrir puertos.
+- **SwR-060** (Debe) El manifiesto del plugin declara solo permisos de lectura y escritura sobre la carpeta del proyecto y ninguna otra; no declara ningún servidor de red.
   - Trace: SyR-053
   - Acceptance:
     - Dado el manifiesto, cuando se revisa, entonces no declara ningún otro permiso.
@@ -391,7 +396,7 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
 
 ### 4.14 Primera prueba de uso (v0.2)
 
-- **SwR-081** (Debe) `queue --file` guarda el lote completo de preguntas de una ronda, rechaza ids repetidos y entrega con `next` las preguntas sin respuesta; las respuestas se registran con `answer set` y `answer list` permite no repetir preguntas ya respondidas.
+- **SwR-081** (Debe) `questions add --publish` guarda el lote completo de preguntas de una ronda, rechaza ids repetidos y deja que `next` entregue en el chat las preguntas sin respuesta; las respuestas se registran con `answer set` y `answer list` permite no repetir preguntas ya respondidas.
   - Trace: SyR-061, SyR-075
   - Acceptance:
     - Dado un lote de 7 preguntas con 3 respondidas, cuando se ejecuta `next`, entonces devuelve la cuarta y `answer list` muestra las 3 respuestas.
@@ -453,6 +458,85 @@ Cada requisito es una viñeta que empieza con un identificador en negrita y su p
   - Acceptance:
     - Dado el script sin ninguna variable de anfitrión definida, cuando se ejecuta fuera de un proyecto, entonces no imprime nada y termina bien.
     - Dado `hooks/codex-hooks.json`, cuando se analiza, entonces es JSON válido y su orden usa `PLUGIN_ROOT`.
+
+- **SwR-094** (Debe) El software lee una ronda de preguntas escrita en formato compacto (líneas `?`, `!`, `-` y campos `why:`, `analogy:`, `crucial:`, `detail:`, `proposal:`, `diagram:`, `technical`, `personal-data`), la convierte en preguntas válidas y, si hay errores, los devuelve todos a la vez, cada uno con su línea, su motivo y una instrucción `fix`.
+  - Trace: SyR-087
+  - Acceptance:
+    - Dada una ronda correcta de cinco tipos de pregunta, cuando se lee, entonces no hay problemas y el texto es más corto que el mismo contenido en JSON.
+    - Dada una ronda con una opción sin pregunta, un tipo desconocido y una escala mal escrita, cuando se lee, entonces se devuelven los tres problemas, cada uno con su `fix`.
+- **SwR-095** (Debe) `questions add`, `list`, `show`, `update`, `archive` y `publish` crean, consultan, corrigen (solo borradores), archivan y publican las preguntas; `list` muestra solo id, tipo, estado y ronda, y un id desconocido se rechaza con `fix`.
+  - Trace: SyR-087
+  - Acceptance:
+    - Dada una ronda añadida, cuando se ejecuta `questions list`, entonces muestra el id, el tipo, el estado y la ronda sin los textos.
+    - Dada una pregunta ya publicada, cuando se intenta cambiarla, entonces se rechaza con `question-published`.
+- **SwR-096** (Debe) El almacén de preguntas (`questions.json`) se escribe de forma atómica, conserva la última copia buena (`.bak`) y una huella SHA-256 en el estado, y un archivo dañado se repara sin bloquear al agente: se usa la copia, se conservan las preguntas válidas y las demás se apartan en `questions.rejected.json`; leer nunca escribe.
+  - Trace: SyR-089
+  - Acceptance:
+    - Dado un archivo truncado, cuando se ejecuta una orden que escribe, entonces se restaura desde la copia y se informa `repaired`.
+    - Dada una pregunta inválida entre varias válidas, cuando se repara, entonces solo se aparta la inválida.
+    - Dado un archivo dañado, cuando solo se lee, entonces el archivo no cambia.
+- **SwR-097** (Debe) Las rondas de aclaración (`--followup`) no cuentan para el límite de preguntas; el comando `queue` y el lote JSON ya no existen; tras tres rondas rechazadas seguidas la orden indica pasar al chat con `questions done --chat`.
+  - Trace: SyR-087
+  - Acceptance:
+    - Dada una fase con el límite alcanzado, cuando se añade una ronda de aclaración, entonces se acepta y sus respuestas no se cuentan.
+    - Dado el comando `queue`, cuando se ejecuta, entonces es un comando desconocido.
+    - Dados tres intentos fallidos, cuando falla el tercero, entonces el `fix` indica `questions done --chat`.
+- **SwR-098** (Debe) El software dibuja cada tipo de pregunta (única, múltiple, escala, puntos, texto corto y supuesto) con su propia plantilla, escapa todo texto, añade las opciones «Me da igual» (solo en la única) y «Otro», y limita el texto libre a 200 caracteres.
+  - Trace: SyR-086
+  - Acceptance:
+    - Dada una ronda con los seis tipos, cuando se dibuja, entonces cada tipo aparece con su plantilla y el texto con `<` queda escapado.
+- **SwR-099** (Debe) La página usa solo archivos propios incrustados (sin guion ni estilo en línea y sin recursos externos), y los textos traducidos no pueden cerrar el bloque de datos de la página.
+  - Trace: SyR-086, SyR-091
+  - Acceptance:
+    - Dada la página, cuando se genera con un texto que contiene `</script>`, entonces ese texto no cierra el bloque y la página no contiene `style=` ni controladores en línea.
+- **SwR-100** (Debe) Solo el paquete `internal/ui` puede importar `net/http`, abrir un puerto —únicamente con `net.Listen("tcp", "127.0.0.1:0")`— y lanzar su propio proceso; el análisis de código rechaza cualquier otra escucha, llamada saliente o arranque de procesos, y la página escucha solo en 127.0.0.1 y escribe `ui.json` con permisos privados.
+  - Trace: SyR-088
+  - Acceptance:
+    - Dada una escucha en 127.0.0.1 fuera de `internal/ui`, cuando se analiza el código, entonces se rechaza.
+    - Dado `internal/ui` con una escucha en `:8080`, `0.0.0.0:0`, `ListenAndServe` o una llamada saliente, cuando se analiza, entonces cada una se rechaza.
+    - Dada la página en marcha, cuando se mira su dirección, entonces es 127.0.0.1 y `ui.json` solo lo puede leer el usuario.
+- **SwR-101** (Debe) La página solo se abre con un enlace de un solo uso que se convierte en una cookie `HttpOnly` y `SameSite=Strict`; rechaza otras direcciones (`Host`), otros orígenes, peticiones sin la cabecera propia, cuerpos que no sean JSON o mayores de 8 KiB y campos desconocidos; solo sirve una lista fija de rutas y envía cabeceras de seguridad (CSP, `nosniff`, `no-referrer`, `no-store`).
+  - Trace: SyR-088
+  - Acceptance:
+    - Dado un enlace ya usado, cuando se vuelve a abrir, entonces se rechaza.
+    - Dada una petición con `Host` o `Origin` ajenos, cuando llega, entonces se rechaza.
+    - Dada una ruta fuera de la lista, como `/state.json`, cuando se pide, entonces responde 404.
+- **SwR-102** (Debe) La página guarda cada respuesta con las mismas reglas que el chat (`ParseValue`), anota que vino de la página, conserva «Otro» y «Me da igual» (este como delegada), no deja enviar una ronda incompleta ni cambiar una ya enviada, y devuelve las respuestas guardadas al recargar.
+  - Trace: SyR-086, SyR-088
+  - Acceptance:
+    - Dada una opción inexistente, cuando se envía, entonces se rechaza como en el chat.
+    - Dada una ronda incompleta, cuando se envía, entonces se rechaza y se indican las que faltan.
+    - Dada una ronda enviada, cuando se intenta cambiar una respuesta, entonces se rechaza.
+- **SwR-103** (Debe) La elección de modo claro u oscuro se guarda en `.assistantengineer/config.json` y se aplica al abrir la página aunque el puerto sea otro.
+  - Trace: SyR-091
+  - Acceptance:
+    - Dado el modo oscuro elegido, cuando se vuelve a abrir la página, entonces el guion de tema empieza por el modo guardado.
+- **SwR-104** (Debe) La página se apaga sola tras dos horas sin actividad y poco después de que `questions done` marque el final, dejando un momento para mostrar la última pantalla.
+  - Trace: SyR-088
+  - Acceptance:
+    - Dado un servidor sin actividad durante el tiempo límite, cuando se revisa, entonces se detiene.
+    - Dado un fin de preguntas, cuando pasa el margen, entonces se detiene.
+- **SwR-105** (Debe) `ui texts get` entrega el catálogo en inglés y `ui texts set` guarda una traducción solo si todas las claves existen, cada texto tiene 1 a 300 caracteres y conserva exactamente sus marcadores `{...}`.
+  - Trace: SyR-091
+  - Acceptance:
+    - Dada una clave desconocida, un marcador perdido o un texto vacío, cuando se guarda, entonces se rechaza con `fix`.
+    - Dada una traducción válida, cuando se consulta, entonces solo cambian los textos enviados.
+- **SwR-106** (Debe) `answers --round N` devuelve las respuestas de la ronda en formato compacto (una línea por pregunta, «delegada» y «otro» marcados), la marca como leída y rechaza una ronda que el usuario aún no envió.
+  - Trace: SyR-087, SyR-090
+  - Acceptance:
+    - Dada una ronda con cinco tipos de respuesta, cuando se leen, entonces cada una ocupa una línea en el formato compacto.
+    - Dada una ronda no enviada, cuando se piden sus respuestas, entonces se rechaza con `round-not-answered`.
+- **SwR-107** (Debe) El gancho de fin de turno espera mientras el usuario responde y, cuando envía la ronda, avisa al agente con un texto fijo sin respuestas; no espera si no hay página, termina en silencio al agotarse el tiempo, nunca cierra la página, y una ronda leída no vuelve a despertarlo; solo se puede mostrar una ronda a la vez.
+  - Trace: SyR-090
+  - Acceptance:
+    - Dada una ronda enviada mientras el gancho espera, cuando termina la espera, entonces responde con un texto fijo que no contiene ids ni respuestas.
+    - Dada una ronda ya leída, cuando se ejecuta el gancho, entonces no dice nada.
+    - Dada una ronda abierta en la página, cuando se intenta publicar otra, entonces se rechaza con `round-open`.
+- **SwR-108** (Debe) `assistantengineer mcp` es un servidor sin herramientas que declara la capacidad `claude/channel` y envía una sola vez por ronda un aviso de texto fijo («round N answered; run: answers --round N») que nunca contiene una respuesta; no abre ningún puerto.
+  - Trace: SyR-090
+  - Acceptance:
+    - Dada una ronda enviada, cuando el servidor la detecta, entonces envía el aviso fijo una sola vez y sin respuestas.
+    - Dado cualquier otro método o herramienta, cuando se pide, entonces se rechaza.
 
 ## 5. Plan de pruebas
 
@@ -542,6 +626,21 @@ Cada requisito tiene al menos una prueba automatizada (T) o una inspección docu
 | SwR-091 | Guía neutral respecto al anfitrión | T |
 | SwR-092 | Compilación dentro del proyecto | T |
 | SwR-093 | Aviso de inicio para Codex | T |
+| SwR-094 | Formato compacto de preguntas | T |
+| SwR-095 | Órdenes de preguntas | T |
+| SwR-096 | Almacén de preguntas protegido | T |
+| SwR-097 | Rondas de aclaración y fin de `queue` | T |
+| SwR-098 | Plantillas por tipo de pregunta | T |
+| SwR-099 | Página sin código en línea | T |
+| SwR-100 | Puerto local solo en `internal/ui` | T |
+| SwR-101 | Acceso y comprobaciones de la página | T |
+| SwR-102 | Respuestas desde la página | T |
+| SwR-103 | Modo claro u oscuro | T |
+| SwR-104 | Apagado automático | T |
+| SwR-105 | Textos traducibles | T |
+| SwR-106 | Respuestas compactas | T |
+| SwR-107 | Aviso por gancho | T |
+| SwR-108 | Aviso por canal | T |
 
 ## 6. Valores propuestos por la reconstrucción (confirmados)
 

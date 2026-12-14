@@ -727,6 +727,202 @@
    "covers": [
     "SwR-093"
    ]
+  },
+  {
+   "id": "T-094-1",
+   "name": "TestParseCompactFormatIsShorterThanJSON",
+   "covers": [
+    "SwR-094"
+   ]
+  },
+  {
+   "id": "T-094-2",
+   "name": "TestParseReportsEveryProblem",
+   "covers": [
+    "SwR-094"
+   ]
+  },
+  {
+   "id": "T-095-1",
+   "name": "TestQuestionsAddListShowUpdateArchive",
+   "covers": [
+    "SwR-095"
+   ]
+  },
+  {
+   "id": "T-096-1",
+   "name": "TestStoreWritesAtomicallyAndKeepsABackup",
+   "covers": [
+    "SwR-096"
+   ]
+  },
+  {
+   "id": "T-096-2",
+   "name": "TestStoreRecoversFromDamage",
+   "covers": [
+    "SwR-096"
+   ]
+  },
+  {
+   "id": "T-096-3",
+   "name": "TestReadingTheStoreChangesNothing",
+   "covers": [
+    "SwR-096"
+   ]
+  },
+  {
+   "id": "T-096-4",
+   "name": "TestQuestionsRepairCommand",
+   "covers": [
+    "SwR-096"
+   ]
+  },
+  {
+   "id": "T-097-1",
+   "name": "TestFollowupRoundsDoNotCountAgainstTheLimit",
+   "covers": [
+    "SwR-097"
+   ]
+  },
+  {
+   "id": "T-097-2",
+   "name": "TestQueueCommandIsRetired",
+   "covers": [
+    "SwR-097"
+   ]
+  },
+  {
+   "id": "T-097-3",
+   "name": "TestQuestionsAddRefusesAndCountsAttempts",
+   "covers": [
+    "SwR-097"
+   ]
+  },
+  {
+   "id": "T-098-1",
+   "name": "TestEveryQuestionTypeHasATemplate",
+   "covers": [
+    "SwR-098"
+   ]
+  },
+  {
+   "id": "T-099-1",
+   "name": "TestPageShellHasNoInlineCodeAndTextsAreSafe",
+   "covers": [
+    "SwR-099"
+   ]
+  },
+  {
+   "id": "T-100-1",
+   "name": "TestOnlyTheUIPackageMayListenOnTheLoopback",
+   "covers": [
+    "SwR-100"
+   ]
+  },
+  {
+   "id": "T-100-2",
+   "name": "TestUIPackageStillCannotReachOut",
+   "covers": [
+    "SwR-100"
+   ]
+  },
+  {
+   "id": "T-100-3",
+   "name": "TestListensOnLoopbackAndWritesAPrivateInfoFile",
+   "covers": [
+    "SwR-100"
+   ]
+  },
+  {
+   "id": "T-101-1",
+   "name": "TestTokenIsOneTimeAndBecomesACookie",
+   "covers": [
+    "SwR-101"
+   ]
+  },
+  {
+   "id": "T-101-2",
+   "name": "TestRequestChecks",
+   "covers": [
+    "SwR-101"
+   ]
+  },
+  {
+   "id": "T-102-1",
+   "name": "TestAnswerAndSubmitFlow",
+   "covers": [
+    "SwR-102"
+   ]
+  },
+  {
+   "id": "T-102-2",
+   "name": "TestPublishWithAPageReturnsTheLink",
+   "covers": [
+    "SwR-102"
+   ]
+  },
+  {
+   "id": "T-103-1",
+   "name": "TestThemeIsKeptInTheProject",
+   "covers": [
+    "SwR-103"
+   ]
+  },
+  {
+   "id": "T-104-1",
+   "name": "TestStopsWhenIdleOrFinished",
+   "covers": [
+    "SwR-104"
+   ]
+  },
+  {
+   "id": "T-105-1",
+   "name": "TestTextsAreValidated",
+   "covers": [
+    "SwR-105"
+   ]
+  },
+  {
+   "id": "T-105-2",
+   "name": "TestUITexts",
+   "covers": [
+    "SwR-105"
+   ]
+  },
+  {
+   "id": "T-106-1",
+   "name": "TestAnswerLines",
+   "covers": [
+    "SwR-106"
+   ]
+  },
+  {
+   "id": "T-106-2",
+   "name": "TestPublishAnswersAndRead",
+   "covers": [
+    "SwR-106"
+   ]
+  },
+  {
+   "id": "T-107-1",
+   "name": "TestStopHook",
+   "covers": [
+    "SwR-107"
+   ]
+  },
+  {
+   "id": "T-107-2",
+   "name": "TestPublishOneRoundAtATime",
+   "covers": [
+    "SwR-107"
+   ]
+  },
+  {
+   "id": "T-108-1",
+   "name": "TestChannelNoticeIsFixedAndSentOnce",
+   "covers": [
+    "SwR-108"
+   ]
   }
  ]
 }

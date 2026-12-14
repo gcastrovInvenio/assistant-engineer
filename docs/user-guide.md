@@ -48,7 +48,7 @@ They are written to `requirements/` in your project. Ask the assistant to export
 
 ## Privacy
 
-The plugin never connects to the internet. It cannot control what your coding agent sends to its own provider; if that matters, check your agent's settings. If your project handles personal data you will be warned and advised to import the data-protection rules that apply in your country; the plugin does not write law itself.
+The plugin never connects to the internet. Your questions open on a page in your browser that only your own computer can reach; the assistant shows you its link and the page closes itself when the questions are over. It cannot control what your coding agent sends to its own provider; if that matters, check your agent's settings. If your project handles personal data you will be warned and advised to import the data-protection rules that apply in your country; the plugin does not write law itself.
 
 ## When something goes wrong
 
