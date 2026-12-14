@@ -9,7 +9,7 @@
       "name": "assistantengineer",
       "source": "./",
       "description": "Guided requirements interview for non-technical people: BRS, StRS, SyRS and SRS with quality gates, traceability, local interface and DOCX/ODT/Markdown export.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "license": "MIT",
       "keywords": ["requirements", "interview", "specification", "local-first"],
       "category": "productivity"
