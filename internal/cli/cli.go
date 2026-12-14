@@ -17,7 +17,7 @@ import (
 )
 
 // Version of the plugin. Kept equal to .claude-plugin/plugin.json by a test.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 type App struct {
 	Out, Err io.Writer

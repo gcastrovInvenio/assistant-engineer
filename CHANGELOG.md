@@ -4,7 +4,7 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-14
 
 ### Changed
 
@@ -26,7 +26,7 @@ All notable changes are listed here. The format follows
 - Skill `formal-restatement`: informal writing is restated formally and confirmed with "Did I understand correctly?".
 - Usage section in the README: `/assistantengineer:start` and `/goal Realiza el proyecto de acuerdo a los documentos.`
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-09
 
 First version, built from the stakeholder requirements StRS v0.2.
 

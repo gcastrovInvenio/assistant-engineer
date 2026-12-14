@@ -225,7 +225,7 @@ func TestLauncherBuildsOfflineAndCaches(t *testing.T) {
 		return c.CombinedOutput()
 	}
 	out, err := cmd()
-	if err != nil || !strings.Contains(string(out), "0.1.0") {
+	if err != nil || !strings.Contains(string(out), pluginVersion(t)) {
 		t.Fatalf("first run must build and answer: %v %s", err, out)
 	}
 	var built []string
@@ -241,7 +241,7 @@ func TestLauncherBuildsOfflineAndCaches(t *testing.T) {
 	if strings.HasPrefix(built[0], root(t)) {
 		t.Fatal("the program must be cached outside the plugin folder")
 	}
-	if out, err := cmd(); err != nil || !strings.Contains(string(out), "0.1.0") {
+	if out, err := cmd(); err != nil || !strings.Contains(string(out), pluginVersion(t)) {
 		t.Fatalf("second run must reuse the cache: %v %s", err, out)
 	}
 }
@@ -573,7 +573,7 @@ func TestLauncherBuildsInsideTheProject(t *testing.T) { // SwR-092
 	}
 	c := exec.Command(sh, filepath.Join(root(t), "launcher", "ae"), "--dir", project, "version")
 	c.Env = append(env, "HOME="+home)
-	if out, err := c.CombinedOutput(); err != nil || !strings.Contains(string(out), "0.1.0") {
+	if out, err := c.CombinedOutput(); err != nil || !strings.Contains(string(out), pluginVersion(t)) {
 		t.Fatalf("the first run must build and answer: %v %s", err, out)
 	}
 	if left, _ := os.ReadDir(home); len(left) != 0 {
@@ -614,4 +614,17 @@ func TestCodexHookFileAndScript(t *testing.T) { // SwR-093
 	if out, err := c.CombinedOutput(); err != nil || len(out) != 0 {
 		t.Fatalf("the hook must print nothing and succeed outside a project: %v %q", err, out)
 	}
+}
+
+// pluginVersion is the version in the plugin manifest, so these tests keep
+// working when a release changes it.
+func pluginVersion(t *testing.T) string {
+	t.Helper()
+	var m struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal([]byte(read(t, ".claude-plugin/plugin.json")), &m); err != nil || m.Version == "" {
+		t.Fatal("the plugin manifest has no version")
+	}
+	return m.Version
 }
