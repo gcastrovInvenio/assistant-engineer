@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{title}}</title>
+<link rel="stylesheet" href="/assets/page.css">
+<script src="/assets/theme.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <button class="pill theme" id="theme" type="button" aria-pressed="false">
+    <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></g></svg>
+    <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 11.6A5.6 5.6 0 0 1 6.1 2.1a6 6 0 1 0 7.8 7.8 5.6 5.6 0 0 1-3.1 1.7z" fill="currentColor"/></svg>
+    <span id="theme-label">{{themeToDark}}</span>
+  </button>
+  <span class="pill progress" id="progress" role="status" aria-live="polite" hidden></span>
+</div>
+<main id="app">
+  <section id="s-wait" class="wait">
+    <svg class="stage is-raining" id="stage" viewBox="0 0 400 260" aria-hidden="true">
+      <defs>
+        <mask id="crescent"><circle r="17" fill="#fff"/><circle cx="8" cy="-6" r="15" fill="#000"/></mask>
+        <linearGradient id="rain-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="rain-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="260"><rect id="rain-top" x="140" y="132" width="140" height="118" fill="url(#rain-fade)"/></mask>
+      </defs>
+      <g id="stars">
+        <circle class="star" cx="150" cy="30" r="1.4"/><circle class="star" cx="262" cy="22" r="1.2"/>
+        <circle class="star" cx="300" cy="58" r="1.6"/><circle class="star" cx="112" cy="64" r="1.1"/>
+        <circle class="star" cx="236" cy="70" r="1"/><circle class="star" cx="180" cy="12" r="1.1"/>
+      </g>
+      <g id="rainbow"></g>
+      <g id="moon"><circle class="moon-glow" r="28"/><circle class="moon-disc" r="17" mask="url(#crescent)"/></g>
+      <g id="rain" mask="url(#rain-mask)"></g>
+      <g class="cloud back"><g class="bob"><svg x="118" y="62" width="150" height="90" viewBox="0 0 150 90"><path d="M30 80 a24 24 0 0 1 -4 -47 a30 30 0 0 1 55 -14 a26 26 0 0 1 44 16 a22 22 0 0 1 -3 45 z"/></svg></g></g>
+      <g class="cloud front"><g class="bob"><svg x="150" y="78" width="140" height="84" viewBox="0 0 140 84"><path d="M26 76 a22 22 0 0 1 -2 -44 a28 28 0 0 1 52 -12 a24 24 0 0 1 40 18 a19 19 0 0 1 -2 38 z"/></svg></g></g>
+    </svg>
+    <p class="status" id="status" aria-live="polite">{{loading}}</p>
+  </section>
+  <section id="s-form" hidden>
+    <h1 id="title"></h1>
+    <form id="form" novalidate>
+      <div id="questions"></div>
+      <div class="submit-row"><button class="submit" id="submit" type="submit" aria-disabled="true">{{submit}}</button><span class="missing" id="missing" aria-live="polite"></span></div>
+    </form>
+  </section>
+  <section id="s-end" class="end" hidden><p id="end-text"></p><p id="end-hint"></p></section>
+</main>
+<script type="application/json" id="texts">{{texts}}</script>
+<script src="/assets/page.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ func sizeQuestions() string {
 
 func TestQueueAndNextRoundTrip(t *testing.T) { // SwR-081
 	dir := sizedProject(t)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(7, "brs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(7, "brs")))
 	for i := 1; i <= 3; i++ {
 		must(t, dir, "answer", "set", "--id", fmt.Sprintf("brs-q%d", i), "--value", `"a"`)
 	}
@@ -33,20 +33,20 @@ func TestQueueAndNextRoundTrip(t *testing.T) { // SwR-081
 		t.Fatalf("the three answers are listed so nothing is asked twice: %v", l)
 	}
 	dup := `{"phase":"brs","questions":[{"id":"x","text":"A?","crucial":"c","type":"short"},{"id":"x","text":"B?","crucial":"c","type":"short"}]}`
-	if code, _, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "dup.json", dup)); code == 0 {
+	if code, _, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "dup.json", dup)); code == 0 {
 		t.Fatal("a repeated id is refused")
 	}
 }
 
 func TestSizeQuestionsDoNotCountAgainstTheBudget(t *testing.T) { // SwR-082
 	dir := project(t)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "size.json", sizeQuestions()))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "size.json", sizeQuestions()))
 	for _, id := range []string{"size-months", "size-users", "size-architecture", "size-sensitive-data", "size-legal", "size-manual-labor"} {
 		must(t, dir, "answer", "set", "--id", id, "--value", `"a"`)
 	}
 	must(t, dir, "classify", "--months", "2")
 	must(t, dir, "confirm", "size")
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(7, "brs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(7, "brs")))
 	for i := 1; i <= 7; i++ {
 		must(t, dir, "answer", "set", "--id", fmt.Sprintf("brs-q%d", i), "--value", `"a"`)
 	}
@@ -67,24 +67,24 @@ func TestSizeQuestionsDoNotCountAgainstTheBudget(t *testing.T) { // SwR-082
 		}
 	}
 	extra := `{"phase":"brs","questions":[{"id":"brs-extra","text":"One more?","crucial":"c","type":"short"}]}`
-	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "q9.json", extra)); code != ExitCondition || reason(m) != "limit-reached" {
+	if code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q9.json", extra)); code != ExitCondition || reason(m) != "limit-reached" {
 		t.Fatalf("an eighth content question is refused: %d %v", code, m)
 	}
 }
 
 func TestContentQuestionsNeedConfirmedSize(t *testing.T) { // SwR-082
 	dir := project(t)
-	code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs")))
+	code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs")))
 	if code != ExitCondition || reason(m) != "size-not-confirmed" {
 		t.Fatalf("a content question before the size is confirmed: %d %v", code, m)
 	}
-	if code, _, raw := run(t, dir, "queue", "--file", queueFile(t, dir, "size.json", sizeQuestions())); code != 0 {
+	if code, _, raw := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "size.json", sizeQuestions())); code != 0 {
 		t.Fatalf("the sizing questions are always allowed: %s", raw)
 	}
 	bad := `{"phase":"strs","questions":[{"id":"size-months","text":"Late?","type":"short"}]}`
 	must(t, dir, "classify", "--months", "2")
 	must(t, dir, "confirm", "size")
-	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "bad.json", bad)); code != ExitCondition || reason(m) != "invalid-question" {
+	if code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "bad.json", bad)); code != ExitCondition || reason(m) != "invalid-question" {
 		t.Fatalf("size- ids belong to the BRS only: %d %v", code, m)
 	}
 }
@@ -92,7 +92,7 @@ func TestContentQuestionsNeedConfirmedSize(t *testing.T) { // SwR-082
 func TestRefusalsCarryFix(t *testing.T) { // SwR-083
 	dir := project(t)
 	for _, args := range [][]string{
-		{"queue", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs"))},
+		{"questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs"))},
 		{"generate", "syrs"},
 		{"approve", "brs", "--quote", "yes"},
 		{"nonexistent"},
@@ -189,7 +189,7 @@ func TestAnswerBeforeSizeIsNotABudgetError(t *testing.T) { // SwR-082
 func TestOnlyTheSixSizingIDsAreFree(t *testing.T) { // SwR-082
 	dir := sizedProject(t)
 	bad := `{"phase":"brs","questions":[{"id":"size-features","text":"How many?","crucial":"c","type":"short"}]}`
-	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "bad.json", bad)); code != ExitCondition || reason(m) != "invalid-question" {
+	if code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "bad.json", bad)); code != ExitCondition || reason(m) != "invalid-question" {
 		t.Fatalf("an unknown size- id is refused: %d %v", code, m)
 	}
 	s, err := state.Load(dir)

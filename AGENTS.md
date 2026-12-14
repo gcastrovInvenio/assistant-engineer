@@ -15,7 +15,7 @@ Read first: [docs/README.md](docs/README.md) (index), [docs/architecture.md](doc
 
 1. **Go standard library only.** No third-party import, no `go get`, no `go mod download`. `go.mod` has no `require` lines. `internal/audit` and CI fail on violations.
 2. **Source only.** Never commit a compiled program, an archive of one or a vendored binary. `dist/` is ignored.
-3. **No outgoing network call and no listener** anywhere in `cmd/` or `internal/`. The plugin has no web page and opens no port. `TestShippedSourceMakesNoOutgoingConnections` enforces it.
+3. **No outgoing network call**, and **no listener outside `internal/ui`**. Only `internal/ui` may import `net/http`, call `net.Listen("tcp", "127.0.0.1:0")` and start its own process (`os.StartProcess`); it serves the local question page while questions are open ([ADR 0017](docs/adr/0017-local-question-page-with-command-managed-store.md)). Never widen this: no other address, no `ListenAndServe`, no client call. `TestShippedSourceMakesNoOutgoingConnections` and the audit tests enforce it.
 4. **Language policy.** Everything in the repository is English, including prompts, checklists, templates and docs, except `docs/specs/*.es.md` and the four documents in `docs/requirements/` (StRS, SyRS, SRS and the test list), which are the author's Spanish originals: they are the authority, and when code and document disagree the code changes, not the document, unless the author says otherwise. Text for the user is written by the agent at run time in the user's language. The machine keys `Trace:` and `Acceptance:` stay English.
 5. **Neutral names.** No standard's name or number in the plugin name, command names, folders or file names (R-07). Write all text in our own words; never paste text from a standard.
 6. **Secrets are reported by place, never by value**, in code, logs, tests and docs.
@@ -42,6 +42,7 @@ sh launcher/ae doctor  # what the launcher sees on this computer
 | `internal/gate`, `checklists/` | checklists, attestations, approval |
 | `internal/reqdoc` | parser, linter, traceability |
 | `internal/diagram`, `internal/export` | drawing and DOCX / ODT / Markdown writers |
+| `internal/questions`, `internal/form`, `internal/ui`, `internal/mcp` | question rounds and their protected store, the page templates, the local page server, the channel notice |
 | `internal/board`, `internal/security` | traffic-light board and security report |
 | `internal/audit`, `internal/doctor` | verification and environment checks |
 | `internal/conformance` | tests about the project itself |

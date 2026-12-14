@@ -102,6 +102,21 @@ Every software requirement in [SRS.md](requirements/SRS.md) needs a row in the t
 | SwR-091 | TestGuidanceIsHostNeutral, TestSessionStartHookNamesTheLauncher |
 | SwR-092 | TestLauncherBuildsInsideTheProject |
 | SwR-093 | TestCodexHookFileAndScript |
+| SwR-094 | TestParseCompactFormatIsShorterThanJSON, TestParseReportsEveryProblem |
+| SwR-095 | TestQuestionsAddListShowUpdateArchive |
+| SwR-096 | TestStoreWritesAtomicallyAndKeepsABackup, TestStoreRecoversFromDamage, TestReadingTheStoreChangesNothing, TestQuestionsRepairCommand |
+| SwR-097 | TestFollowupRoundsDoNotCountAgainstTheLimit, TestQueueCommandIsRetired, TestQuestionsAddRefusesAndCountsAttempts |
+| SwR-098 | TestEveryQuestionTypeHasATemplate |
+| SwR-099 | TestPageShellHasNoInlineCodeAndTextsAreSafe |
+| SwR-100 | TestOnlyTheUIPackageMayListenOnTheLoopback, TestUIPackageStillCannotReachOut, TestListensOnLoopbackAndWritesAPrivateInfoFile |
+| SwR-101 | TestTokenIsOneTimeAndBecomesACookie, TestRequestChecks |
+| SwR-102 | TestAnswerAndSubmitFlow, TestPublishWithAPageReturnsTheLink |
+| SwR-103 | TestThemeIsKeptInTheProject |
+| SwR-104 | TestStopsWhenIdleOrFinished |
+| SwR-105 | TestTextsAreValidated, TestUITexts |
+| SwR-106 | TestAnswerLines, TestPublishAnswersAndRead |
+| SwR-107 | TestStopHook, TestPublishOneRoundAtATime |
+| SwR-108 | TestChannelNoticeIsFixedAndSentOnce |
 
 ## Not covered by automated tests
 

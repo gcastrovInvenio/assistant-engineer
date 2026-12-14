@@ -37,7 +37,7 @@ Exit codes: `0` ok · `1` failed · `2` wrong usage · `3` needs the user's auth
 
 ## Asking questions: the form in the chat
 
-All questions are asked as a **form inside the chat**, never a web page. Use the host's option-question tool (`AskUserQuestion` in Claude Code; in other hosts, the equivalent tool that shows choices to the user, if it exists): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If there is no such tool, send one numbered list in a single message, each question with lettered options plus "Other: write your own", and wait for the reply. Several calls in a row, with no chatter in between, make one round.
+Questions go to the **question page** (`questions add --publish`, see the phase loop). Only when the page is unavailable, after three refused rounds or when the user asks, ask them as a **form inside the chat**. Use the host's option-question tool (`AskUserQuestion` in Claude Code; in other hosts, the equivalent tool that shows choices to the user, if it exists): up to 4 questions per call, 2 to 4 options each; the host adds an "Other" choice for free text. If there is no such tool, send one numbered list in a single message, each question with lettered options plus "Other: write your own", and wait for the reply. Several calls in a row, with no chatter in between, make one round.
 
 | Batch type | In the form |
 | --- | --- |
@@ -62,12 +62,12 @@ All questions are asked as a **form inside the chat**, never a web page. Use the
 
 ## The sizing questions
 
-Before any BRS question, ask the six sizing questions as one form round (see `interview`), with ids `size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal`, `size-manual-labor`. Queue them with `queue`, record the answers, run `classify`, explain the size and the reasons in two sentences and confirm it with **one** form question, then `confirm size [--override X]`. Only then can interview questions be queued.
+Before any BRS question, ask the six sizing questions as one form round (see `interview`), with ids `size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal`, `size-manual-labor`. Send them with `questions add --publish`, read the answers, run `classify`, explain the size and the reasons in two sentences and confirm it with **one** form question, then `confirm size [--override X]`. Only then can interview questions be added.
 
 ## The phase loop (BRS, then StRS: one round per document)
 
-1. **Think first, ask once.** Prepare the whole list of questions and assumptions for this document before asking anything, within the budget. Write it to `<projectDir>/.assistantengineer/questions-<phase>.json` (format in `interview`; mark each real question `crucial`) and run `queue --file`.
-2. Ask the form: all queued questions, in calls of up to four, with no commentary in between. Record each answer with `answer set --id <id> --value <json>`. Delegated ("you decide for me") answers: choose a sensible value and record it with `answer set --id <id> --value <json> --delegated`; say what you chose.
+1. **Think first, ask once.** Prepare the whole list of questions and assumptions for this document before asking anything, within the budget. Send it as compact text (format in `interview`; mark each real question `crucial`) with `questions add --publish`, text on standard input.
+2. **The page is the way to answer.** If the result says `"ui": "ready"`, tell the user in their language only the link from `url` (for example "Your questions are in the browser: <url>") and end your turn. In Codex also say: Type "done" when you have finished. (in the user's language). Do not wait, do not ask anything else, do not poll. You are woken when the user sends the round (a hook or a channel message), or when they write that they finished: then run `answers --round <n>`. The answers are already saved: do not record them again and do not repeat them to the user. If more doubts remain, send the next round with `questions add --publish`; when there are no more, run `questions done` and carry on in the chat. If the result says `"ui": "unavailable"`, ask the form in the chat instead: all queued questions in calls of up to four, no commentary in between, `answer set --id <id> --value <json>` for each reply. Delegated ("you decide for me") answers: choose a sensible value and record it with `answer set --id <id> --value <json> --delegated`; say what you chose.
 3. Restate free-text answers formally in **one** block and confirm with one "Did I understand correctly?" (`formal-restatement`).
 4. **Assumptions in the chat.** Every assumption you plan to write is put to the user in the form ("Is this right?") **before** the document is written. Record corrections with `answer set`. The document then lists them as confirmed.
 5. Write the document from the template (`template brs|strs`) into `requirements/BRS.md` / `requirements/StRS.md` inside `projectDir`, in the user's language, with diagrams (see `diagrams`).
@@ -91,7 +91,7 @@ When all four documents are approved, say once, in the user's language: "The doc
 | the documents in Word, ODT or Markdown | `export <phase\|all> --format docx\|odt\|md` (default docx; ask in one short question if unsure) | say where the files are; if the result has a `notice` (fell back to Markdown), say in plain words that nothing was lost |
 | the board of what they asked for | `board --text` | explain the traffic lights; pending means "not checked", never "fine" |
 | the security and privacy report | `report --text` | plain words; never show a secret's value |
-| to know what the plugin writes or reads | `transparency` | short list: files it writes, what it reads, that it never uses the network or opens a port, which programs it starts, and the one thing it cannot control (what the coding agent sends to its own model provider) |
+| to know what the plugin writes or reads | `transparency` | short list: files it writes, what it reads, that nothing leaves the computer and that the only port is the local question page, which programs it starts, and the one thing it cannot control (what the coding agent sends to its own model provider) |
 | to check the plugin | `verify` | whether the source makes any outgoing connection (it must not), whether a compiled program is hidden (none must be), whether files match the published fingerprints; if `fingerprints.checked` is false say this copy has none to compare; if anything failed say which file and recommend not using the plugin until it is understood |
 | to build the product | `build-and-verify` skill | see that skill |
 

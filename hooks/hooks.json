@@ -1,11 +1,26 @@
 {
-  "description": "Remind the agent that a requirements project is in progress so the user can resume it.",
+  "description": "Remind the agent that a requirements project is in progress, and wait for the user's answers on the question page.",
   "hooks": {
     "SessionStart": [
       {
         "matcher": "startup|resume",
         "hooks": [
-          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"", "timeout": 20 }
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-wait.sh\"",
+            "timeout": 600
+          }
         ]
       }
     ]

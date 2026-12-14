@@ -5,15 +5,9 @@ import (
 	"errors"
 	"strings"
 
+	"assistantengineer/internal/questions"
 	"assistantengineer/internal/state"
 )
-
-type questionFile struct {
-	Title     string            `json:"title"`
-	Phase     string            `json:"phase"`
-	Labels    map[string]string `json:"labels"`
-	Questions []state.Question  `json:"questions"`
-}
 
 func interviewPhase(p string) bool { return p == "brs" || p == "strs" }
 
@@ -49,56 +43,52 @@ func assumptionFor(q state.Question, phase string) state.Answer {
 	return state.Answer{ID: q.ID, Phase: phase, Question: q.Text, Type: q.Type, Value: v, Source: state.SourceAssumption, Via: state.ModeChat}
 }
 
-// prepare validates a batch, applies the question limit and stores the queue.
-// Proposals without `crucial` and the questions over the limit become
-// assumptions; the second case is reported as limit-reached (SwR-016, SwR-017, SwR-020).
-func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
-	s, err := state.Load(a.Project)
-	if err != nil {
-		return nil, nil, err
+// planRound validates a batch against the project state and applies the
+// question limit. Questions that are not crucial and the ones over the limit
+// become assumptions; the second case is reported as limit-reached (SwR-016,
+// SwR-017, SwR-020). Questions of a follow-up round are free. It changes nothing.
+func planRound(s *state.State, phase string, qs []state.Question, followup bool) (queue []state.Question, assumed []state.Answer, info *limitInfo, err error) {
+	if phase == "" {
+		phase = s.Phase
 	}
-	if qf.Phase == "" {
-		qf.Phase = s.Phase
+	if phase != "brs" && phase != "strs" && phase != "syrs" && phase != "srs" {
+		return nil, nil, nil, usage("phase must be brs, strs, syrs or srs")
 	}
-	if qf.Phase != "brs" && qf.Phase != "strs" && qf.Phase != "syrs" && qf.Phase != "srs" {
-		return nil, nil, usage("phase must be brs, strs, syrs or srs")
-	}
-	if len(qf.Questions) == 0 {
-		return nil, nil, usage("the file has no questions")
+	if len(qs) == 0 {
+		return nil, nil, nil, usage("the round has no questions")
 	}
 	seen := map[string]bool{}
-	var queue []state.Question
-	var assumed []state.Answer
-	for i := range qf.Questions {
-		q := qf.Questions[i]
-		q.Phase = qf.Phase
+	for i := range qs {
+		q := qs[i]
+		q.Phase = phase
+		q.Followup = followup
 		if err := q.Validate(); err != nil {
-			return nil, nil, asValidation(err)
+			return nil, nil, nil, asValidation(err)
 		}
 		if seen[q.ID] {
-			return nil, nil, usage("question id %s appears twice", q.ID)
+			return nil, nil, nil, usage("question id %s appears twice", q.ID)
 		}
 		seen[q.ID] = true
-		if interviewPhase(qf.Phase) && !state.IsSizeQuestion(q.ID) && !s.SizeConfirmed {
-			return nil, nil, refuse("size-not-confirmed", "The project size is not confirmed yet, so only the sizing questions (ids starting with size-) can be asked.").
-				fix("Ask the sizing questions first, run `classify`, explain the result to the user in two sentences, confirm it with one form question and run `confirm size`. Then queue the interview questions.")
+		if interviewPhase(phase) && !state.IsSizeQuestion(q.ID) && !s.SizeConfirmed {
+			return nil, nil, nil, refuse("size-not-confirmed", "The project size is not confirmed yet, so only the sizing questions (ids starting with size-) can be asked.").
+				fix("Ask the sizing questions first, run `classify`, explain the result to the user in two sentences, confirm it with one form question and run `confirm size`. Then add the interview questions.")
 		}
 		if _, ans := s.FindAnswer(q.ID); ans != nil {
-			if ans.Phase != qf.Phase {
-				return nil, nil, usage("question id %s was already used in phase %s; ids must be unique", q.ID, ans.Phase)
+			if ans.Phase != phase {
+				return nil, nil, nil, usage("question id %s was already used in phase %s; ids must be unique", q.ID, ans.Phase)
 			}
 			queue = append(queue, q)
 			continue
 		}
-		if q.Type != "assumption" && q.Crucial == "" && interviewPhase(qf.Phase) && !state.IsSizeQuestion(q.ID) {
-			assumed = append(assumed, assumptionFor(q, qf.Phase))
+		if q.Type != "assumption" && q.Crucial == "" && !followup && interviewPhase(phase) && !state.IsSizeQuestion(q.ID) {
+			assumed = append(assumed, assumptionFor(q, phase))
 			continue
 		}
 		queue = append(queue, q)
 	}
-	info := &limitInfo{}
-	if interviewPhase(qf.Phase) {
-		room := s.Remaining(qf.Phase)
+	info = &limitInfo{}
+	if interviewPhase(phase) && !followup {
+		room := s.Remaining(phase)
 		var fit []state.Question
 		for _, q := range queue {
 			if _, ans := s.FindAnswer(q.ID); ans != nil || q.Type == "assumption" || state.IsSizeQuestion(q.ID) {
@@ -110,49 +100,13 @@ func prepare(a *App, qf *questionFile) (*state.State, *limitInfo, error) {
 				fit = append(fit, q)
 				continue
 			}
-			assumed = append(assumed, assumptionFor(q, qf.Phase))
+			assumed = append(assumed, assumptionFor(q, phase))
 			info.Assumed = append(info.Assumed, q.ID)
 		}
 		queue = fit
 	}
-	s, err = state.Update(a.Project, func(st *state.State) error {
-		for _, x := range assumed {
-			st.SetAnswer(x)
-		}
-		st.Queue = queue
-		return nil
-	})
-	if err != nil {
-		return nil, nil, err
-	}
 	info.Queued = idsOf(queue)
-	if len(info.Assumed) > 0 {
-		return s, info, refuse("limit-reached", "The question limit of %s (%d) is reached. The extra questions were saved as assumptions the user can correct; ask only the ones that were queued.", qf.Phase, state.Budget(s.Size)).
-			with("queued", info.Queued).with("savedAsAssumptions", info.Assumed).
-			fix("Ask only the queued questions. Tell the user in plain words the doubts you kept as assumptions and confirm each one with a form question before writing the document.")
-	}
-	return s, info, nil
-}
-
-func cmdQueue(a *App, args []string) (any, int, error) {
-	fs := newFlags("queue")
-	file := fs.String("file", "-", "questions JSON file, or - for standard input")
-	if _, err := parseFlags(fs, args); err != nil {
-		return nil, 0, err
-	}
-	var qf questionFile
-	b, err := a.readFileOrStdin(*file)
-	if err != nil {
-		return nil, 0, err
-	}
-	if err := json.Unmarshal(b, &qf); err != nil {
-		return nil, 0, usage("questions file is not valid JSON: %v", err)
-	}
-	s, _, err := prepare(a, &qf)
-	if err != nil {
-		return nil, 0, err
-	}
-	return map[string]any{"queued": len(s.Queue), "remainingBudget": s.Remaining(qf.Phase)}, 0, nil
+	return queue, assumed, info, nil
 }
 
 func cmdNext(a *App, args []string) (any, int, error) {
@@ -223,14 +177,9 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 				ph = s.Phase
 			}
 			ans := state.Answer{ID: *id, Phase: ph, Question: *text, Type: *typ, Via: state.ModeChat, Source: state.SourceUser}
-			var q *state.Question
-			for i := range s.Queue {
-				if s.Queue[i].ID == *id {
-					q = &s.Queue[i]
-				}
-			}
+			q := lookupQuestion(a, s, *id)
 			if q != nil {
-				ans.Phase, ans.Question, ans.Type = q.Phase, q.Text, q.Type
+				ans.Phase, ans.Question, ans.Type, ans.Followup = q.Phase, q.Text, q.Type, q.Followup
 			}
 			if ans.Type == "" {
 				ans.Type = "short"
@@ -279,7 +228,7 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 					fix("Ask the sizing questions first, run `classify`, explain the result to the user in two sentences, confirm it with one form question and run `confirm size`. Then ask the interview questions.")
 			}
 			// the budget only counts questions that are new and not assumptions
-			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && interviewPhase(ans.Phase) && !state.IsSizeQuestion(*id) && s.Remaining(ans.Phase) == 0 {
+			if prev == nil && ans.Source == state.SourceUser && ans.Type != "assumption" && !ans.Followup && interviewPhase(ans.Phase) && !state.IsSizeQuestion(*id) && s.Remaining(ans.Phase) == 0 {
 				return refuse("limit-reached", "The question limit of %s (%d) is reached. Record this as an assumption with --assumption instead of asking", ans.Phase, state.Budget(s.Size)).
 					fix("Do not ask this question. Record it as an assumption with `answer set --assumption`, and confirm that assumption with the user in the chat, one form question per assumption.")
 			}
@@ -296,4 +245,21 @@ func cmdAnswer(a *App, args []string) (any, int, error) {
 		return map[string]any{"saved": *id, "asked": s.Asked(ph), "remaining": s.Remaining(ph)}, 0, nil
 	}
 	return nil, 0, usage("usage: answer set|list|delegate")
+}
+
+// lookupQuestion finds a question by id in the queue the chat form uses and,
+// failing that, in the stored rounds, so `answer set` validates against what
+// was actually asked.
+func lookupQuestion(a *App, s *state.State, id string) *state.Question {
+	for i := range s.Queue {
+		if s.Queue[i].ID == id {
+			return &s.Queue[i]
+		}
+	}
+	st, _ := questions.Open(a.Project, s.QuestionsSum)
+	if q, _ := st.Find(id); q != nil {
+		c := *q
+		return &c
+	}
+	return nil
 }

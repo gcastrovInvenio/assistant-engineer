@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Version of the plugin. Kept equal to .claude-plugin/plugin.json by a test.
@@ -23,6 +24,7 @@ type App struct {
 	In       io.Reader
 	Project  string
 	Root     string
+	NoUI     bool // AE_UI=off: never start the local page (tests, sandboxes)
 }
 
 type handler func(a *App, args []string) (result any, code int, err error)
@@ -38,7 +40,7 @@ var commands map[string]handler
 func init() {
 	commands = map[string]handler{
 		"init": cmdInit, "status": cmdStatus, "set": cmdSet, "classify": cmdClassify, "confirm": cmdConfirm,
-		"queue": cmdQueue, "next": cmdNext, "answer": cmdAnswer,
+		"questions": cmdQuestions, "ui": cmdUI, "mcp": cmdMCP, "answers": cmdAnswers, "next": cmdNext, "answer": cmdAnswer,
 		"check": cmdCheck, "attest": cmdAttest, "request": cmdRequest, "approve": cmdApprove, "open": cmdOpen,
 		"generate": cmdGenerate, "decision": cmdDecision, "reference": cmdReference,
 		"context": cmdContext, "readme": cmdReadme, "build": cmdBuild, "done": cmdDone,
@@ -51,7 +53,7 @@ func init() {
 
 // Main runs one command and returns the process exit code.
 func Main(args []string, in io.Reader, out, errw io.Writer) int {
-	a := &App{Out: out, Err: errw, In: in, Project: os.Getenv("AE_PROJECT_DIR"), Root: os.Getenv("AE_ROOT")}
+	a := &App{Out: out, Err: errw, In: in, Project: os.Getenv("AE_PROJECT_DIR"), Root: os.Getenv("AE_ROOT"), NoUI: os.Getenv("AE_UI") == "off"}
 	for len(args) > 0 && strings.HasPrefix(args[0], "--") {
 		switch {
 		case args[0] == "--dir" && len(args) > 1:
@@ -192,7 +194,8 @@ Usage: assistantengineer [--dir PROJECT] [--root PLUGIN_ROOT] <command> [options
 Commands: ` + strings.Join(names, ", ") + `
 
 The skills of the plugin explain when to use each one. Nothing here connects
-to the internet and opens no ports.
+to the internet. Only the question page opens a port, on 127.0.0.1, while
+questions are open (command: ui).
 `
 }
 
@@ -206,3 +209,5 @@ func (a *App) readFileOrStdin(path string) ([]byte, error) {
 	}
 	return os.ReadFile(p)
 }
+
+func nowSeconds() string { return time.Now().UTC().Format(time.RFC3339) }

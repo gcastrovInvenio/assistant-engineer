@@ -12,6 +12,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/hooks/stop-wait.sh\"",
+            "timeout": 600,
+            "statusMessage": "Waiting for your answers on the question page"
+          }
+        ]
+      }
     ]
   }
 }

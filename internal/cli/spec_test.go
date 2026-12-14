@@ -36,8 +36,8 @@ func sizedProject(t *testing.T) string {
 
 func queueFile(t *testing.T, dir, name, body string) string {
 	t.Helper()
-	write(t, dir, name, body)
-	return filepath.Join(dir, name)
+	write(t, dir, strings.TrimSuffix(name, ".json")+".txt", compact(body))
+	return filepath.Join(dir, strings.TrimSuffix(name, ".json")+".txt")
 }
 
 func approvePhase(t *testing.T, dir, phase, doc string) {
@@ -186,7 +186,7 @@ func TestStRSNeedsConfirmedSize(t *testing.T) { // SwR-015
 	dir := project(t)
 	must(t, dir, "classify", "--months", "2")
 	f := queueFile(t, dir, "q.json", questionsJSON(1, "strs"))
-	code, m, _ := run(t, dir, "queue", "--file", f)
+	code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", f)
 	if code != ExitCondition || reason(m) != "size-not-confirmed" {
 		t.Fatalf("ask in the StRS with an unconfirmed size: %d %v", code, m)
 	}
@@ -201,7 +201,7 @@ func TestLimitReachedKeepsDoubtsAsAssumptions(t *testing.T) { // SwR-016, SwR-01
 	must(t, dir, "classify", "--months", "2")
 	must(t, dir, "confirm", "size")
 	approvePhase(t, dir, "brs", brsDoc)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q7.json", questionsJSON(7, "strs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q7.json", questionsJSON(7, "strs")))
 	for i := 1; i <= 7; i++ {
 		must(t, dir, "answer", "set", "--id", fmt.Sprintf("strs-q%d", i), "--value", `"a"`)
 	}
@@ -210,7 +210,7 @@ func TestLimitReachedKeepsDoubtsAsAssumptions(t *testing.T) { // SwR-016, SwR-01
 	for i := 8; i <= 10; i++ {
 		qs = append(qs, fmt.Sprintf(`{"id":"strs-q%d","text":"Q%d?","crucial":"x","type":"short","proposal":"keep it simple"}`, i, i))
 	}
-	code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "q8.json", `{"phase":"strs","questions":[`+strings.Join(qs, ",")+`]}`))
+	code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q8.json", `{"phase":"strs","questions":[`+strings.Join(qs, ",")+`]}`))
 	if code != ExitCondition || reason(m) != "limit-reached" {
 		t.Fatalf("beyond the limit: %d %v", code, m)
 	}
@@ -228,10 +228,10 @@ func TestLimitReachedKeepsDoubtsAsAssumptions(t *testing.T) { // SwR-016, SwR-01
 
 func TestShortAnswerAtMost200Characters(t *testing.T) { // SwR-018
 	dir := sizedProject(t)
-	if code, m, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "bad.json", `{"phase":"brs","questions":[{"id":"e","text":"Essay","crucial":"x","type":"essay"}]}`)); code != ExitCondition || reason(m) != "invalid-question-type" {
+	if code, m, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "bad.json", `{"phase":"brs","questions":[{"id":"e","text":"Essay","crucial":"x","type":"essay"}]}`)); code != ExitCondition || reason(m) != "invalid-question-type" {
 		t.Fatalf("any other type is refused: %d %v", code, m)
 	}
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"s","text":"Say it","crucial":"x","type":"short"}]}`))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"s","text":"Say it","crucial":"x","type":"short"}]}`))
 	if code, m, _ := run(t, dir, "answer", "set", "--id", "s", "--value", `"`+strings.Repeat("x", 201)+`"`); code != ExitCondition || reason(m) != "answer-too-long" {
 		t.Fatalf("201 characters: %d %v", code, m)
 	}
@@ -243,7 +243,7 @@ func TestShortAnswerAtMost200Characters(t *testing.T) { // SwR-018
 
 func TestProposalWithoutCrucialMarkBecomesAssumption(t *testing.T) { // SwR-020
 	dir := sizedProject(t)
-	code, _, _ := run(t, dir, "queue", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"p","text":"Use a blue logo?","type":"short","proposal":"blue"}]}`))
+	code, _, _ := run(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"p","text":"Use a blue logo?","type":"short","proposal":"blue"}]}`))
 	if code != 0 {
 		t.Fatalf("code %d", code)
 	}
@@ -255,7 +255,7 @@ func TestProposalWithoutCrucialMarkBecomesAssumption(t *testing.T) { // SwR-020
 
 func TestDelegatedAnswersAndCorrections(t *testing.T) { // SwR-021, SwR-022
 	dir := sizedProject(t)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(2, "brs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(2, "brs")))
 	must(t, dir, "answer", "delegate", "--id", "brs-q1")
 	must(t, dir, "answer", "set", "--id", "brs-q1", "--value", `"a"`, "--delegated")
 	st := must(t, dir, "status")
@@ -273,7 +273,7 @@ func TestProgressInAMediumProject(t *testing.T) { // SwR-024
 	dir := project(t)
 	must(t, dir, "classify", "--months", "4")
 	must(t, dir, "confirm", "size")
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(6, "brs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(6, "brs")))
 	for i := 1; i <= 4; i++ {
 		must(t, dir, "answer", "set", "--id", fmt.Sprintf("brs-q%d", i), "--value", `"a"`)
 	}
@@ -284,7 +284,7 @@ func TestProgressInAMediumProject(t *testing.T) { // SwR-024
 
 func TestResumeAtTheCurrentQuestion(t *testing.T) { // SwR-026
 	dir := sizedProject(t)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(5, "brs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(5, "brs")))
 	for i := 1; i <= 3; i++ {
 		must(t, dir, "answer", "set", "--id", fmt.Sprintf("brs-q%d", i), "--value", `"a"`)
 	}
@@ -384,7 +384,7 @@ func TestReferenceNeedsPermission(t *testing.T) { // SwR-034
 
 func TestPersonalDataIsFlaggedAndWarned(t *testing.T) { // SwR-036
 	dir := sizedProject(t)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"pd","text":"Do you keep customer data?","crucial":"x","type":"short"}]}`))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", `{"phase":"brs","questions":[{"id":"pd","text":"Do you keep customer data?","crucial":"x","type":"short"}]}`))
 	must(t, dir, "answer", "set", "--id", "pd", "--value", `"sí, guardo correos de clientes"`)
 	st := must(t, dir, "status")
 	w, _ := json.Marshal(st["warnings"])
@@ -553,8 +553,8 @@ func TestPathsOutsideTheProjectAreRefused(t *testing.T) { // SwR-055
 		"relative":    {"diagram", "--file", "d.txt", "--out", "../fuera"},
 		"absolute":    {"diagram", "--file", "d.txt", "--out", filepath.Join(outside, "x")},
 		"export":      {"export", "srs", "--out", "../fuera"},
-		"read":        {"queue", "--file", filepath.Join(outside, "q.json")},
-		"dotdot read": {"queue", "--file", "../fuera.json"},
+		"read":        {"questions", "add", "--publish", "--file", filepath.Join(outside, "q.json")},
+		"dotdot read": {"questions", "add", "--publish", "--file", "../fuera.json"},
 	} {
 		if code, m, _ := run(t, dir, args...); code != ExitCondition || reason(m) != "path-outside-project" {
 			t.Errorf("%s: %d %v", name, code, m)
@@ -615,7 +615,7 @@ func TestInternalErrorsAndPanicsExitWithSix(t *testing.T) { // SwR-061
 
 func TestStatePerformance(t *testing.T) { // SwR-063
 	dir := sizedProject(t)
-	must(t, dir, "queue", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs")))
+	must(t, dir, "questions", "add", "--publish", "--file", queueFile(t, dir, "q.json", questionsJSON(1, "brs")))
 	const n = 1000
 	var ds []time.Duration
 	for i := 0; i < n; i++ {

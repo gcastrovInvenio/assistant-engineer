@@ -218,6 +218,9 @@ func cmdExport(a *App, args []string) (any, int, error) {
 func cmdTransparency(a *App, args []string) (any, int, error) {
 	return map[string]any{
 		"writes": []map[string]string{
+			{"path": ".assistantengineer/questions.json", "why": "the question rounds you answer on the page (a .bak copy of the last good version, questions.rejected.json for anything set aside while repairing)"},
+			{"path": ".assistantengineer/ui.json", "why": "while the question page runs: its port, process id and an unused one-time link; removed when it stops"},
+			{"path": ".assistantengineer/config.json", "why": "your light or dark choice and the translated page texts"},
 			{"path": ".assistantengineer/state.json", "why": "your progress: language, answers, phase, approvals (a .bak copy and a short-lived .lock file sit beside it)"},
 			{"path": ".assistantengineer/results.json", "why": "test results used by the board"},
 			{"path": "requirements/tests.json", "why": "which tests prove each requirement of your product"},
@@ -229,8 +232,8 @@ func cmdTransparency(a *App, args []string) (any, int, error) {
 			{"path": ".assistantengineer/bin/scratch/", "why": "temporary files of that compilation (Go's cache and counters); removed as soon as it finishes, so nothing is written in your home folder"},
 		},
 		"reads":    "only files inside the project folder (the security report reads your source files to look for secrets and never prints them)",
-		"network":  "none. The helper never connects to any server and never opens a port.",
-		"programs": "the compiler `go` (to build the helper, no downloads)",
+		"network":  "nothing leaves your computer. The only port is the question page, while questions are open: 127.0.0.1 only, a port the system picks, opened with a one-time link; it stops by itself after two idle hours.",
+		"programs": "the compiler `go` (to build the helper, no downloads), your browser (opened once to show the question page) and, in the background, the helper itself that serves that page",
 		"limit":    "The plugin cannot control what your coding agent sends to its own model provider (the model provider of the agent stays outside its control).",
 		"verify":   "the agent can check the network rules and the file fingerprints for you whenever you ask",
 	}, 0, nil
@@ -332,8 +335,11 @@ func cmdTemplate(a *App, args []string) (any, int, error) {
 }
 
 func cmdHook(a *App, args []string) (any, int, error) {
+	if len(args) > 0 && args[0] == "stop" {
+		return hookStop(a)
+	}
 	if len(args) == 0 || args[0] != "session-start" {
-		return nil, 0, usage("usage: hook session-start")
+		return nil, 0, usage("usage: hook session-start|stop")
 	}
 	found := state.FindProjects(a.Project)
 	if len(found) == 0 {

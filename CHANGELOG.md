@@ -18,6 +18,7 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **Local question page** ([ADR 0017](docs/adr/0017-local-question-page-with-command-managed-store.md)): every round is answered together on a page served on `127.0.0.1`, with a template per question type, a progress counter, light and dark themes and a loading animation. New commands `questions add|list|show|update|archive|publish|done|repair`, `answers`, `ui serve`, `ui texts get|set`, `hook stop` and `mcp`; the protected store `.assistantengineer/questions.json`; a Stop hook and, in Claude Code, a channel notice. The chat form stays as the fallback. **Breaking:** `queue` and the JSON batch are gone; the plugin now opens one local port while questions are open.
 - Codex support, from the same source: `.codex-plugin/plugin.json`, the catalogue `.agents/plugins/marketplace.json` and `hooks/codex-hooks.json` ([ADR 0016](docs/adr/0016-codex-packaging.md)). Written from Codex's public documentation; **not yet tried in an installed Codex**.
 - The skills find the launcher from their own location (`<root>`) instead of only `${CLAUDE_PLUGIN_ROOT}`, and the session-start note prints the launcher's path.
 - The launcher compiles the helper with Go's cache, temporary folder, module folder and usage counters inside `.assistantengineer/bin/scratch/` (removed afterwards) and with `-buildvcs=false`, so the first build writes nothing in the home folder; it no longer starts Go when the compiled helper already exists.
