@@ -22,16 +22,29 @@ func ParseValue(q *Question, raw json.RawMessage) (any, error) {
 				return v, nil
 			}
 		}
+		if _, ok := otherText(v); ok {
+			return v, checkOther(v)
+		}
 		return nil, errors.New("that option does not exist")
 	case "multi":
 		var v []string
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return nil, errors.New("pick the options")
 		}
+		others := 0
 		for _, x := range v {
 			ok := false
 			for _, o := range q.Options {
 				ok = ok || o.Value == x
+			}
+			if _, isOther := otherText(x); isOther && !ok {
+				if err := checkOther(x); err != nil {
+					return nil, err
+				}
+				if others++; others > 1 {
+					return nil, errors.New("only one free-text option is allowed")
+				}
+				ok = true
 			}
 			if !ok {
 				return nil, errors.New("an option does not exist")
@@ -90,4 +103,24 @@ func ParseValue(q *Question, raw json.RawMessage) (any, error) {
 		return v, nil
 	}
 	return nil, errors.New("unknown question type")
+}
+
+// OtherPrefix marks a free-text choice ("Other") in a single or multi answer:
+// the value is "other:" followed by what the user wrote.
+const OtherPrefix = "other:"
+
+func otherText(v string) (string, bool) {
+	if len(v) > len(OtherPrefix) && v[:len(OtherPrefix)] == OtherPrefix {
+		return v[len(OtherPrefix):], true
+	}
+	return "", false
+}
+
+// checkOther limits the free text like any short answer.
+func checkOther(v string) error {
+	t, _ := otherText(v)
+	if len([]rune(t)) > MaxShortAnswer {
+		return ErrAnswerTooLong
+	}
+	return nil
 }

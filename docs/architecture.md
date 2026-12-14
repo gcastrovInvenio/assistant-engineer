@@ -74,7 +74,7 @@ A phase is `locked`, `open`, `awaiting-approval` or `approved`. Only `approve`, 
 
 ## Asking questions
 
-The agent prepares the whole batch of one document, `queue` stores it, and the agent asks it as a form in the chat. `next` gives the unanswered ones and `answer set` records each reply as it arrives, so a half-finished form resumes at the next question ([ADR 0015](adr/0015-in-chat-form-instead-of-web-page.md)). The six sizing questions (ids `size-*`) are free; interview questions are accepted only after the size is confirmed.
+The agent prepares the whole batch of one document, `questions add` validates and stores it, and the agent shows it to the user (a local page, or a form in the chat when the page is unavailable). `next` gives the unanswered ones and `answer set` records each reply as it arrives, so a half-finished form resumes at the next question ([ADR 0015](adr/0015-in-chat-form-instead-of-web-page.md)). The six sizing questions (ids `size-*`) are free; interview questions are accepted only after the size is confirmed.
 
 ## Conventions
 

@@ -36,9 +36,12 @@ const (
 	StatusApproved         = "approved"
 )
 
-// The only way to answer is the chat. The mode field stays in the file so that
-// old projects still load; it always reads "chat".
+// The mode field stays in the file so that old projects still load; it always
+// reads "chat". Where an answer came from is recorded per answer in Via.
 const ModeChat = "chat"
+
+// Answer channels (Answer.Via).
+const ViaUI = "ui"
 
 // Answer sources.
 const (
@@ -99,6 +102,7 @@ type Question struct {
 	Proposal     any      `json:"proposal,omitempty"`     // the value kept when the question is not crucial and becomes an assumption
 	PersonalData bool     `json:"personalData,omitempty"` // an affirmative answer means the product handles personal data (SwR-036)
 	Diagram      string   `json:"diagram,omitempty"`      // diagram DSL, rendered by the helper
+	Followup     bool     `json:"followup,omitempty"`     // belongs to a follow-up round: it never counts against the question limit
 }
 
 type Answer struct {
@@ -110,6 +114,7 @@ type Answer struct {
 	Source   string `json:"source"`
 	Via      string `json:"via"` // ui | chat
 	At       string `json:"answeredAt"`
+	Followup bool   `json:"followup,omitempty"` // answered in a follow-up round: not counted against the limit
 }
 
 // Decision is a choice the agent made for the user and explained (SwR-030).
@@ -166,6 +171,7 @@ type State struct {
 	ResultsAccepted string                 `json:"resultsAcceptedAt,omitempty"` // the user said they want to see the results (SwR-044)
 	Finished        bool                   `json:"finished,omitempty"`
 	Queue           []Question             `json:"queue,omitempty"`
+	QuestionsSum    string                 `json:"questionsSha256,omitempty"` // fingerprint of the last questions.json the helper wrote
 	ExtraPending    []string               `json:"extraPendingMarkers,omitempty"`
 	Restored        bool                   `json:"-"` // set when Load had to use the backup
 	CreatedAt       string                 `json:"createdAt"`
@@ -372,11 +378,12 @@ func (s *State) EffectiveBudget(phase string) int {
 	return max(Budget(s.Size), s.LegacyAsked[phase])
 }
 
-// Asked counts the questions already asked in a phase. Assumptions are free.
+// Asked counts the questions already asked in a phase. Assumptions and
+// follow-up rounds are free.
 func (s *State) Asked(phase string) int {
 	n := 0
 	for _, a := range s.Answers {
-		if a.Phase == phase && a.Source != SourceAssumption && a.Type != "assumption" && !IsSizeQuestion(a.ID) {
+		if a.Phase == phase && a.Source != SourceAssumption && a.Type != "assumption" && !a.Followup && !IsSizeQuestion(a.ID) {
 			n++
 		}
 	}

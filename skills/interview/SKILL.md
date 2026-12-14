@@ -19,7 +19,7 @@ Only these two phases interview the user. SyRS and SRS are generated (see `deriv
 - The language, the project name and the one-sentence idea are **setup**, not questions. The six sizing questions (ids starting with `size-`) are free too.
 - Until the size is confirmed the helper accepts only the sizing questions (`size-months`, `size-users`, `size-architecture`, `size-sensitive-data`, `size-legal`, `size-manual-labor`). Interview questions come after `confirm size`.
 - When the budget is reached and doubts remain, **do not ask more**: write them as assumptions (`type: "assumption"` items are free) and put each to the user in the chat ("Is this right?") before the document is written. The phase is never blocked by this.
-- **One round per document.** Think of every question and assumption of the document first, queue them together, ask them all as one form (see the `assistantengineer` skill), and never ask again what has an answer (`answer list`).
+- **One round per document.** Think of every question and assumption of the document first, send them together with one `questions add --publish` call (see the `assistantengineer` skill), and never ask again what has an answer (`answer list`).
 - Ask only what is **crucial for the architecture** or cannot be guessed. Everything else is an assumption.
 - Check `status` → `questions` for what remains.
 
@@ -58,21 +58,42 @@ Add `why` and `analogy` when the question has a technical term (and set `technic
 
 ## Batch format
 
-```json
-{
-  "phase": "brs",
-  "title": "Why this project exists",
-  "questions": [
-    {"id": "brs-duration", "text": "How long do you expect this to take?", "type": "single",
-     "options": [{"value": "le3", "label": "3 months or less"}, {"value": "3to6", "label": "Between 3 and 6 months"}, {"value": "ge6", "label": "6 months or more"}]},
-    {"id": "brs-assume-1", "type": "assumption", "text": "Visitors can browse without creating an account."}
-  ]
-}
+Write the whole round as **compact text** and send it on standard input. Never write or edit `questions.json` yourself; only the commands touch it.
+
+```text
+# phase: brs
+# title: Why this project exists
+
+? brs-duration single | How long do you expect this to take?
+- le3 | 3 months or less
+- 3to6 | Between 3 and 6 months
+- ge6 | 6 months or more
+crucial: decides how large the project is
+why: A short plan and a long one need different structures.
+
+? brs-urgency scale 1-5 | How urgent is it? | It can wait | It is urgent
+crucial: decides the schedule
+
+? brs-budget points 10 | Spread 10 points over what matters most
+- price | Low price
+- speed | Speed
+crucial: decides the trade-offs
+
+? brs-name short | What is your business called?
+crucial: names the product
+
+! brs-assume-1 | Visitors can browse without creating an account.
 ```
 
+- `?` is a question (`single`, `multi`, `scale 1-5`, `points N`, `short`), `!` is an assumption the user only confirms, `-` is an option (`value | Label | optional hint`).
+- Optional lines under a question: `why:`, `analogy:`, `crucial:`, `detail:`, `proposal:`, `diagram:`, and the words `technical`, `personal-data`.
+- A question without `crucial:` is kept as an assumption automatically, so mark every real question.
+- Do not add "I don't mind" or "Other" options: the page adds them.
 - Ids are unique across the whole project; use a phase prefix.
-- Write `text`, `label`, `why`, `analogy` in the **user's language**.
-- Ask as a form in the chat: `queue --file batch.json`, then present the unanswered questions (`next`) in calls of up to four and record each reply with `answer set`.
+- Write the texts in the **user's language**.
+- Send it with `questions add --publish` (text on standard input). If the answer lists `problems`, fix them and send the whole round again; the user never sees this. After three failed tries, run `questions done --chat` and ask in the chat.
+- Other commands: `questions list`, `questions show <id>`, `questions update <id>` (drafts only), `questions archive <id>`, `answers --round N`.
+- A **follow-up round** (a clarification the user's answer needs) is sent with `--followup`: it never counts against the limit.
 - Free-text replies go through `formal-restatement` before you interpret them.
 
 ## Delegation

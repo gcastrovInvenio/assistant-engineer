@@ -23,6 +23,15 @@ func run(t *testing.T, dir string, args ...string) (int, map[string]any, string)
 	return code, m, out.String()
 }
 
+func runStdin(t *testing.T, dir, stdin string, args ...string) (int, map[string]any, string) {
+	t.Helper()
+	var out, errb bytes.Buffer
+	code := Main(append([]string{"--dir", dir}, args...), strings.NewReader(stdin), &out, &errb)
+	var m map[string]any
+	_ = json.Unmarshal(out.Bytes(), &m)
+	return code, m, out.String()
+}
+
 func must(t *testing.T, dir string, args ...string) map[string]any {
 	t.Helper()
 	code, m, raw := run(t, dir, args...)
@@ -95,13 +104,13 @@ func TestFullLifecycle(t *testing.T) {
 
 	// the limit is enforced when queueing questions
 	f8 := filepath.Join(dir, "q8.json")
-	os.WriteFile(f8, []byte(questionsJSON(8, "brs")), 0o644)
-	if code, _, raw := run(t, dir, "queue", "--file", f8); code != ExitCondition || !strings.Contains(raw, "limit-reached") {
+	os.WriteFile(f8, []byte(compact(questionsJSON(8, "brs"))), 0o644)
+	if code, _, raw := run(t, dir, "questions", "add", "--publish", "--file", f8); code != ExitCondition || !strings.Contains(raw, "limit-reached") {
 		t.Fatalf("8 questions in a small project must hit the limit: %d %s", code, raw)
 	}
 	f7 := filepath.Join(dir, "q7.json")
-	os.WriteFile(f7, []byte(questionsJSON(7, "brs")), 0o644)
-	must(t, dir, "queue", "--file", f7)
+	os.WriteFile(f7, []byte(compact(questionsJSON(7, "brs"))), 0o644)
+	must(t, dir, "questions", "add", "--publish", "--file", f7)
 
 	// the questions go to the chat
 	n := must(t, dir, "next")
@@ -224,8 +233,8 @@ func TestTechnicalQuestionNeedsAnalogy(t *testing.T) { // StR-05
 	must(t, dir, "init")
 	bad := `{"phase":"brs","questions":[{"id":"x","text":"Do you need an API?","type":"single","technical":true,"crucial":"api","options":[{"value":"y","label":"Yes"},{"value":"n","label":"No"}]}]}`
 	f := filepath.Join(dir, "q.json")
-	os.WriteFile(f, []byte(bad), 0o644)
-	if code, _, raw := run(t, dir, "queue", "--file", f); code != ExitCondition || !strings.Contains(raw, "missing-analogy") {
+	os.WriteFile(f, []byte(compact(bad)), 0o644)
+	if code, _, raw := run(t, dir, "questions", "add", "--publish", "--file", f); code != ExitCondition || !strings.Contains(raw, "missing-analogy") {
 		t.Fatalf("a technical term without analogy must be refused with missing-analogy: %d %s", code, raw)
 	}
 }
