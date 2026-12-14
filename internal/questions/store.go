@@ -238,11 +238,11 @@ func write(project string, st *Store, s *state.State, rep *Repair) error {
 		return err
 	}
 	if err := tmp.Close(); err != nil {
-		os.Remove(name)
+		_ = os.Remove(name)
 		return err
 	}
 	if err := os.Rename(name, p); err != nil {
-		os.Remove(name)
+		_ = os.Remove(name)
 		return err
 	}
 	s.QuestionsSum = sum(b)
