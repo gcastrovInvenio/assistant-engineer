@@ -50,14 +50,59 @@ var _ = lib.X
 	}
 }
 
-func TestScanNetworkRefusesEvenALoopbackListener(t *testing.T) {
+// SwR-100: only internal/ui may serve a page, and only on the loopback address.
+func TestOnlyTheUIPackageMayListenOnTheLoopback(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "internal/other/ok.go", `package other
 import "net"
 func f() { net.Listen("tcp", "127.0.0.1:0") }
 `)
-	if !strings.Contains(rules(mustScan(t, root)), "listen-not-allowed") {
-		t.Fatal("a loopback listener must be refused too: the plugin has no web page")
+	write(t, root, "internal/ui/ok.go", `package ui
+import ("net"; "net/http"; "os")
+func f() { l, _ := net.Listen("tcp", "127.0.0.1:0"); _ = http.Server{}; _ = l; os.StartProcess("/bin/sh", nil, nil) }
+`)
+	f := mustScan(t, root)
+	for _, x := range f {
+		if strings.HasPrefix(x.File, "internal/ui/") {
+			t.Fatalf("the ui package may listen on the loopback, serve and start its helper: %+v", x)
+		}
+	}
+	got := rules(f)
+	if !strings.Contains(got, "listen-not-allowed") {
+		t.Fatal("a loopback listener outside internal/ui must be refused")
+	}
+}
+
+// SwR-100: the ui package cannot listen elsewhere, call out, or serve on any address.
+func TestUIPackageStillCannotReachOut(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "internal/ui/bad.go", `package ui
+import ("net"; "net/http")
+func f() {
+	net.Listen("tcp", ":8080")
+	net.Listen("tcp", "0.0.0.0:0")
+	net.Listen("tcp4", "127.0.0.1:0")
+	addr := "127.0.0.1:0"
+	net.Listen("tcp", addr)
+	http.ListenAndServe(":80", nil)
+	http.Get("http://example.com")
+	net.Dial("tcp", "1.2.3.4:80")
+}
+`)
+	write(t, root, "internal/other/proc.go", `package other
+import "os"
+func f() { os.StartProcess("/bin/sh", nil, nil) }
+`)
+	f := mustScan(t, root)
+	count := map[string]int{}
+	for _, x := range f {
+		count[x.Rule]++
+	}
+	if count["listen-not-allowed"] != 4 || count["http-client"] != 2 || count["net-outgoing"] != 1 {
+		t.Fatalf("every other address, ListenAndServe, client call and dial is still refused: %v", count)
+	}
+	if !strings.Contains(rules(f), "exec-not-allowed") {
+		t.Fatal("starting a process stays refused outside internal/ui")
 	}
 }
 

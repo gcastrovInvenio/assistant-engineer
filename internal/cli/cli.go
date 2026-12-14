@@ -40,7 +40,7 @@ var commands map[string]handler
 func init() {
 	commands = map[string]handler{
 		"init": cmdInit, "status": cmdStatus, "set": cmdSet, "classify": cmdClassify, "confirm": cmdConfirm,
-		"questions": cmdQuestions, "answers": cmdAnswers, "next": cmdNext, "answer": cmdAnswer,
+		"questions": cmdQuestions, "ui": cmdUI, "answers": cmdAnswers, "next": cmdNext, "answer": cmdAnswer,
 		"check": cmdCheck, "attest": cmdAttest, "request": cmdRequest, "approve": cmdApprove, "open": cmdOpen,
 		"generate": cmdGenerate, "decision": cmdDecision, "reference": cmdReference,
 		"context": cmdContext, "readme": cmdReadme, "build": cmdBuild, "done": cmdDone,

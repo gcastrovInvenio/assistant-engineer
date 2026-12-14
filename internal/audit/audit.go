@@ -31,8 +31,13 @@ var execAllowed = map[string]map[string]bool{
 	"internal/doctor": {}, // doctor only looks programs up, it starts none
 }
 
+// uiPackage is the only package that may serve the local question page: it may
+// import net/http, listen on the loopback address with a random port, and start
+// its own helper process. Everything else in the plugin stays offline.
+const uiPackage = "internal/ui"
+
 // bannedClientCalls are the net/http functions that make outgoing requests.
-var bannedClientCalls = map[string]bool{"Get": true, "Post": true, "PostForm": true, "Head": true, "DefaultClient": true, "DefaultTransport": true, "NewRequest": true, "NewRequestWithContext": true, "Client": true, "Transport": true}
+var bannedClientCalls = map[string]bool{"Get": true, "Post": true, "PostForm": true, "Head": true, "DefaultClient": true, "DefaultTransport": true, "NewRequest": true, "NewRequestWithContext": true, "Client": true, "Transport": true, "ListenAndServe": true, "ListenAndServeTLS": true, "ServeTLS": true}
 
 var bannedNetCalls = map[string]bool{"Dial": true, "DialTimeout": true, "DialTCP": true, "DialUDP": true, "DialIP": true, "DialUnix": true, "Dialer": true, "LookupHost": true, "LookupIP": true, "LookupAddr": true, "LookupCNAME": true, "LookupMX": true, "LookupTXT": true, "ListenPacket": true, "ListenUDP": true, "ResolveTCPAddr": true, "ResolveUDPAddr": true, "ResolveIPAddr": true}
 
@@ -85,8 +90,8 @@ func ScanNetwork(root string) ([]Finding, int, error) {
 			if strings.Contains(first, ".") || (first == "assistantengineer" && false) {
 				out = append(out, Finding{File: rel, Line: fset.Position(im.Pos()).Line, Rule: "third-party-import", Message: path + " is not part of the standard library"})
 			}
-			if path == "net/http" {
-				out = append(out, Finding{File: rel, Line: fset.Position(im.Pos()).Line, Rule: "http-not-allowed", Message: "net/http is not allowed: the plugin has no web page and opens no port"})
+			if path == "net/http" && pkgDir != uiPackage {
+				out = append(out, Finding{File: rel, Line: fset.Position(im.Pos()).Line, Rule: "http-not-allowed", Message: "net/http is only allowed in " + uiPackage + ": the plugin serves its question page from there and nowhere else"})
 			}
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -128,7 +133,11 @@ func ScanNetwork(root string) ([]Finding, int, error) {
 			line := fset.Position(call.Pos()).Line
 			switch {
 			case aliases[id.Name] == "net" && sel.Sel.Name == "Listen":
-				out = append(out, Finding{File: rel, Line: line, Rule: "listen-not-allowed", Message: "the plugin never opens a port"})
+				if pkgDir != uiPackage || !isLoopbackListen(call) {
+					out = append(out, Finding{File: rel, Line: line, Rule: "listen-not-allowed", Message: "a port may be opened only in " + uiPackage + ", with net.Listen(\"tcp\", \"127.0.0.1:0\")"})
+				}
+			case aliases[id.Name] == "os" && sel.Sel.Name == "StartProcess" && pkgDir != uiPackage:
+				out = append(out, Finding{File: rel, Line: line, Rule: "exec-not-allowed", Message: "starting programs is not allowed in " + pkgDir})
 			case aliases[id.Name] == "os/exec":
 				allowed := execAllowed[pkgDir]
 				switch sel.Sel.Name {
@@ -152,6 +161,12 @@ func ScanNetwork(root string) ([]Finding, int, error) {
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].File+fmt.Sprint(out[i].Line) < out[j].File+fmt.Sprint(out[j].Line) })
 	return out, files, err
+}
+
+// isLoopbackListen is true for net.Listen("tcp", "127.0.0.1:0") written with
+// those two literals: only the loopback address and a port the system picks.
+func isLoopbackListen(call *ast.CallExpr) bool {
+	return len(call.Args) == 2 && isLit(call.Args[0], "tcp") && isLit(call.Args[1], "127.0.0.1:0")
 }
 
 func isLit(e ast.Expr, want string) bool {

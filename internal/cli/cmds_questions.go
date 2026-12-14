@@ -7,22 +7,12 @@ import (
 
 	"assistantengineer/internal/questions"
 	"assistantengineer/internal/state"
+	"assistantengineer/internal/ui"
 )
 
 // maxAttempts is how many times in a row a round may be refused before the
 // agent moves the rest of the questions to the chat.
 const maxAttempts = 3
-
-// UI is how the commands reach the local page. The `internal/ui` package fills
-// it in at start-up; it stays nil in builds without the page, and then every
-// round is asked in the chat.
-var UI interface {
-	// Ensure makes sure the page server runs for the project and returns the
-	// link to show the user.
-	Ensure(project string) (url string, err error)
-	// Stop asks the server to close its page and exit.
-	Stop(project string)
-}
 
 func cmdQuestions(a *App, args []string) (any, int, error) {
 	if len(args) == 0 {
@@ -308,12 +298,12 @@ func qPublish(a *App, args []string) (any, int, error) {
 		return nil, 0, err
 	}
 	out := map[string]any{"ok": true, "round": round, "published": count}
-	if UI == nil || a.NoUI {
+	if a.NoUI {
 		out["ui"] = "unavailable"
 		out["say"] = "Ask these questions in the chat as a form (`next`)."
 		return out, 0, nil
 	}
-	url, err := UI.Ensure(a.Project)
+	url, err := ui.Ensure(a.Project)
 	if err != nil {
 		out["ui"] = "unavailable"
 		out["say"] = "The page could not start. Ask these questions in the chat as a form (`next`) and do not mention the page."
@@ -343,9 +333,6 @@ func qDone(a *App, args []string) (any, int, error) {
 	})
 	if err != nil {
 		return nil, 0, err
-	}
-	if UI != nil && !a.NoUI {
-		UI.Stop(a.Project)
 	}
 	return map[string]any{"ok": true}, 0, nil
 }

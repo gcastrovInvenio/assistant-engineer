@@ -332,8 +332,11 @@ func cmdTemplate(a *App, args []string) (any, int, error) {
 }
 
 func cmdHook(a *App, args []string) (any, int, error) {
+	if len(args) > 0 && args[0] == "stop" {
+		return hookStop(a)
+	}
 	if len(args) == 0 || args[0] != "session-start" {
-		return nil, 0, usage("usage: hook session-start")
+		return nil, 0, usage("usage: hook session-start|stop")
 	}
 	found := state.FindProjects(a.Project)
 	if len(found) == 0 {
