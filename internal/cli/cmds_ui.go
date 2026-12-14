@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"assistantengineer/internal/form"
+	"assistantengineer/internal/mcp"
 	"assistantengineer/internal/questions"
 	"assistantengineer/internal/state"
 	"assistantengineer/internal/ui"
@@ -92,4 +93,13 @@ func cmdUI(a *App, args []string) (any, int, error) {
 		}
 	}
 	return nil, 0, usage("usage: ui serve | ui texts get | ui texts set")
+}
+
+// cmdMCP is `mcp`: the notice-only server Claude Code starts for the plugin.
+func cmdMCP(a *App, args []string) (any, int, error) {
+	dir := a.Project
+	if err := mcp.Serve(a.In, a.Out, dir); err != nil {
+		return nil, 0, err
+	}
+	return nil, 0, nil
 }

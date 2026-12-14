@@ -40,7 +40,7 @@ var commands map[string]handler
 func init() {
 	commands = map[string]handler{
 		"init": cmdInit, "status": cmdStatus, "set": cmdSet, "classify": cmdClassify, "confirm": cmdConfirm,
-		"questions": cmdQuestions, "ui": cmdUI, "answers": cmdAnswers, "next": cmdNext, "answer": cmdAnswer,
+		"questions": cmdQuestions, "ui": cmdUI, "mcp": cmdMCP, "answers": cmdAnswers, "next": cmdNext, "answer": cmdAnswer,
 		"check": cmdCheck, "attest": cmdAttest, "request": cmdRequest, "approve": cmdApprove, "open": cmdOpen,
 		"generate": cmdGenerate, "decision": cmdDecision, "reference": cmdReference,
 		"context": cmdContext, "readme": cmdReadme, "build": cmdBuild, "done": cmdDone,
@@ -194,7 +194,8 @@ Usage: assistantengineer [--dir PROJECT] [--root PLUGIN_ROOT] <command> [options
 Commands: ` + strings.Join(names, ", ") + `
 
 The skills of the plugin explain when to use each one. Nothing here connects
-to the internet and opens no ports.
+to the internet. Only the question page opens a port, on 127.0.0.1, while
+questions are open (command: ui).
 `
 }
 
